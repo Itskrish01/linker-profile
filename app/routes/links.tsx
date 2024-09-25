@@ -85,8 +85,6 @@ export const action: ActionFunction = async ({
 
   const linksData = JSON.parse(formData.get("links") as string);
 
-  console.log(linksData);
-
   if (!Array.isArray(linksData)) {
     return json<ActionData>({ error: "Invalid links data" }, { status: 400 });
   }

@@ -37,7 +37,6 @@ export const loader: LoaderFunction = async ({ request }) => {
       },
     },
   });
-  console.log(userProfile);
 
   return json({ userProfile });
 };
