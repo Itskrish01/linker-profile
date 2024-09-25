@@ -1,0 +1,95 @@
+import { LinkIcon, UserCircle, Menu } from "lucide-react";
+import { Button } from "./ui/button";
+import { useLocation, useNavigate } from "@remix-run/react";
+import { cn } from "~/lib/utils";
+import { useState } from "react";
+
+export function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const NavButton = ({ to, icon, text }) => (
+    <Button
+      variant="ghost"
+      onClick={() => {
+        navigate(to);
+        setIsMenuOpen(false);
+      }}
+      className={cn(
+        "text-base font-semibold text-dark/70 px-4 sm:px-8 py-3 sm:py-6 rounded-xl hover:bg-purple-50 hover:text-purple-600 w-full sm:w-auto",
+        location.pathname === to && "bg-purple-50 text-purple-600"
+      )}
+    >
+      <span className="hidden sm:inline-block mr-2">{icon}</span>
+      {text}
+    </Button>
+  );
+
+  return (
+    <div className="container mx-auto p-4 max-w-7xl">
+      <header className="bg-white rounded-2xl">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4">
+          <div className="flex items-center space-x-2">
+            <span className="text-xl font-bold text-dark">Linker Profile</span>
+          </div>
+          <div className="sm:hidden">
+            <Button
+              variant="ghost"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="p-2"
+            >
+              <Menu className="w-6 h-6" />
+            </Button>
+          </div>
+          <div className="hidden sm:flex items-center sm:space-x-2">
+            <NavButton
+              to="/links"
+              icon={<LinkIcon className="w-4 h-4" />}
+              text="Links"
+            />
+            <NavButton
+              to="/"
+              icon={<UserCircle className="w-4 h-4" />}
+              text="Profile Details"
+            />
+          </div>
+          <nav className="hidden sm:flex items-center space-x-2">
+            <Button
+              variant="outline"
+              onClick={() => navigate("/preview")}
+              className="border-purple-600 text-base font-semibold text-purple-600 hover:bg-purple-50 hover:text-purple-600 px-8 py-6 rounded-xl"
+            >
+              Preview
+            </Button>
+          </nav>
+        </div>
+        {isMenuOpen && (
+          <nav className="sm:hidden flex flex-col space-y-2 p-4">
+            <NavButton
+              to="/links"
+              icon={<LinkIcon className="w-4 h-4" />}
+              text="Links"
+            />
+            <NavButton
+              to="/"
+              icon={<UserCircle className="w-4 h-4" />}
+              text="Profile Details"
+            />
+            <Button
+              variant="outline"
+              onClick={() => {
+                navigate("/preview");
+                setIsMenuOpen(false);
+              }}
+              className="border-purple-600 text-base font-semibold text-purple-600 hover:bg-purple-50 hover:text-purple-600 px-4 py-3 rounded-xl w-full"
+            >
+              Preview
+            </Button>
+          </nav>
+        )}
+      </header>
+      <main className="flex-grow mt-4">{children}</main>
+    </div>
+  );
+}
