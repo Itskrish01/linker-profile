@@ -175,11 +175,11 @@ export const meta: MetaFunction = ({ data, params, location }) => {
     },
     {
       property: "og:url",
-      content: "https://linker-profile.vercel.app/" + "/" + params.username,
+      content: "https://linker-profile.vercel.app" + "/" + params.username,
     },
     {
       name: "twitter:url",
-      content: "https://linker-profile.vercel.app/" + "/" + params.username,
+      content: "https://linker-profile.vercel.app" + "/" + params.username,
     },
     {
       name: "twitter:title",
