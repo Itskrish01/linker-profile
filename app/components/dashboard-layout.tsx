@@ -1,8 +1,9 @@
-import { LinkIcon, UserCircle, Menu } from "lucide-react";
+import { LinkIcon, UserCircle, Menu, LogOutIcon } from "lucide-react";
 import { Button } from "./ui/button";
-import { useLocation, useNavigate } from "@remix-run/react";
+import { Form, useLocation, useNavigate } from "@remix-run/react";
 import { cn } from "~/lib/utils";
 import { useState } from "react";
+import { IoLogOutOutline } from "react-icons/io5";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -62,6 +63,17 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             >
               Preview
             </Button>
+            <Form action="/logout" method="post">
+              <Button
+                type="submit"
+                size="icon"
+                variant="ghost"
+                onClick={() => navigate("/preview")}
+                className="border-purple-600 text-base flex items-center justify-center font-semibold text-purple-600 hover:bg-purple-50 hover:text-purple-600 rounded-xl"
+              >
+                <LogOutIcon className="w-5 h-5 text-red-500" />
+              </Button>
+            </Form>
           </nav>
         </div>
         {isMenuOpen && (

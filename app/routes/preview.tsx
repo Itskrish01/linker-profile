@@ -8,6 +8,7 @@ import { prisma } from "~/utils/prisma.server";
 import { ChevronLeft, Share2, Hexagon } from "lucide-react";
 import { motion, useAnimation } from "framer-motion";
 import { useEffect } from "react";
+import toast from "react-hot-toast";
 
 export const loader: LoaderFunction = async ({ request }) => {
   const userId = await requireUserId(request);
@@ -52,6 +53,21 @@ export default function ProfilePage() {
       y: 0,
       opacity: 1,
     },
+  };
+
+  const handleShare = () => {
+    const currentUrl = window.location.origin;
+    const shareUrl = `${currentUrl}/${userProfile.username}`;
+
+    navigator.clipboard
+      .writeText(shareUrl)
+      .then(() => {
+        toast.success("Link copied to clipboard!");
+      })
+      .catch((err) => {
+        console.error("Failed to copy: ", err);
+        toast.error("Failed to copy link!");
+      });
   };
 
   return (
@@ -103,7 +119,10 @@ export default function ProfilePage() {
             <ChevronLeft className="mr-2 h-5 w-5" />
             Back to Editor
           </Button>
-          <Button className="bg-white text-purple-900 hover:bg-purple-100 transition-colors duration-200">
+          <Button
+            className="bg-white text-purple-900 hover:bg-purple-100 transition-colors duration-200"
+            onClick={handleShare}
+          >
             <Share2 className="mr-2 h-5 w-5" />
             Share Profile
           </Button>

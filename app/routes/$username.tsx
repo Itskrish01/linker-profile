@@ -1,9 +1,9 @@
 import { json, LoaderFunction, redirect } from "@remix-run/node";
-import { useLoaderData, useNavigate } from "@remix-run/react";
+import { Link, useLoaderData, useNavigate } from "@remix-run/react";
 import SocialLink from "~/components/social-link";
 import { Card, CardContent } from "~/components/ui/card";
 import { prisma } from "~/utils/prisma.server";
-import { Hexagon } from "lucide-react";
+import { ExternalLink, Hexagon } from "lucide-react";
 import { motion, useAnimation } from "framer-motion";
 import { useEffect } from "react";
 
@@ -88,7 +88,21 @@ export default function ProfilePage() {
           </motion.div>
         ))}
       </motion.div>
-
+      <motion.div
+        className="absolute top-4 right-4 z-20"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.5 }}
+      >
+        <Link
+          to="/"
+          className="flex items-center space-x-1 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-full text-white text-sm transition-colors duration-200"
+          title="Check out this cool feature!"
+        >
+          <span>Want your own card?</span>
+          <ExternalLink size={16} />
+        </Link>
+      </motion.div>
       <main className="relative z-10 w-full max-w-md mx-auto px-4">
         <motion.div
           variants={containerVariants}

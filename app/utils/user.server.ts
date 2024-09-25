@@ -8,7 +8,7 @@ export const createUser = async (user: RegisterForm) => {
     data: {
       email: user.email,
       password: passwordHash,
-      username: user.username,
+      username: user.username.trim().toLowerCase(),
       profile: {
         firstName: user.firstName,
         lastName: user.lastName,
