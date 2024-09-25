@@ -11,9 +11,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-purple-500 to-indigo-600 p-4 relative">
-      <h1 className="md:text-6xl text-3xl font-bold text-white mb-10">
-        Linker Profile
-      </h1>
+      <img
+        src="./logo.png"
+        className="mb-4"
+        height={300}
+        width={300}
+        alt="Linker profile"
+      />
       {children}
       <AnimatePresence>
         {isVisible && (

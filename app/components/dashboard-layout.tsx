@@ -32,7 +32,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <header className="bg-white rounded-2xl">
         <div className="flex items-center justify-between px-4 sm:px-6 py-4">
           <div className="flex items-center space-x-2">
-            <span className="text-xl font-bold text-dark">Linker Profile</span>
+            <img src="./logo-black.png" className="h-14" alt="Linker profile" />
           </div>
           <div className="sm:hidden">
             <Button

@@ -1,6 +1,7 @@
 import {
   ActionFunction,
   LoaderFunction,
+  MetaFunction,
   json,
   redirect,
 } from "@remix-run/node";
@@ -39,6 +40,13 @@ interface ActionData {
   success?: boolean;
   message?: string;
 }
+
+export const meta: MetaFunction = () => {
+  return [
+    { title: "Links - Linker" },
+    { name: "description", content: "Add Links to your card" },
+  ];
+};
 
 export const loader: LoaderFunction = async ({
   request,

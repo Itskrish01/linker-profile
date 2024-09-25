@@ -1,4 +1,4 @@
-import { json, LoaderFunction, redirect } from "@remix-run/node";
+import { json, LoaderFunction, MetaFunction, redirect } from "@remix-run/node";
 import { Link, useLoaderData, useNavigate } from "@remix-run/react";
 import SocialLink from "~/components/social-link";
 import { Card, CardContent } from "~/components/ui/card";
@@ -157,3 +157,45 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+export const meta: MetaFunction = ({ data, params, location }) => {
+  return [
+    { title: params.username + " - Profile on Linker" || "Profile" },
+    {
+      name: "description",
+      content: `Check out this cool card, created by ${params.username}, using Linker.`,
+    },
+    {
+      name: "twitter:description",
+      content: `Check out this cool card, created by ${params.username}, using Linker.`,
+    },
+    {
+      property: "og:description",
+      content: `Check out this cool card, created by ${params.username}, using Linker.`,
+    },
+    {
+      property: "og:url",
+      content: window.location.origin + "/" + params.username,
+    },
+    {
+      name: "twitter:url",
+      content: window.location.origin + "/" + params.username,
+    },
+    {
+      name: "twitter:title",
+      content: params.username + " - Profile on Linker" || "Profile",
+    },
+    { name: "twitter:card", content: "summary_large_image" },
+    {
+      name: "twitter:image",
+      content:
+        "https://utfs.io/f/UYkMrjQluS0TAYfG8VNl1Xms8ukbU5D07ihYKdSoFtxZQcyW",
+    },
+    { property: "og:url", content: "https://linker-profile.vercel.app/" },
+    {
+      property: "og:image",
+      content:
+        "https://utfs.io/f/UYkMrjQluS0TAYfG8VNl1Xms8ukbU5D07ihYKdSoFtxZQcyW",
+    },
+  ];
+};

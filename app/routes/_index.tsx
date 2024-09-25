@@ -10,7 +10,7 @@ import {
   Form,
   useNavigation,
 } from "@remix-run/react";
-import { Image } from "lucide-react";
+
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "~/components/dashboard-layout";
@@ -43,23 +43,19 @@ export const loader: LoaderFunction = async ({ request }) => {
 
 export const meta: MetaFunction = () => {
   return [
-    { title: "Profile Details - Remix App" },
+    { title: "Profile Details - Linker" },
     { name: "description", content: "Update your profile details." },
   ];
 };
 
-// Action function to handle form submission
 export const action: LoaderFunction = async ({ request }) => {
   const userId = await requireUserId(request);
   const formData = await request.formData();
-
-  // Extract form fields
   const firstName = String(formData.get("firstName") as string);
   const lastName = String(formData.get("lastName") as string);
   const email = String(formData.get("email") as string);
   const imageUrl = String(formData.get("imageUrl") as string);
 
-  // Validate data
   if (
     typeof firstName !== "string" ||
     typeof lastName !== "string" ||
@@ -140,35 +136,20 @@ export default function Index() {
             Add your details to create a personal touch to your profile.
           </p>
 
-          {/* Profile Picture Upload */}
           <div className="bg-[#FBFBFA] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 p-4 mt-6 rounded-2xl">
             <p className="text-grey whitespace-nowrap">Profile Picture</p>
-            <div className="w-full lg:w-52 h-52 bg-purple-200 rounded-xl border-2 border-dashed cursor-pointer border-purple-600 flex flex-col items-center justify-center relative">
-              <Image className="h-10 w-10 text-purple-700" />
-              <div className="flex items-center justify-center">
-                <UploadButton
-                  endpoint="imageUploader"
-                  appearance={{
-                    button: {
-                      backgroundColor: "transparent",
-                      color: "purple",
-                    },
-                  }}
-                  className="text-purple-700 !bg-transparent"
-                  onClientUploadComplete={(res) => {
-                    if (res && res.length > 0) {
-                      setImageUrl(res[0].url);
-                      toast.success("Image uploaded successfully");
-                    } else {
-                      toast.error("Image upload failed");
-                    }
-                  }}
-                  onUploadError={() => {
-                    toast.error("Failed to upload image");
-                  }}
-                />
-              </div>
-            </div>
+            <UploadButton
+              endpoint="imageUploader"
+              onClientUploadComplete={async (res) => {
+                if (res && res.length > 0) {
+                  setImageUrl(res[0].url);
+                  toast.success("Image uploaded successfully");
+                }
+              }}
+              onUploadError={() => {
+                toast.error("Failed to upload image");
+              }}
+            />
             <p className="text-grey text-xs text-center lg:text-left">
               Image must be below 1024x1024px. Use PNG or JPG format.
             </p>
