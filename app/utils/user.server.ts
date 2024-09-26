@@ -14,6 +14,7 @@ export const createUser = async (user: RegisterForm) => {
         lastName: user.lastName,
         mockEmail: "",
         imageUrl: "",
+        bio: "",
       },
     },
   });

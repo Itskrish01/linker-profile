@@ -5,7 +5,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { requireUserId } from "~/utils/auth.server";
 import { prisma } from "~/utils/prisma.server";
-import { ChevronLeft, Share2, Hexagon } from "lucide-react";
+import { ChevronLeft, Share2, Hexagon, Mail } from "lucide-react";
 import { motion, useAnimation } from "framer-motion";
 import { useEffect } from "react";
 import toast from "react-hot-toast";
@@ -129,40 +129,54 @@ export default function ProfilePage() {
         </motion.div>
       </div>
 
-      <main className="relative z-10 max-w-md mx-auto px-4 pt-10 pb-20">
+      <main className="relative z-10 w-full max-w-lg mx-auto mt-40">
         <motion.div
           variants={containerVariants}
           initial="hidden"
           animate={controls}
+          className="w-full"
         >
-          <Card className="bg-white/10 backdrop-blur-md rounded-3xl shadow-xl overflow-hidden border border-white/20">
-            <CardContent className="p-6 flex flex-col items-center">
+          <Card className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+            <CardContent className="p-8">
+              <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
+                <motion.div
+                  className="w-32 h-32 rounded-full overflow-hidden border-4 border-white/50 shadow-lg flex-shrink-0"
+                  whileHover={{ scale: 1.05, rotate: 5 }}
+                  transition={{ type: "spring", stiffness: 300 }}
+                >
+                  <img
+                    src={userProfile?.profile?.imageUrl || "./placeholder.jpg"}
+                    alt={userProfile?.profile?.firstName || "Profile"}
+                    className="w-full h-full object-cover"
+                  />
+                </motion.div>
+                <div className="flex flex-col items-center md:items-start">
+                  <motion.h1
+                    variants={itemVariants}
+                    className="text-3xl font-bold text-center md:text-left text-white mb-2"
+                  >
+                    {userProfile?.profile?.firstName}{" "}
+                    {userProfile?.profile?.lastName}
+                  </motion.h1>
+                  <motion.div
+                    variants={itemVariants}
+                    className="flex items-center text-gray-300 text-sm mb-4"
+                  >
+                    <Mail size={16} className="mr-2" />
+                    {userProfile?.profile?.mockEmail}
+                  </motion.div>
+                  {userProfile?.profile?.bio && (
+                    <motion.p
+                      variants={itemVariants}
+                      className="text-gray-300 text-sm text-center md:text-left mb-6 max-w-sm"
+                    >
+                      {userProfile.profile.bio}
+                    </motion.p>
+                  )}
+                </div>
+              </div>
               <motion.div
-                className="w-32 h-32 rounded-full overflow-hidden border-4 border-white/50 mb-6 shadow-lg"
-                whileHover={{ scale: 1.1, rotate: 5 }}
-                transition={{ type: "spring", stiffness: 300 }}
-              >
-                <img
-                  src={userProfile?.profile?.imageUrl || "./placeholder.jpg"}
-                  alt={userProfile?.profile?.firstName || "Profile"}
-                  className="w-full h-full object-cover"
-                />
-              </motion.div>
-              <motion.h1
-                variants={itemVariants}
-                className="text-3xl font-bold text-center text-white mb-2"
-              >
-                {userProfile?.profile?.firstName}{" "}
-                {userProfile?.profile?.lastName}
-              </motion.h1>
-              <motion.p
-                variants={itemVariants}
-                className="text-gray-300 text-lg mb-6"
-              >
-                {userProfile?.profile?.mockEmail}
-              </motion.p>
-              <motion.div
-                className="space-y-4 w-full"
+                className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"
                 variants={containerVariants}
               >
                 {userProfile?.links?.map((link, index) => (

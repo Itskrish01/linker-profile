@@ -28,7 +28,8 @@ type Profile {
   firstName String
   lastName  String
   mockEmail String
-  imageUrl String
+  imageUrl  String?
+  bio       String?
 }
 
 type Link {
