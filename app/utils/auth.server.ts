@@ -36,7 +36,7 @@ export async function register(user: RegisterForm) {
 
 export async function login({ email, password }: LoginForm) {
   const user = await prisma.user.findUnique({
-    where: { email },
+    where: { email: email.toLowerCase().trim() },
   });
 
   if (!user || !(await bcrypt.compare(password, user.password)))
