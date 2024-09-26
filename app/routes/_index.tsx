@@ -111,7 +111,7 @@ export default function Index() {
 
   return (
     <DashboardLayout>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 bg-gradient-to-br from-indigo-100 to-purple-100 p-6 rounded-2xl">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 bg-gradient-to-br from-indigo-100 to-purple-100 md:p-6 rounded-2xl">
         <div className="hidden lg:flex rounded-xl p-4 lg:p-8 col-span-1 lg:col-span-2 items-center justify-center bg-white shadow-lg">
           <MobileMock
             firstName={firstName}

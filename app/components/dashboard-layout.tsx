@@ -28,8 +28,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="container mx-auto p-4 max-w-7xl">
-      <header className="bg-white rounded-2xl">
+    <div className="container mx-auto md:p-4 max-w-7xl">
+      <header className="bg-white md:rounded-2xl">
         <div className="flex items-center justify-between px-4 sm:px-6 py-4">
           <div className="flex items-center space-x-2">
             <img src="./logo-black.png" className="h-14" alt="Linker profile" />
