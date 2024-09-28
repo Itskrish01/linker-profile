@@ -98,6 +98,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             >
               Preview
             </Button>
+            <Form action="/logout" method="post">
+              <Button
+                type="submit"
+                size="icon"
+                variant="outline"
+                onClick={() => navigate("/preview")}
+                className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 px-4 py-3 rounded-xl w-full"
+              >
+                <LogOutIcon className="w-5 h-5 text-red-500" />
+                <span className="ml-2">Logout</span>
+              </Button>
+            </Form>
           </nav>
         )}
       </header>

@@ -8,6 +8,7 @@ interface FormFieldProps {
   value: any;
   onChange?: (...args: any) => any;
   error?: string;
+  placeholder?: string;
 }
 
 export function FormField({
@@ -17,6 +18,7 @@ export function FormField({
   value,
   onChange = () => {},
   error = "",
+  placeholder,
 }: FormFieldProps) {
   const [errorText, setErrorText] = useState(error);
   const [showPassword, setShowPassword] = useState(false);
@@ -51,6 +53,7 @@ export function FormField({
             setErrorText("");
           }}
           type={fieldType}
+          placeholder={placeholder}
           id={htmlFor}
           name={htmlFor}
           className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
@@ -74,7 +77,11 @@ export function FormField({
         )}
       </div>
       {errorText && (
-        <p className="mt-2 text-sm text-red-600" id={`${htmlFor}-error`}>
+        <p
+          className="mt-2 text-sm text-red-600"
+          id={`${htmlFor}-error`}
+          aria-live="assertive"
+        >
           {errorText}
         </p>
       )}
