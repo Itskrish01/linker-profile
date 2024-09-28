@@ -3,9 +3,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-purple-500 to-indigo-600 p-4 relative">
       <img
         src="./logo.png"
-        className="mb-4"
-        height={300}
-        width={300}
+        className="mb-4 sm:h-32 h-20"
         alt="Linker profile"
       />
       {children}

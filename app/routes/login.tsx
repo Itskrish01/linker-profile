@@ -62,7 +62,7 @@ export default function Login() {
 
   return (
     <Layout>
-      <div className="bg-white rounded-lg shadow-xl p-8 w-full max-w-md ">
+      <div className="bg-white rounded-lg shadow-xl p-4 md:p-8 w-full max-w-md ">
         <h2 className="text-3xl font-bold text-center mb-8 text-dark">
           Sign In
         </h2>

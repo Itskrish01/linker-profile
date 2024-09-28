@@ -122,7 +122,7 @@ export default function Index() {
         </div>
         <Form
           method="POST"
-          className="bg-white rounded-xl p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg"
+          className="bg-white rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg"
         >
           <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-indigo-800">
             Profile Details
