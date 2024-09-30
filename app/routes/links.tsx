@@ -15,7 +15,6 @@ import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "~/components/dashboard-layout";
 import LinkCard from "~/components/link-card";
-import MobileMock from "~/components/mobile-mock";
 import { Button } from "~/components/ui/button";
 import { requireUserId } from "~/utils/auth.server";
 import { prisma } from "~/utils/prisma.server";
@@ -79,7 +78,7 @@ export const loader: LoaderFunction = async ({
     throw new Error("User not found");
   }
 
-  return json<LoaderData>({
+  return json({
     userProfile: userData.profile,
     links: userData.links,
   });
@@ -122,7 +121,7 @@ export const action: ActionFunction = async ({
 };
 
 export default function Index() {
-  const { userProfile, links: initialLinks } = useLoaderData<LoaderData>();
+  const { links: initialLinks } = useLoaderData<LoaderData>();
   const actionData = useActionData<ActionData>();
   const navigation = useNavigation();
   const [links, setLinks] = useState<Link[]>(initialLinks);
@@ -157,16 +156,7 @@ export default function Index() {
 
   return (
     <DashboardLayout>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 bg-gradient-to-br from-indigo-100 to-purple-100 md:p-6 rounded-2xl">
-        <div className="hidden lg:flex rounded-xl p-4 lg:p-8 col-span-1 lg:col-span-2 items-center justify-center bg-white shadow-lg">
-          <MobileMock
-            firstName={userProfile.firstName}
-            lastName={userProfile.lastName}
-            email={userProfile.mockEmail}
-            imageUrl={userProfile.imageUrl}
-            links={links}
-          />
-        </div>
+      <div className=" bg-gradient-to-br from-indigo-100 to-purple-100 md:p-6 rounded-2xl">
         <div className="bg-white rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg">
           <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-indigo-800">
             Customize your Links

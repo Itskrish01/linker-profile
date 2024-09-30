@@ -9,12 +9,13 @@ import {
   useLoaderData,
   Form,
   useNavigation,
+  useFetcher,
 } from "@remix-run/react";
 
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "~/components/dashboard-layout";
-import MobileMock from "~/components/mobile-mock";
+import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
@@ -53,8 +54,12 @@ export const action: LoaderFunction = async ({ request }) => {
   const firstName = String(formData.get("firstName") ?? "");
   const lastName = String(formData.get("lastName") ?? "");
   const email = String(formData.get("email") ?? "");
-  const imageUrl = String(formData.get("imageUrl") ?? "");
   const bio = String(formData.get("bio") ?? "");
+  const location = String(formData.get("location") ?? "");
+  const website = String(formData.get("website") ?? "");
+  const education = String(formData.get("education") ?? "");
+  const pronouns = String(formData.get("pronouns") ?? "");
+  const work = String(formData.get("work") ?? "");
 
   if (!firstName || !lastName || !email) {
     return json(
@@ -72,8 +77,12 @@ export const action: LoaderFunction = async ({ request }) => {
             firstName,
             lastName,
             mockEmail: email,
-            imageUrl,
             bio,
+            location,
+            website,
+            education,
+            pronouns,
+            work,
           },
         },
       },
@@ -92,12 +101,29 @@ export default function Index() {
   const { user } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const transition = useNavigation();
+  const fetcher = useFetcher();
+
+  const handleUploadComplete = async (res) => {
+    if (res && res.length > 0) {
+      const formData = new FormData();
+      formData.append("imageUrl", res[0].url);
+
+      fetcher.submit(formData, {
+        method: "POST",
+        action: "/api/v1/upload-image",
+      });
+    }
+  };
 
   const [firstName, setFirstName] = useState(user.profile?.firstName ?? "");
   const [lastName, setLastName] = useState(user.profile?.lastName ?? "");
   const [email, setEmail] = useState(user.profile?.mockEmail ?? "");
-  const [imageUrl, setImageUrl] = useState(user.profile?.imageUrl ?? "");
   const [bio, setBio] = useState(user.profile?.bio ?? "");
+  const [location, setLocation] = useState(user.profile?.location ?? "");
+  const [website, setWebsite] = useState(user.profile?.website ?? "");
+  const [education, setEducation] = useState(user.profile?.education ?? "");
+  const [pronouns, setPronouns] = useState(user.profile?.pronouns ?? "");
+  const [work, setWork] = useState(user.profile?.work ?? "");
 
   const isSubmitting = transition.state === "submitting";
 
@@ -111,15 +137,7 @@ export default function Index() {
 
   return (
     <DashboardLayout>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 bg-gradient-to-br from-indigo-100 to-purple-100 md:p-6 rounded-2xl">
-        <div className="hidden lg:flex rounded-xl p-4 lg:p-8 col-span-1 lg:col-span-2 items-center justify-center bg-white shadow-lg">
-          <MobileMock
-            firstName={firstName}
-            lastName={lastName}
-            email={email}
-            imageUrl={imageUrl}
-          />
-        </div>
+      <div className="gap-6 lg:grid-cols-5 bg-gradient-to-br from-indigo-100 to-purple-100 md:p-6 rounded-2xl">
         <Form
           method="POST"
           className="bg-white rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg"
@@ -127,30 +145,46 @@ export default function Index() {
           <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-indigo-800">
             Profile Details
           </h2>
-          <p className="text-purple-600 text-sm lg:text-base mb-8">
+          <p className="text-sm lg:text-base mb-8">
             Personalize your profile to make it uniquely yours.
           </p>
 
-          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 p-6 mb-8 rounded-2xl">
-            <p className="text-indigo-700 font-semibold">Profile Picture</p>
+          <div className="flex flex-col items-center space-y-4 p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl">
+            <h3 className="text-lg font-semibold text-indigo-700 mb-2">
+              Profile Picture
+            </h3>
+
+            <div className="relative group">
+              <Avatar className="w-32 h-32 border-4 border-white shadow-lg">
+                {user.profile?.imageUrl && (
+                  <AvatarImage
+                    src={user.profile.imageUrl}
+                    className="object-cover w-full h-full"
+                    alt="Profile picture"
+                  />
+                )}
+              </Avatar>
+            </div>
+
             <UploadButton
               endpoint="imageUploader"
-              onClientUploadComplete={async (res) => {
-                if (res && res.length > 0) {
-                  setImageUrl(res[0].url);
-                  toast.success("Image uploaded successfully");
-                }
-              }}
+              onClientUploadComplete={handleUploadComplete}
               onUploadError={() => {
-                toast.error("Failed to upload image");
+                toast.error("Image upload failed");
+              }}
+              appearance={{
+                button:
+                  "bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white",
+                allowedContent: "text-xs text-purple-600",
               }}
             />
-            <p className="text-purple-600 text-xs text-center lg:text-left">
+
+            <p className="text-purple-600 text-xs text-center max-w-xs">
               Image must be below 1024x1024px. Use PNG or JPG format.
             </p>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-6 mt-3">
             <div className="flex flex-col gap-2">
               <label
                 htmlFor="firstName"
@@ -216,8 +250,89 @@ export default function Index() {
                 rows={4}
               />
             </div>
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="location"
+                className="text-indigo-700 font-semibold"
+              >
+                Location
+              </label>
+              <Input
+                id="location"
+                type="text"
+                name="location"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Your location"
+                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="website"
+                className="text-indigo-700 font-semibold"
+              >
+                Website
+              </label>
+              <Input
+                id="website"
+                type="url"
+                name="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="https://yourwebsite.com"
+                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="education"
+                className="text-indigo-700 font-semibold"
+              >
+                Education
+              </label>
+              <Input
+                id="education"
+                type="text"
+                name="education"
+                value={education}
+                onChange={(e) => setEducation(e.target.value)}
+                placeholder="Your educational background"
+                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="pronouns"
+                className="text-indigo-700 font-semibold"
+              >
+                Pronouns
+              </label>
+              <Input
+                id="pronouns"
+                type="text"
+                name="pronouns"
+                value={pronouns}
+                onChange={(e) => setPronouns(e.target.value)}
+                placeholder="Your pronouns"
+                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="work" className="text-indigo-700 font-semibold">
+                Work
+              </label>
+              <Input
+                id="work"
+                type="text"
+                name="work"
+                value={work}
+                onChange={(e) => setWork(e.target.value)}
+                placeholder="Your current work or position"
+                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
+              />
+            </div>
           </div>
-          <input type="hidden" name="imageUrl" value={imageUrl} />
           <Button
             type="submit"
             className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105"
