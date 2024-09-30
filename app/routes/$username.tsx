@@ -1,5 +1,5 @@
 import { json, LoaderFunction, MetaFunction, redirect } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { Link, useLoaderData } from "@remix-run/react";
 import { prisma } from "~/utils/prisma.server";
 import { ProfileCard } from "~/components/profile-card";
 
@@ -27,6 +27,12 @@ export default function ProfilePage() {
   const { userProfile } = useLoaderData<typeof loader>();
   return (
     <div className="bg-gray-100 min-h-screen sm:mt-32">
+      <Link
+        to="/"
+        className="absolute sm:top-4 bottom-4 left-4 underline underline-offset-4 text-gray-500 hover:text-gray-700 "
+      >
+        Get yours?
+      </Link>
       <div className="max-w-4xl sm:mx-auto sm:p-4">
         <ProfileCard userProfile={userProfile} />
       </div>

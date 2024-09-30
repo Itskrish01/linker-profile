@@ -15,7 +15,7 @@ import {
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "~/components/dashboard-layout";
-import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
+import { Avatar, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
@@ -99,21 +99,10 @@ export const action: LoaderFunction = async ({ request }) => {
 
 export default function Index() {
   const { user } = useLoaderData<typeof loader>();
+
   const actionData = useActionData<typeof action>();
   const transition = useNavigation();
   const fetcher = useFetcher();
-
-  const handleUploadComplete = async (res) => {
-    if (res && res.length > 0) {
-      const formData = new FormData();
-      formData.append("imageUrl", res[0].url);
-
-      fetcher.submit(formData, {
-        method: "POST",
-        action: "/api/v1/upload-image",
-      });
-    }
-  };
 
   const [firstName, setFirstName] = useState(user.profile?.firstName ?? "");
   const [lastName, setLastName] = useState(user.profile?.lastName ?? "");
@@ -126,6 +115,19 @@ export default function Index() {
   const [work, setWork] = useState(user.profile?.work ?? "");
 
   const isSubmitting = transition.state === "submitting";
+
+  const handleUploadComplete = async (res) => {
+    if (res && res.length > 0) {
+      const file = res[0];
+      const formData = new FormData();
+      formData.append("imageUrl", file.url);
+
+      fetcher.submit(formData, {
+        method: "POST",
+        action: "/api/v1/upload-image",
+      });
+    }
+  };
 
   useEffect(() => {
     if (actionData?.success) {
@@ -169,8 +171,14 @@ export default function Index() {
             <UploadButton
               endpoint="imageUploader"
               onClientUploadComplete={handleUploadComplete}
-              onUploadError={() => {
-                toast.error("Image upload failed");
+              onUploadError={(error) => {
+                if (error.message.includes("FileSize")) {
+                  toast.error(
+                    "Image size exceeds 1MB limit. Please choose a smaller file."
+                  );
+                } else {
+                  toast.error("Failed to upload image. Please try again.");
+                }
               }}
               appearance={{
                 button:
@@ -180,7 +188,8 @@ export default function Index() {
             />
 
             <p className="text-purple-600 text-xs text-center max-w-xs">
-              Image must be below 1024x1024px. Use PNG or JPG format.
+              Image must be below 1024x1024 and less than 1MB. Use PNG or JPG
+              format.
             </p>
           </div>
 
