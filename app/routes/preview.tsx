@@ -7,6 +7,7 @@ import { ChevronLeft, Share2 } from "lucide-react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { ProfileCard } from "~/components/profile-card";
+import { ModeToggle } from "~/components/theme-toggle";
 
 export const loader: LoaderFunction = async ({ request }) => {
   const userId = await requireUserId(request);
@@ -51,7 +52,9 @@ export default function ProfilePage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
+            className="flex items-center gap-x-2"
           >
+            <ModeToggle />
             <Button
               onClick={() => {
                 navigator.clipboard.writeText(
