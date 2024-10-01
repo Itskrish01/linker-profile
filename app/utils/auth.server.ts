@@ -1,4 +1,5 @@
 import type { LoginForm, RegisterForm } from "./types.server";
+import { createThemeSessionResolver } from "remix-themes";
 import { prisma } from "./prisma.server";
 import {
   createCookieSessionStorage,
@@ -72,6 +73,8 @@ export async function createUserSession(userId: string, redirectTo: string) {
     },
   });
 }
+
+export const themeSessionResolver = createThemeSessionResolver(storage);
 
 export async function requireUserId(
   request: Request,
