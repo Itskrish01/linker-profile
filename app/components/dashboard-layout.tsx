@@ -102,7 +102,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 navigate("/preview");
                 setIsMenuOpen(false);
               }}
-              className="border-purple-600 text-base font-semibold text-purple-600 hover:bg-purple-50 hover:text-purple-600 dark:border-purple-400 dark:text-purple-400 dark:hover:bg-purple-900 dark:hover:text-purple-300 px-4 py-3 rounded-xl w-full"
+              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-4 py-3 rounded-xl w-full"
             >
               Preview
             </Button>
@@ -112,7 +112,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 size="icon"
                 variant="outline"
                 onClick={() => navigate("/preview")}
-                className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 dark:border-red-400 dark:text-red-400 dark:hover:bg-purple-900 dark:hover:text-red-300 px-4 py-3 rounded-xl w-full"
+                className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 dark:border-red-400 dark:text-red-400  dark:hover:text-red-300 px-4 py-3 rounded-xl w-full"
               >
                 <LogOutIcon className="w-5 h-5 text-red-500" />
                 <span className="ml-2">Logout</span>

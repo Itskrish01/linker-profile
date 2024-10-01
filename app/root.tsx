@@ -63,9 +63,9 @@ export function App() {
       <body className="dark:bg-darkPrimary bg-lightSecondary">
         <Toaster />
         <Outlet />
+        <LiveReload />
         <ScrollRestoration />
         <Scripts />
-        <LiveReload />
       </body>
     </html>
   );
