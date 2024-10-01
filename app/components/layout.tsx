@@ -1,6 +1,6 @@
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-purple-500 to-indigo-600 p-4 relative">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary dark:to-dark p-4 relative">
       <img
         src="./logo.png"
         className="mb-4 sm:h-32 h-20"

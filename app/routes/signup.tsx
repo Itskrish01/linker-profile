@@ -92,8 +92,8 @@ export default function Signup() {
 
   return (
     <Layout>
-      <div className="bg-white rounded-lg shadow-xl px-4 py-8 md:p-8 w-full max-w-md">
-        <h2 className="text-3xl font-bold text-center mb-8 text-dark">
+      <div className="bg-white dark:bg-dark rounded-lg shadow-xl px-4 py-8 md:p-8 w-full max-w-md">
+        <h2 className="text-3xl font-bold text-center mb-8 text-dark dark:text-white">
           Create an Account
         </h2>
 
@@ -156,7 +156,7 @@ export default function Signup() {
           </div>
         </form>
         <div className="mt-6 text-center">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-dark dark:text-white">
             Already have an account?{" "}
             <Link
               to="/login"

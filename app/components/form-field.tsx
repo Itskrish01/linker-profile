@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { Label } from "./ui/label";
+import { Input } from "./ui/input";
 
 interface FormFieldProps {
   htmlFor: string;
@@ -40,14 +42,11 @@ export function FormField({
 
   return (
     <div className="mb-4">
-      <label
-        htmlFor={htmlFor}
-        className="block text-sm font-medium text-gray-700"
-      >
+      <Label htmlFor={htmlFor} className="block text-sm font-medium">
         {label}
-      </label>
+      </Label>
       <div className="mt-1 relative">
-        <input
+        <Input
           onChange={(e) => {
             onChange(e);
             setErrorText("");
@@ -56,7 +55,7 @@ export function FormField({
           placeholder={placeholder}
           id={htmlFor}
           name={htmlFor}
-          className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+          className="block w-full px-3 py-2"
           value={value}
         />
         {type === "password" && (

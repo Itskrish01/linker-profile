@@ -9,6 +9,7 @@ import { Link, useActionData, useNavigation } from "@remix-run/react";
 import { useState } from "react";
 import { FormField } from "~/components/form-field";
 import { Layout } from "~/components/layout";
+import { Card } from "~/components/ui/card";
 import { getUser, login } from "~/utils/auth.server";
 import { validateEmail, validatePassword } from "~/utils/validators.server";
 
@@ -62,8 +63,8 @@ export default function Login() {
 
   return (
     <Layout>
-      <div className="bg-white rounded-lg shadow-xl p-4 md:p-8 w-full max-w-md ">
-        <h2 className="text-3xl font-bold text-center mb-8 text-dark">
+      <Card className="dark:bg-dark bg-lightPrimary rounded-lg shadow-xl p-4 md:p-8 w-full max-w-md ">
+        <h2 className="text-3xl font-bold text-center mb-8 text-dark dark:text-white">
           Sign In
         </h2>
 
@@ -102,17 +103,17 @@ export default function Login() {
           </div>
         </form>
         <div className="mt-6 text-center">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-dark dark:text-white">
             Create an account?{" "}
             <Link
               to="/signup"
-              className="font-medium text-indigo-600 hover:text-indigo-500"
+              className="font-medium text-indigo-600 dark:text-indigo-300 hover:text-indigo-500"
             >
               Sign up
             </Link>
           </p>
         </div>
-      </div>
+      </Card>
     </Layout>
   );
 }
