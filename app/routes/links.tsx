@@ -121,11 +121,12 @@ export const action: ActionFunction = async ({
 };
 
 export default function Index() {
-  const { links: initialLinks } = useLoaderData<LoaderData>();
-  const actionData = useActionData<ActionData>();
+  const { links: initialLinks } = useLoaderData<typeof loader>();
+  const actionData = useActionData();
   const navigation = useNavigation();
-  const [links, setLinks] = useState<Link[]>(initialLinks);
+  const [links, setLinks] = useState(initialLinks);
   const isSubmitting = navigation.state === "submitting";
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   useEffect(() => {
     if (actionData?.success) {
@@ -144,63 +145,68 @@ export default function Index() {
     }
   };
 
-  const removeLink = (id: string) => {
+  const removeLink = (id) => {
     setLinks(links.filter((link) => link.id !== id));
   };
 
-  const updateLink = (id: string, updates: Partial<Link>) => {
+  const updateLink = (id, updates) => {
     setLinks(
       links.map((link) => (link.id === id ? { ...link, ...updates } : link))
     );
   };
 
+  const toggleTheme = () => {
+    setIsDarkMode(!isDarkMode);
+    document.documentElement.classList.toggle("dark");
+  };
+
   return (
     <DashboardLayout>
-      <div className=" bg-gradient-to-br from-indigo-100 to-purple-100 md:p-6 rounded-2xl">
-        <div className="bg-white rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg">
-          <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-indigo-800">
+      <div className="bg-lightPrimary dark:bg-darkSecondary rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-3xl lg:text-4xl font-bold text-dark dark:text-lightPrimary">
             Customize your Links
           </h2>
-          <p className="text-purple-600 text-sm lg:text-base mb-8">
-            Add/edit/remove links below and then share all your profiles with
-            the world
-          </p>
-          <Form method="POST">
-            <input type="hidden" name="links" value={JSON.stringify(links)} />
-            <Button
-              type="button"
-              variant="outline"
-              className="border border-purple-600 flex items-center gap-2 mb-6 w-full text-purple-600 hover:bg-purple-50 hover:text-purple-700 font-semibold text-base rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105"
-              onClick={addLink}
-            >
-              <Plus className="mr-2 h-4 w-4 text-purple-600" />
-              Add new link
-            </Button>
-            <div className="space-y-4">
-              {links.map((link, index) => (
-                <LinkCard
-                  key={link.id}
-                  linkNumber={index + 1}
-                  selectedPlatform={link.provider}
-                  linkValue={link.url}
-                  platforms={providers}
-                  onRemove={() => removeLink(link.id)}
-                  onPlatformChange={(platform) =>
-                    updateLink(link.id, { provider: platform })
-                  }
-                  onLinkChange={(url) => updateLink(link.id, { url })}
-                />
-              ))}
-            </div>
-            <Button
-              type="submit"
-              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Saving..." : "Save Links"}
-            </Button>
-          </Form>
         </div>
+        <p className="text-dark dark:text-lightPrimary text-sm lg:text-base mb-8">
+          Add/edit/remove links below and then share all your profiles with the
+          world
+        </p>
+        <Form method="POST">
+          <input type="hidden" name="links" value={JSON.stringify(links)} />
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full mb-3 rounded-xl"
+            onClick={addLink}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Add new link
+          </Button>
+          <div className="space-y-4">
+            {links.map((link, index) => (
+              <LinkCard
+                key={link.id}
+                linkNumber={index + 1}
+                selectedPlatform={link.provider}
+                linkValue={link.url}
+                platforms={providers}
+                onRemove={() => removeLink(link.id)}
+                onPlatformChange={(platform) =>
+                  updateLink(link.id, { provider: platform })
+                }
+                onLinkChange={(url) => updateLink(link.id, { url })}
+              />
+            ))}
+          </div>
+          <Button
+            type="submit"
+            className="bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary dark:to-dark  text-dark dark:text-white  mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Saving..." : "Save Profile"}
+          </Button>
+        </Form>
       </div>
     </DashboardLayout>
   );

@@ -18,6 +18,7 @@ import { DashboardLayout } from "~/components/dashboard-layout";
 import { Avatar, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { requireUserId } from "~/utils/auth.server";
 import { prisma } from "~/utils/prisma.server";
@@ -139,218 +140,170 @@ export default function Index() {
 
   return (
     <DashboardLayout>
-      <div className="gap-6 lg:grid-cols-5 bg-gradient-to-br from-indigo-100 to-purple-100 md:p-6 rounded-2xl">
-        <Form
-          method="POST"
-          className="bg-white rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg"
-        >
-          <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-indigo-800">
-            Profile Details
-          </h2>
-          <p className="text-sm lg:text-base mb-8">
-            Personalize your profile to make it uniquely yours.
+      <Form
+        method="POST"
+        className="bg-lightPrimary dark:bg-darkSecondary rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg"
+      >
+        <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-dark dark:text-white">
+          Profile Details
+        </h2>
+        <p className="text-sm lg:text-base mb-8 text-dark dark:text-light">
+          Personalize your profile to make it uniquely yours.
+        </p>
+
+        <div className="flex flex-col items-center space-y-4 p-6 bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary dark:to-dark rounded-2xl">
+          <h3 className="text-lg font-semibold text-dark dark:text-white mb-2">
+            Profile Picture
+          </h3>
+
+          <div className="relative group">
+            <Avatar className="w-32 h-32 border-4 border-white dark:border-gray-700 shadow-lg">
+              {user.profile?.imageUrl && (
+                <AvatarImage
+                  src={user.profile.imageUrl}
+                  className="object-cover w-full h-full"
+                  alt="Profile picture"
+                />
+              )}
+            </Avatar>
+          </div>
+
+          <UploadButton
+            endpoint="imageUploader"
+            onClientUploadComplete={handleUploadComplete}
+            onUploadError={(error) => {
+              if (error.message.includes("FileSize")) {
+                toast.error(
+                  "Image size exceeds 1MB limit. Please choose a smaller file."
+                );
+              } else {
+                toast.error("Failed to upload image. Please try again.");
+              }
+            }}
+            appearance={{
+              button: "bg-gradient-to-r from-dark to-darkPrimary text-white",
+              allowedContent: "text-xs text-dark dark:text-white",
+            }}
+          />
+
+          <p className="text-dark dark:text-white text-xs text-center max-w-xs">
+            Image must be below 1024x1024 and less than 1MB. Use PNG or JPG
+            format.
           </p>
+        </div>
 
-          <div className="flex flex-col items-center space-y-4 p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl">
-            <h3 className="text-lg font-semibold text-indigo-700 mb-2">
-              Profile Picture
-            </h3>
-
-            <div className="relative group">
-              <Avatar className="w-32 h-32 border-4 border-white shadow-lg">
-                {user.profile?.imageUrl && (
-                  <AvatarImage
-                    src={user.profile.imageUrl}
-                    className="object-cover w-full h-full"
-                    alt="Profile picture"
-                  />
-                )}
-              </Avatar>
-            </div>
-
-            <UploadButton
-              endpoint="imageUploader"
-              onClientUploadComplete={handleUploadComplete}
-              onUploadError={(error) => {
-                if (error.message.includes("FileSize")) {
-                  toast.error(
-                    "Image size exceeds 1MB limit. Please choose a smaller file."
-                  );
-                } else {
-                  toast.error("Failed to upload image. Please try again.");
-                }
-              }}
-              appearance={{
-                button:
-                  "bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white",
-                allowedContent: "text-xs text-purple-600",
-              }}
+        <div className="space-y-6 mt-6">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="firstName">First Name</Label>
+            <Input
+              id="firstName"
+              type="text"
+              name="firstName"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder="Your first name"
+              required
             />
-
-            <p className="text-purple-600 text-xs text-center max-w-xs">
-              Image must be below 1024x1024 and less than 1MB. Use PNG or JPG
-              format.
-            </p>
           </div>
-
-          <div className="space-y-6 mt-3">
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="firstName"
-                className="text-indigo-700 font-semibold"
-              >
-                First Name
-              </label>
-              <Input
-                id="firstName"
-                type="text"
-                name="firstName"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                placeholder="Your first name"
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="lastName"
-                className="text-indigo-700 font-semibold"
-              >
-                Last Name
-              </label>
-              <Input
-                id="lastName"
-                type="text"
-                name="lastName"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                placeholder="Your last name"
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="email" className="text-indigo-700 font-semibold">
-                Email
-              </label>
-              <Input
-                id="email"
-                type="email"
-                name="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="your.email@example.com"
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="bio" className="text-indigo-700 font-semibold">
-                Bio
-              </label>
-              <Textarea
-                id="bio"
-                name="bio"
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Tell us about yourself..."
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-                rows={4}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="location"
-                className="text-indigo-700 font-semibold"
-              >
-                Location
-              </label>
-              <Input
-                id="location"
-                type="text"
-                name="location"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Your location"
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="website"
-                className="text-indigo-700 font-semibold"
-              >
-                Website
-              </label>
-              <Input
-                id="website"
-                type="url"
-                name="website"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                placeholder="https://yourwebsite.com"
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="education"
-                className="text-indigo-700 font-semibold"
-              >
-                Education
-              </label>
-              <Input
-                id="education"
-                type="text"
-                name="education"
-                value={education}
-                onChange={(e) => setEducation(e.target.value)}
-                placeholder="Your educational background"
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="pronouns"
-                className="text-indigo-700 font-semibold"
-              >
-                Pronouns
-              </label>
-              <Input
-                id="pronouns"
-                type="text"
-                name="pronouns"
-                value={pronouns}
-                onChange={(e) => setPronouns(e.target.value)}
-                placeholder="Your pronouns"
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="work" className="text-indigo-700 font-semibold">
-                Work
-              </label>
-              <Input
-                id="work"
-                type="text"
-                name="work"
-                value={work}
-                onChange={(e) => setWork(e.target.value)}
-                placeholder="Your current work or position"
-                className="w-full border-indigo-200 focus:border-purple-400 focus:ring-purple-400"
-              />
-            </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="lastName">Last Name</Label>
+            <Input
+              id="lastName"
+              type="text"
+              name="lastName"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              placeholder="Your last name"
+              required
+            />
           </div>
-          <Button
-            type="submit"
-            className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Saving..." : "Save Profile"}
-          </Button>
-        </Form>
-      </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              name="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="your.email@example.com"
+              required
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="bio">Bio</Label>
+            <Textarea
+              id="bio"
+              name="bio"
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Tell us about yourself..."
+              rows={4}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="location">Location</Label>
+            <Input
+              id="location"
+              type="text"
+              name="location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Your location"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="website">Website</Label>
+            <Input
+              id="website"
+              type="url"
+              name="website"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder="https://yourwebsite.com"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="education">Education</Label>
+            <Input
+              id="education"
+              type="text"
+              name="education"
+              value={education}
+              onChange={(e) => setEducation(e.target.value)}
+              placeholder="Your educational background"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="pronouns">Pronouns</Label>
+            <Input
+              id="pronouns"
+              type="text"
+              name="pronouns"
+              value={pronouns}
+              onChange={(e) => setPronouns(e.target.value)}
+              placeholder="Your pronouns"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="work">Work</Label>
+            <Input
+              id="work"
+              type="text"
+              name="work"
+              value={work}
+              onChange={(e) => setWork(e.target.value)}
+              placeholder="Your current work or position"
+            />
+          </div>
+        </div>
+        <Button
+          type="submit"
+          className="bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary/80 dark:to-dark/50  text-dark dark:text-white  mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Saving..." : "Save Profile"}
+        </Button>
+      </Form>
     </DashboardLayout>
   );
 }

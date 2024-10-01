@@ -9,6 +9,10 @@ body {
   background-color: #f5f5f5;
 }
 
+.dark,
+:root[class~="dark"] {
+}
+
 @layer utilities {
   /* Hide scrollbar for Chrome, Safari and Opera */
   .no-scrollbar::-webkit-scrollbar {

@@ -17,7 +17,7 @@ export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <Card className="bg-white border-none sm:shadow-lg rounded-none sm:rounded-lg overflow-hidden">
+        <Card className="bg-white dark:bg-darkSecondary border-none sm:shadow-lg rounded-none sm:rounded-lg overflow-hidden">
           <div className="bg-gradient-to-r from-indigo-600 to-purple-600 h-32 sm:h-48"></div>
           <CardContent className="relative pt-16 sm:pt-24 pb-8 px-4 sm:px-8">
             <motion.img
@@ -37,12 +37,12 @@ export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
               <h1 className="text-2xl sm:text-3xl font-bold mb-2">
                 {userProfile.profile?.firstName} {userProfile.profile?.lastName}
               </h1>
-              <p className="text-gray-600">
+              <p className="text-dark dark:text-white">
                 {userProfile.profile?.bio || "No bio available."}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-gray-600 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm dark:text-white text-dark mb-6">
               {userProfile.profile?.location && (
                 <div className="flex items-center">
                   <MapPin size={16} className="mr-2 flex-shrink-0" />
@@ -69,7 +69,7 @@ export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
                   <LinkIcon size={16} className="mr-2 flex-shrink-0" />
                   <a
                     href={userProfile.profile.website}
-                    className="text-indigo-600 hover:underline truncate"
+                    className="text-indigo-600 dark:text-indigo-400 hover:underline truncate"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -83,19 +83,25 @@ export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
               {userProfile.profile?.education && (
                 <div>
                   <h3 className="font-semibold mb-1">Education</h3>
-                  <p>{userProfile.profile.education}</p>
+                  <p className="text-dark dark:text-light">
+                    {userProfile.profile.education}
+                  </p>
                 </div>
               )}
               {userProfile.profile?.pronouns && (
                 <div>
                   <h3 className="font-semibold mb-1">Pronouns</h3>
-                  <p>{userProfile.profile.pronouns}</p>
+                  <p className="text-dark dark:text-light">
+                    {userProfile.profile.pronouns}
+                  </p>
                 </div>
               )}
               {userProfile.profile?.work && (
                 <div>
                   <h3 className="font-semibold mb-1">Work</h3>
-                  <p>{userProfile.profile.work}</p>
+                  <p className="text-dark dark:text-light">
+                    {userProfile.profile.work}
+                  </p>
                 </div>
               )}
             </div>

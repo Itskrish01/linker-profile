@@ -26,10 +26,10 @@ export const loader: LoaderFunction = async ({ params }) => {
 export default function ProfilePage() {
   const { userProfile } = useLoaderData<typeof loader>();
   return (
-    <div className="bg-gray-100 min-h-screen sm:mt-32">
+    <div className=" min-h-screen sm:mt-32">
       <Link
         to="/"
-        className="absolute sm:top-4 bottom-4 left-4 underline underline-offset-4 text-gray-500 hover:text-gray-700 "
+        className="absolute sm:top-4 bottom-4 left-4 underline underline-offset-4 text-dark dark:text-white hover:text-gray-700 "
       >
         Get yours?
       </Link>

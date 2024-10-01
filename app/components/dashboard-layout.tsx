@@ -3,11 +3,13 @@ import { Button } from "./ui/button";
 import { Form, useLocation, useNavigate } from "@remix-run/react";
 import { cn } from "~/lib/utils";
 import { useState } from "react";
-import { IoLogOutOutline } from "react-icons/io5";
+import { ModeToggle } from "./theme-toggle";
+import { useTheme } from "remix-themes";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const [theme, setTheme] = useTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const NavButton = ({ to, icon, text }) => (
@@ -18,8 +20,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         setIsMenuOpen(false);
       }}
       className={cn(
-        "text-base font-semibold text-dark/70 px-4 sm:px-8 py-3 sm:py-6 rounded-xl hover:bg-purple-50 hover:text-purple-600 w-full sm:w-auto",
-        location.pathname === to && "bg-purple-50 text-purple-600"
+        "text-base font-semibold  px-4 sm:px-8 text-dark dark:text-white  py-3 sm:py-6 rounded-xl hover:bg-dark/10  dark:hover:bg-darkPrimary dark:hover:text-white w-full sm:w-auto",
+        location.pathname === to &&
+          "bg-dark/20  dark:bg-dark/30 dark:text-white"
       )}
     >
       <span className="hidden sm:inline-block mr-2">{icon}</span>
@@ -29,16 +32,17 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="container mx-auto md:p-4 max-w-7xl">
-      <header className="bg-white md:rounded-2xl">
+      <header className="bg-lightPrimary dark:bg-darkSecondary md:rounded-2xl">
         <div className="flex items-center justify-between px-4 sm:px-6 py-4">
           <div className="flex items-center space-x-2">
             <img
-              src="./logo-black.png"
+              src={theme === "dark" ? "./white-logo.png" : "./logo-black.png"}
               className="sm:h-14 h-10"
               alt="Linker profile"
             />
           </div>
           <div className="sm:hidden">
+            <ModeToggle />
             <Button
               variant="ghost"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -63,7 +67,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <Button
               variant="outline"
               onClick={() => navigate("/preview")}
-              className="border-purple-600 text-base font-semibold text-purple-600 hover:bg-purple-50 hover:text-purple-600 px-8 py-6 rounded-xl"
+              className="border-dark text-base text-dark font-semibold  hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-8 py-6 rounded-xl"
             >
               Preview
             </Button>
@@ -73,11 +77,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 size="icon"
                 variant="ghost"
                 onClick={() => navigate("/preview")}
-                className="border-purple-600 text-base flex items-center justify-center font-semibold text-purple-600 hover:bg-purple-50 hover:text-purple-600 rounded-xl"
               >
                 <LogOutIcon className="w-5 h-5 text-red-500" />
               </Button>
             </Form>
+            <ModeToggle />
           </nav>
         </div>
         {isMenuOpen && (
@@ -98,7 +102,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 navigate("/preview");
                 setIsMenuOpen(false);
               }}
-              className="border-purple-600 text-base font-semibold text-purple-600 hover:bg-purple-50 hover:text-purple-600 px-4 py-3 rounded-xl w-full"
+              className="border-purple-600 text-base font-semibold text-purple-600 hover:bg-purple-50 hover:text-purple-600 dark:border-purple-400 dark:text-purple-400 dark:hover:bg-purple-900 dark:hover:text-purple-300 px-4 py-3 rounded-xl w-full"
             >
               Preview
             </Button>
@@ -108,7 +112,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 size="icon"
                 variant="outline"
                 onClick={() => navigate("/preview")}
-                className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 px-4 py-3 rounded-xl w-full"
+                className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 dark:border-red-400 dark:text-red-400 dark:hover:bg-purple-900 dark:hover:text-red-300 px-4 py-3 rounded-xl w-full"
               >
                 <LogOutIcon className="w-5 h-5 text-red-500" />
                 <span className="ml-2">Logout</span>

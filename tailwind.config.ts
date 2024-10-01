@@ -9,6 +9,11 @@ export default withUt({
       colors: {
         dark: "#333333",
         grey: "#737373",
+        darkSecondary: "#18191A",
+        darkPrimary: "#09090B",
+        lightPrimary: "#FFFEFE",
+        lightSecondary: "#F3F2F3",
+        light: "#E7E4E5",
       },
     },
   },
