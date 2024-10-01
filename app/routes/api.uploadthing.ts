@@ -4,9 +4,10 @@ import {
   type FileRouter,
 } from "uploadthing/remix";
 import { UploadThingError } from "uploadthing/server";
-import { getSession } from "~/utils/auth.server";
 
 const f = createUploadthing();
+
+const auth = (args: ActionFunctionArgs) => ({ id: "fakeId" }); // Fake auth function
 
 const uploadRouter = {
   imageUploader: f({
@@ -16,13 +17,15 @@ const uploadRouter = {
       additionalProperties: { aspectRatio: 1080 / 1920 },
     },
   })
-    .middleware(async ({ req }) => {
-      const session = await getSession(req);
+    .middleware(async ({ event }) => {
+      // This code runs on your server before upload
+      const user = await auth(event);
 
-      if (!session) {
-        throw new UploadThingError("You need to be logged in to upload files");
-      }
-      return { userId: session.get("userId") };
+      // If you throw, the user will not be able to upload
+      if (!user) throw new UploadThingError("Unauthorized");
+
+      // Whatever is returned here is accessible in onUploadComplete as `metadata`
+      return { userId: user.id };
     })
     .onUploadComplete(async ({ metadata, file }) => {
       console.log("Upload complete for userId:", metadata.userId);
