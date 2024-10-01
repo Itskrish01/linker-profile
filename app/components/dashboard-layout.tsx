@@ -4,12 +4,12 @@ import { Form, useLocation, useNavigate } from "@remix-run/react";
 import { cn } from "~/lib/utils";
 import { useState } from "react";
 import { ModeToggle } from "./theme-toggle";
-import { useTheme } from "remix-themes";
+import { useTheme } from "./theme-provider";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [theme, setTheme] = useTheme();
+  const { theme } = useTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const NavButton = ({ to, icon, text }) => (
