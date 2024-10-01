@@ -15,6 +15,11 @@ export const createUser = async (user: RegisterForm) => {
         mockEmail: "",
         imageUrl: "",
         bio: "",
+        education: "",
+        work: "",
+        location: "",
+        pronouns: "",
+        website: "",
       },
     },
   });

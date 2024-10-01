@@ -74,7 +74,7 @@ export const action: LoaderFunction = async ({ request }) => {
       where: { id: userId },
       data: {
         profile: {
-          set: {
+          update: {
             firstName,
             lastName,
             mockEmail: email,
