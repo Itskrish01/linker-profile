@@ -68,7 +68,7 @@ export default function SocialLink({
       onClick={openLink}
       className={`w-full justify-between hover:text-white ${color} text-white ${className}`}
     >
-      <div className="flex items-center">
+      <div className="flex items-center justify-center">
         <Icon className="h-5 w-5" />
       </div>
     </Button>
