@@ -12,7 +12,7 @@ import {
   useFetcher,
 } from "@remix-run/react";
 
-import { useState, useEffect } from "react";
+import {  useEffect } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "~/components/dashboard-layout";
 import { Avatar, AvatarImage } from "~/components/ui/avatar";
@@ -30,7 +30,8 @@ export const loader: LoaderFunction = async ({ request }) => {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: {
+    select: {
+      username: true,
       profile: true,
     },
   });
@@ -52,6 +53,7 @@ export const meta: MetaFunction = () => {
 export const action: LoaderFunction = async ({ request }) => {
   const userId = await requireUserId(request);
   const formData = await request.formData();
+  const username = String(formData.get("username") ?? "").toLowerCase();
   const firstName = String(formData.get("firstName") ?? "");
   const lastName = String(formData.get("lastName") ?? "");
   const email = String(formData.get("email") ?? "");
@@ -62,9 +64,23 @@ export const action: LoaderFunction = async ({ request }) => {
   const pronouns = String(formData.get("pronouns") ?? "");
   const work = String(formData.get("work") ?? "");
 
-  if (!firstName || !lastName || !email) {
+  if (!username || !firstName || !lastName || !email) {
     return json(
-      { error: "First name, last name, and email are required" },
+      { error: "Username, first name, last name, and email are required" },
+      { status: 400 }
+    );
+  }
+
+  const existingUser = await prisma.user.findFirst({
+    where: {
+      username: { equals: username, mode: 'insensitive' },
+      NOT: { id: userId },
+    },
+  });
+
+  if (existingUser) {
+    return json(
+      { error: "Username already exists", field: "username" },
       { status: 400 }
     );
   }
@@ -73,6 +89,7 @@ export const action: LoaderFunction = async ({ request }) => {
     await prisma.user.update({
       where: { id: userId },
       data: {
+        username,
         profile: {
           update: {
             firstName,
@@ -104,16 +121,6 @@ export default function Index() {
   const actionData = useActionData<typeof action>();
   const transition = useNavigation();
   const fetcher = useFetcher();
-
-  const [firstName, setFirstName] = useState(user.profile?.firstName ?? "");
-  const [lastName, setLastName] = useState(user.profile?.lastName ?? "");
-  const [email, setEmail] = useState(user.profile?.mockEmail ?? "");
-  const [bio, setBio] = useState(user.profile?.bio ?? "");
-  const [location, setLocation] = useState(user.profile?.location ?? "");
-  const [website, setWebsite] = useState(user.profile?.website ?? "");
-  const [education, setEducation] = useState(user.profile?.education ?? "");
-  const [pronouns, setPronouns] = useState(user.profile?.pronouns ?? "");
-  const [work, setWork] = useState(user.profile?.work ?? "");
 
   const isSubmitting = transition.state === "submitting";
 
@@ -194,13 +201,27 @@ export default function Index() {
 
         <div className="space-y-6 mt-6">
           <div className="flex flex-col gap-2">
+            <Label htmlFor="username">slug</Label>
+            <div className="flex w-full">
+              <div className="rounded-l-lg whitespace-nowrap bg-dark h-auto flex items-center px-3 font-medium text-lg">linker-profile.vercel.app/</div>
+              <Input
+                id="username"
+                type="text"
+                name="username"
+                className="rounded-l-none text-lg"
+                defaultValue={user?.username || ""}
+                placeholder="username-slug"
+                required
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
             <Label htmlFor="firstName">First Name</Label>
             <Input
               id="firstName"
               type="text"
               name="firstName"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
+              defaultValue={user.profile?.firstName || ""}
               placeholder="Your first name"
               required
             />
@@ -211,8 +232,7 @@ export default function Index() {
               id="lastName"
               type="text"
               name="lastName"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
+              defaultValue={user.profile?.lastName || ""}
               placeholder="Your last name"
               required
             />
@@ -223,8 +243,7 @@ export default function Index() {
               id="email"
               type="email"
               name="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              defaultValue={user.profile?.mockEmail || ""}
               placeholder="your.email@example.com"
               required
             />
@@ -234,8 +253,7 @@ export default function Index() {
             <Textarea
               id="bio"
               name="bio"
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
+              defaultValue={user.profile?.bio || ""}
               placeholder="Tell us about yourself..."
               rows={4}
             />
@@ -246,8 +264,7 @@ export default function Index() {
               id="location"
               type="text"
               name="location"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
+              defaultValue={user.profile?.location || ""}
               placeholder="Your location"
             />
           </div>
@@ -257,8 +274,7 @@ export default function Index() {
               id="website"
               type="url"
               name="website"
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
+              defaultValue={user.profile?.website || ""}
               placeholder="https://yourwebsite.com"
             />
           </div>
@@ -268,8 +284,7 @@ export default function Index() {
               id="education"
               type="text"
               name="education"
-              value={education}
-              onChange={(e) => setEducation(e.target.value)}
+              defaultValue={user.profile?.education || ""}
               placeholder="Your educational background"
             />
           </div>
@@ -279,8 +294,7 @@ export default function Index() {
               id="pronouns"
               type="text"
               name="pronouns"
-              value={pronouns}
-              onChange={(e) => setPronouns(e.target.value)}
+              defaultValue={user.profile?.pronouns || ""}
               placeholder="Your pronouns"
             />
           </div>
@@ -290,8 +304,7 @@ export default function Index() {
               id="work"
               type="text"
               name="work"
-              value={work}
-              onChange={(e) => setWork(e.target.value)}
+              defaultValue={user.profile?.work || ""}
               placeholder="Your current work or position"
             />
           </div>
