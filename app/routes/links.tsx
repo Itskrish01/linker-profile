@@ -19,7 +19,7 @@ import LinkCard from "~/components/link-card";
 import { Button } from "~/components/ui/button";
 import { requireUserId } from "~/utils/auth.server";
 import { prisma } from "~/utils/prisma.server";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { Link } from "@prisma/client";
 import { providers } from "~/lib/constants";
 import {
@@ -147,6 +147,8 @@ export default function Index() {
     [fetcher]
   );
 
+  const isSubmitting = fetcher.state === "submitting";
+
   return (
     <DashboardLayout>
       <div className="bg-lightPrimary dark:bg-darkSecondary rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg">
@@ -173,7 +175,7 @@ export default function Index() {
               </DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
+              <div className="space-y-1">
                 <Label htmlFor="platform" className="text-right">
                   Platform
                 </Label>
@@ -188,7 +190,11 @@ export default function Index() {
                   </SelectTrigger>
                   <SelectContent>
                     {providers.map((provider) => (
-                      <SelectItem key={provider.value} value={provider.value} className="text-dark dark:text-light">
+                      <SelectItem
+                        key={provider.value}
+                        value={provider.value}
+                        className="text-dark dark:text-light"
+                      >
                         <div className="flex items-center text-dark dark:text-light">
                           {provider.icon}
                           <span className="ml-2">{provider.label}</span>
@@ -198,7 +204,7 @@ export default function Index() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
+              <div className="space-y-1">
                 <Label htmlFor="url" className="text-right">
                   URL
                 </Label>
@@ -213,8 +219,19 @@ export default function Index() {
                 />
               </div>
             </div>
-            <Button onClick={addLink} className="w-full dark:text-light text-dark" disabled={fetcher.state === "submitting"}>
-              {fetcher.state === "submitting" ? "Adding..." : "Add Link"}
+            <Button
+              type="submit"
+              className="bg-gradient-to-r from-lightSecondary to-light dark:from-dark/60 dark:to-darkSecondary/50 text-dark dark:text-white mt-1 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Profile"
+              )}
             </Button>
           </DialogContent>
         </Dialog>
