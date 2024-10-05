@@ -213,7 +213,7 @@ export default function Index() {
                 />
               </div>
             </div>
-            <Button onClick={addLink} disabled={fetcher.state === "submitting"}>
+            <Button onClick={addLink} className="w-full dark:text-light text-dark" disabled={fetcher.state === "submitting"}>
               {fetcher.state === "submitting" ? "Adding..." : "Add Link"}
             </Button>
           </DialogContent>
