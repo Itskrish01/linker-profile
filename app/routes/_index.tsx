@@ -11,6 +11,7 @@ import {
   useNavigation,
   useFetcher,
 } from "@remix-run/react";
+import { Loader2 } from "lucide-react";
 
 import {  useEffect } from "react";
 import toast from "react-hot-toast";
@@ -117,14 +118,13 @@ export const action: LoaderFunction = async ({ request }) => {
 
 export default function Index() {
   const { user } = useLoaderData<typeof loader>();
-
   const actionData = useActionData<typeof action>();
   const transition = useNavigation();
   const fetcher = useFetcher();
 
   const isSubmitting = transition.state === "submitting";
 
-  const handleUploadComplete = async (res) => {
+  const handleUploadComplete = async (res: any) => {
     if (res && res.length > 0) {
       const file = res[0];
       const formData = new FormData();
@@ -149,7 +149,7 @@ export default function Index() {
     <DashboardLayout>
       <Form
         method="POST"
-        className="bg-lightPrimary dark:bg-darkSecondary rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg"
+        className="bg-lightPrimary dark:bg-darkSecondary rounded-xl p-4 md:p-6 lg:p-10 shadow-lg"
       >
         <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-dark dark:text-white">
           Profile Details
@@ -158,52 +158,54 @@ export default function Index() {
           Personalize your profile to make it uniquely yours.
         </p>
 
-        <div className="flex flex-col items-center space-y-4 p-6 bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary dark:to-dark rounded-2xl">
-          <h3 className="text-lg font-semibold text-dark dark:text-white mb-2">
-            Profile Picture
-          </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="md:col-span-2 lg:col-span-3">
+            <div className="flex flex-col items-center space-y-4 p-6 bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary dark:to-dark rounded-2xl">
+              <h3 className="text-lg font-semibold text-dark dark:text-white mb-2">
+                Profile Picture
+              </h3>
 
-          <div className="relative group">
-            <Avatar className="w-32 h-32 border-4 border-white dark:border-gray-700 shadow-lg">
-              {user.profile?.imageUrl && (
-                <AvatarImage
-                  src={user.profile.imageUrl}
-                  className="object-cover w-full h-full"
-                  alt="Profile picture"
-                />
-              )}
-            </Avatar>
+              <div className="relative group">
+                <Avatar className="w-32 h-32 border-4 border-white dark:border-gray-700 shadow-lg">
+                  {user.profile?.imageUrl && (
+                    <AvatarImage
+                      src={user.profile.imageUrl}
+                      className="object-cover w-full h-full"
+                      alt="Profile picture"
+                    />
+                  )}
+                </Avatar>
+              </div>
+
+              <UploadButton
+                endpoint="imageUploader"
+                onClientUploadComplete={handleUploadComplete}
+                onUploadError={(error) => {
+                  if (error.message.includes("FileSize")) {
+                    toast.error(
+                      "Image size exceeds 1MB limit. Please choose a smaller file."
+                    );
+                  } else {
+                    toast.error("Failed to upload image. Please try again.");
+                  }
+                }}
+                appearance={{
+                  button: "bg-gradient-to-r from-dark to-darkPrimary text-white",
+                  allowedContent: "text-xs text-dark dark:text-white",
+                }}
+              />
+
+              <p className="text-dark dark:text-white text-xs text-center max-w-xs">
+                Image must be below 1024x1024 and less than 1MB. Use PNG or JPG
+                format.
+              </p>
+            </div>
           </div>
 
-          <UploadButton
-            endpoint="imageUploader"
-            onClientUploadComplete={handleUploadComplete}
-            onUploadError={(error) => {
-              if (error.message.includes("FileSize")) {
-                toast.error(
-                  "Image size exceeds 1MB limit. Please choose a smaller file."
-                );
-              } else {
-                toast.error("Failed to upload image. Please try again.");
-              }
-            }}
-            appearance={{
-              button: "bg-gradient-to-r from-dark to-darkPrimary text-white",
-              allowedContent: "text-xs text-dark dark:text-white",
-            }}
-          />
-
-          <p className="text-dark dark:text-white text-xs text-center max-w-xs">
-            Image must be below 1024x1024 and less than 1MB. Use PNG or JPG
-            format.
-          </p>
-        </div>
-
-        <div className="space-y-6 mt-6">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="username">slug</Label>
+          <div className="space-y-1 md:col-span-2 lg:col-span-3">
+            <Label htmlFor="username" className="text-base">Slug</Label>
             <div className="flex w-full">
-              <div className="rounded-l-lg whitespace-nowrap bg-dark h-auto flex items-center px-3 font-medium text-lg">linker-profile.vercel.app/</div>
+              <div className="rounded-l-lg whitespace-nowrap bg-dark h-auto flex items-center px-3 font-medium text-lg text-white">linker-profile.vercel.app/</div>
               <Input
                 id="username"
                 type="text"
@@ -215,7 +217,8 @@ export default function Index() {
               />
             </div>
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1">
             <Label htmlFor="firstName">First Name</Label>
             <Input
               id="firstName"
@@ -226,7 +229,8 @@ export default function Index() {
               required
             />
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1">
             <Label htmlFor="lastName">Last Name</Label>
             <Input
               id="lastName"
@@ -237,7 +241,8 @@ export default function Index() {
               required
             />
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1">
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
@@ -248,7 +253,8 @@ export default function Index() {
               required
             />
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1 md:col-span-2 lg:col-span-3">
             <Label htmlFor="bio">Bio</Label>
             <Textarea
               id="bio"
@@ -258,7 +264,8 @@ export default function Index() {
               rows={4}
             />
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1">
             <Label htmlFor="location">Location</Label>
             <Input
               id="location"
@@ -268,7 +275,8 @@ export default function Index() {
               placeholder="Your location"
             />
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1">
             <Label htmlFor="website">Website</Label>
             <Input
               id="website"
@@ -278,7 +286,8 @@ export default function Index() {
               placeholder="https://yourwebsite.com"
             />
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1">
             <Label htmlFor="education">Education</Label>
             <Input
               id="education"
@@ -288,7 +297,8 @@ export default function Index() {
               placeholder="Your educational background"
             />
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1">
             <Label htmlFor="pronouns">Pronouns</Label>
             <Input
               id="pronouns"
@@ -298,7 +308,8 @@ export default function Index() {
               placeholder="Your pronouns"
             />
           </div>
-          <div className="flex flex-col gap-2">
+
+          <div className="space-y-1">
             <Label htmlFor="work">Work</Label>
             <Input
               id="work"
@@ -309,12 +320,20 @@ export default function Index() {
             />
           </div>
         </div>
+
         <Button
           type="submit"
-          className="bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary/80 dark:to-dark/50  text-dark dark:text-white  mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
+          className="bg-gradient-to-r from-lightSecondary to-light dark:from-dark/60 dark:to-darkSecondary/50 text-dark dark:text-white mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
           disabled={isSubmitting}
         >
-          {isSubmitting ? "Saving..." : "Save Profile"}
+         {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              'Save Profile'
+            )}
         </Button>
       </Form>
     </DashboardLayout>

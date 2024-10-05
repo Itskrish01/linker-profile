@@ -10,8 +10,9 @@ import {
   useLoaderData,
   Form,
   useNavigation,
+  useFetcher,
 } from "@remix-run/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "~/components/dashboard-layout";
 import LinkCard from "~/components/link-card";
@@ -21,6 +22,22 @@ import { prisma } from "~/utils/prisma.server";
 import { Plus } from "lucide-react";
 import { Link } from "@prisma/client";
 import { providers } from "~/lib/constants";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
+import { Label } from "~/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "~/components/ui/dialog";
+import { Input } from "~/components/ui/input";
 
 interface UserProfile {
   firstName: string;
@@ -84,81 +101,51 @@ export const loader: LoaderFunction = async ({
   });
 };
 
-export const action: ActionFunction = async ({
-  request,
-}): Promise<Response> => {
-  const userId = await requireUserId(request);
-  const formData = await request.formData();
-
-  const linksData = JSON.parse(formData.get("links") as string);
-
-  if (!Array.isArray(linksData)) {
-    return json<ActionData>({ error: "Invalid links data" }, { status: 400 });
-  }
-
-  try {
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        links: linksData.map((link: Link) => ({
-          provider: link.provider,
-          url: link.url,
-        })),
-      },
-    });
-
-    return json<ActionData>({
-      message: "Links updated successfully",
-      success: true,
-    });
-  } catch (error) {
-    console.error("Error updating links:", error);
-    return json<ActionData>(
-      { error: "Failed to update links", success: false },
-      { status: 500 }
-    );
-  }
-};
-
 export default function Index() {
-  const { links: initialLinks } = useLoaderData<typeof loader>();
-  const actionData = useActionData();
-  const navigation = useNavigation();
-  const [links, setLinks] = useState(initialLinks);
-  const isSubmitting = navigation.state === "submitting";
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { links } = useLoaderData<LoaderData>();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [newLink, setNewLink] = useState({
+    id: "",
+    provider: providers[0].value,
+    url: "",
+  });
+  const fetcher = useFetcher<ActionData>();
 
   useEffect(() => {
-    if (actionData?.success) {
-      toast.success("Links updated successfully");
-    } else if (actionData?.error) {
-      toast.error("Failed to update links");
+    if (fetcher.data?.success) {
+      toast.success(fetcher.data.message || "Link updated successfully");
+      setIsModalOpen(false);
+    } else if (fetcher.data?.error) {
+      toast.error(fetcher.data.error);
     }
-  }, [actionData]);
+  }, [fetcher.data]);
 
   const addLink = () => {
-    if (links.length <= 5) {
-      setLinks([
-        ...links,
-        { id: crypto.randomUUID(), provider: providers[0].value, url: "" },
-      ]);
-    }
-  };
-
-  const removeLink = (id) => {
-    setLinks(links.filter((link) => link.id !== id));
-  };
-
-  const updateLink = (id, updates) => {
-    setLinks(
-      links.map((link) => (link.id === id ? { ...link, ...updates } : link))
+    fetcher.submit(
+      { action: "add", ...newLink },
+      { method: "POST", action: "/api/links" }
     );
   };
 
-  const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-    document.documentElement.classList.toggle("dark");
+  const removeLink = (id: string) => {
+    fetcher.submit(
+      { action: "remove", id },
+      { method: "POST", action: "/api/links" }
+    );
   };
+
+  const updateLink = useCallback(
+    (id: string, updates: Partial<Link>) => {
+      const formData = new FormData();
+      formData.append("action", "update");
+      formData.append("id", id);
+      if (updates.provider) formData.append("provider", updates.provider);
+      if (updates.url) formData.append("url", updates.url);
+
+      fetcher.submit(formData, { method: "POST", action: "/api/links" });
+    },
+    [fetcher]
+  );
 
   return (
     <DashboardLayout>
@@ -169,45 +156,156 @@ export default function Index() {
           </h2>
         </div>
         <p className="text-dark dark:text-lightPrimary text-sm lg:text-base mb-8">
-          Add/edit/remove links below and then share all your profiles with the
-          world
+          Add, edit, or remove links to share all your profiles with the world
         </p>
-        <Form method="POST">
-          <input type="hidden" name="links" value={JSON.stringify(links)} />
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full mb-3 rounded-xl"
-            onClick={addLink}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add new link
-          </Button>
-          <div className="space-y-4">
-            {links.map((link, index) => (
-              <LinkCard
-                key={link.id}
-                linkNumber={index + 1}
-                selectedPlatform={link.provider}
-                linkValue={link.url}
-                platforms={providers}
-                onRemove={() => removeLink(link.id)}
-                onPlatformChange={(platform) =>
-                  updateLink(link.id, { provider: platform })
-                }
-                onLinkChange={(url) => updateLink(link.id, { url })}
-              />
-            ))}
-          </div>
-          <Button
-            type="submit"
-            className="bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary dark:to-dark  text-dark dark:text-white  mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Saving..." : "Save Profile"}
-          </Button>
-        </Form>
+
+        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="w-full mb-3 rounded-xl">
+              <Plus className="mr-2 h-4 w-4" />
+              Add new link
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle className="dark:text-light text-dark">
+                Add New Link
+              </DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="platform" className="text-right">
+                  Platform
+                </Label>
+                <Select
+                  value={newLink.provider}
+                  onValueChange={(value) =>
+                    setNewLink({ ...newLink, provider: value })
+                  }
+                >
+                  <SelectTrigger className="col-span-3">
+                    <SelectValue placeholder="Select a platform" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {providers.map((provider) => (
+                      <SelectItem key={provider.value} value={provider.value} className="text-dark dark:text-light">
+                        <div className="flex items-center text-dark dark:text-light">
+                          {provider.icon}
+                          <span className="ml-2">{provider.label}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="url" className="text-right">
+                  URL
+                </Label>
+                <Input
+                  id="url"
+                  value={newLink.url}
+                  onChange={(e) =>
+                    setNewLink({ ...newLink, url: e.target.value })
+                  }
+                  className="col-span-3"
+                  placeholder="https://example.com"
+                />
+              </div>
+            </div>
+            <Button onClick={addLink} disabled={fetcher.state === "submitting"}>
+              {fetcher.state === "submitting" ? "Adding..." : "Add Link"}
+            </Button>
+          </DialogContent>
+        </Dialog>
+
+        <div className="space-y-4">
+          {links.map((link, index) => (
+            <EnhancedLinkCard
+              key={link.id}
+              linkNumber={index + 1}
+              selectedPlatform={link.provider}
+              linkValue={link.url}
+              platforms={providers}
+              onRemove={() => removeLink(link.id)}
+              onPlatformChange={(platform) =>
+                updateLink(link.id, { provider: platform })
+              }
+              onLinkChange={(url) => updateLink(link.id, { url })}
+            />
+          ))}
+        </div>
       </div>
     </DashboardLayout>
+  );
+}
+
+interface Platform {
+  value: string;
+  label: string;
+  icon: React.ReactNode;
+}
+
+function EnhancedLinkCard({
+  linkNumber,
+  selectedPlatform,
+  linkValue,
+  platforms,
+  onRemove,
+  onPlatformChange,
+  onLinkChange,
+}: {
+  linkNumber: number;
+  selectedPlatform: string;
+  linkValue: string;
+  platforms: Platform[];
+  onRemove: () => void;
+  onPlatformChange: (platform: string) => void;
+  onLinkChange: (link: string) => void;
+}) {
+  const [localLinkValue, setLocalLinkValue] = useState(linkValue);
+  const [localPlatform, setLocalPlatform] = useState(selectedPlatform);
+  const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    setLocalLinkValue(linkValue);
+    setLocalPlatform(selectedPlatform);
+  }, [linkValue, selectedPlatform]);
+
+  const handleLinkChange = (newValue: string) => {
+    setLocalLinkValue(newValue);
+
+    if (updateTimeoutRef.current) {
+      clearTimeout(updateTimeoutRef.current);
+    }
+
+    updateTimeoutRef.current = setTimeout(() => {
+      onLinkChange(newValue);
+    }, 100);
+  };
+
+  const handlePlatformChange = (value: string) => {
+    setLocalPlatform(value);
+    onPlatformChange(value);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (updateTimeoutRef.current) {
+        clearTimeout(updateTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  return (
+    <LinkCard
+      linkNumber={linkNumber}
+      selectedPlatform={localPlatform}
+      linkValue={localLinkValue}
+      platforms={platforms}
+      onRemove={onRemove}
+      onPlatformChange={handlePlatformChange}
+      onLinkChange={handleLinkChange}
+    />
   );
 }

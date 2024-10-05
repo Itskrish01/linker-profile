@@ -10,6 +10,7 @@ import {
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { LinkIcon } from "lucide-react";
+import { Label } from "./ui/label";
 
 interface Platform {
   value: string;
@@ -37,10 +38,10 @@ export default function LinkCard({
   onLinkChange,
 }: LinkCardProps) {
   return (
-    <Card className="w-full bg-[#FBFAFB] shadow-none rounded-xl border-none mb-3">
+    <Card className="w-full bg-lightSecondary shadow-none rounded-xl border-none mb-3">
       <CardHeader className="flex flex-row items-center px-6 py-2 justify-between space-y-0 pb-2">
         <CardTitle className="text-lg font-semibold text-grey">
-          = Link #{linkNumber}
+          Link #{linkNumber}
         </CardTitle>
         <Button
           variant="ghost"
@@ -54,12 +55,11 @@ export default function LinkCard({
       <CardContent>
         <div className="space-y-2">
           <div className="space-y-1">
-            <label
+            <Label
               htmlFor={`platform-${linkNumber}`}
-              className="text-xs text-grey font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
             >
               Platform
-            </label>
+            </Label>
             <Select value={selectedPlatform} onValueChange={onPlatformChange}>
               <SelectTrigger id={`platform-${linkNumber}`} className="w-full">
                 <SelectValue placeholder="Select platform" />
@@ -87,7 +87,7 @@ export default function LinkCard({
               <LinkIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 id={`link-${linkNumber}`}
-                value={linkValue}
+                defaultValue={linkValue}
                 onChange={(e) => onLinkChange(e.target.value)}
                 placeholder="e.g. https://www.github.com/yourusername"
                 className="pl-8"
