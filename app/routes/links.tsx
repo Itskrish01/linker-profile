@@ -1,15 +1,11 @@
 import {
-  ActionFunction,
   LoaderFunction,
   MetaFunction,
   json,
   redirect,
 } from "@remix-run/node";
 import {
-  useActionData,
   useLoaderData,
-  Form,
-  useNavigation,
   useFetcher,
 } from "@remix-run/react";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -220,7 +216,7 @@ export default function Index() {
               </div>
             </div>
             <Button
-              type="submit"
+              onClick={addLink}
               className="bg-gradient-to-r from-lightSecondary to-light dark:from-dark/60 dark:to-darkSecondary/50 text-dark dark:text-white mt-1 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
               disabled={isSubmitting}
             >
