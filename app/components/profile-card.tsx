@@ -3,6 +3,7 @@ import { Card, CardContent } from "./ui/card";
 import { Calendar, LinkIcon, Mail, MapPin } from "lucide-react";
 import SocialLink from "./social-link";
 import { Link, Profile, User } from "@prisma/client";
+import { gradients } from "~/lib/constants";
 
 interface profile extends User {
   profile: Profile;
@@ -10,6 +11,9 @@ interface profile extends User {
 }
 
 export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
+  const gradientClass =
+    gradients.find((g) => g.id === userProfile.profile?.gradientId)?.class ||
+    "from-blue-400 to-cyan-500";
   return (
     <>
       <motion.div
@@ -18,7 +22,9 @@ export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
         transition={{ duration: 0.5, delay: 0.2 }}
       >
         <Card className="bg-white dark:bg-darkSecondary border-none sm:shadow-lg rounded-none sm:rounded-lg overflow-hidden">
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 h-32 sm:h-48"></div>
+          <div
+            className={`bg-gradient-to-r ${gradientClass} h-32 sm:h-48`}
+          ></div>
           <CardContent className="relative pt-16 sm:pt-24 pb-8 px-4 sm:px-8">
             <motion.img
               src={

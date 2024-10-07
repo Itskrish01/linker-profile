@@ -13,7 +13,7 @@ import {
 } from "@remix-run/react";
 import { Loader2 } from "lucide-react";
 
-import {  useEffect } from "react";
+import { useEffect } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "~/components/dashboard-layout";
 import { Avatar, AvatarImage } from "~/components/ui/avatar";
@@ -74,7 +74,7 @@ export const action: LoaderFunction = async ({ request }) => {
 
   const existingUser = await prisma.user.findFirst({
     where: {
-      username: { equals: username, mode: 'insensitive' },
+      username: { equals: username, mode: "insensitive" },
       NOT: { id: userId },
     },
   });
@@ -190,7 +190,8 @@ export default function Index() {
                   }
                 }}
                 appearance={{
-                  button: "bg-gradient-to-r from-dark to-darkPrimary text-white",
+                  button:
+                    "bg-gradient-to-r from-dark to-darkPrimary text-white",
                   allowedContent: "text-xs text-dark dark:text-white",
                 }}
               />
@@ -203,9 +204,13 @@ export default function Index() {
           </div>
 
           <div className="space-y-1 md:col-span-2 lg:col-span-3">
-            <Label htmlFor="username" className="text-base">Slug</Label>
+            <Label htmlFor="username" className="text-base">
+              Slug
+            </Label>
             <div className="flex w-full">
-              <div className="rounded-l-lg whitespace-nowrap bg-dark h-auto flex items-center px-3 font-medium text-lg text-white">linker-profile.vercel.app/</div>
+              <div className="rounded-l-lg whitespace-nowrap bg-dark h-auto flex items-center px-3 font-medium text-lg text-white">
+                linker-profile.vercel.app/
+              </div>
               <Input
                 id="username"
                 type="text"
@@ -326,14 +331,14 @@ export default function Index() {
           className="bg-gradient-to-r from-lightSecondary to-light dark:from-dark/60 dark:to-darkSecondary/50 text-dark dark:text-white mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
           disabled={isSubmitting}
         >
-         {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              'Save Profile'
-            )}
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            "Save Profile"
+          )}
         </Button>
       </Form>
     </DashboardLayout>

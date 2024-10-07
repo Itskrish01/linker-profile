@@ -1,10 +1,38 @@
-import { LinkIcon, UserCircle, Menu, LogOutIcon } from "lucide-react";
+import React, { useState } from "react";
+import { LinkIcon, UserCircle, Menu, LogOutIcon, Palette } from "lucide-react";
 import { Button } from "./ui/button";
 import { Form, useLocation, useNavigate } from "@remix-run/react";
 import { cn } from "~/lib/utils";
-import { useState } from "react";
 import { ModeToggle } from "./theme-toggle";
 import { useTheme } from "remix-themes";
+
+const navLinks = [
+  { to: "/links", icon: <LinkIcon className="w-4 h-4" />, text: "Links" },
+  {
+    to: "/",
+    icon: <UserCircle className="w-4 h-4" />,
+    text: "Profile Details",
+  },
+  {
+    to: "/decoration",
+    icon: <Palette className="w-4 h-4" />,
+    text: "Decoration",
+  },
+];
+
+const NavButton = ({ to, icon, text, onClick, isActive }) => (
+  <Button
+    variant="ghost"
+    onClick={onClick}
+    className={cn(
+      "text-base font-semibold px-4 sm:px-8 text-dark dark:text-white py-3 sm:py-6 rounded-xl hover:bg-dark/10 dark:hover:bg-darkPrimary dark:hover:text-white w-full sm:w-auto",
+      isActive && "bg-dark/20 dark:bg-dark/30 dark:text-white"
+    )}
+  >
+    <span className="hidden sm:inline-block mr-2">{icon}</span>
+    {text}
+  </Button>
+);
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -12,23 +40,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [theme] = useTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const NavButton = ({ to, icon, text }) => (
-    <Button
-      variant="ghost"
-      onClick={() => {
-        navigate(to);
-        setIsMenuOpen(false);
-      }}
-      className={cn(
-        "text-base font-semibold  px-4 sm:px-8 text-dark dark:text-white  py-3 sm:py-6 rounded-xl hover:bg-dark/10  dark:hover:bg-darkPrimary dark:hover:text-white w-full sm:w-auto",
-        location.pathname === to &&
-          "bg-dark/20  dark:bg-dark/30 dark:text-white"
-      )}
-    >
-      <span className="hidden sm:inline-block mr-2">{icon}</span>
-      {text}
-    </Button>
-  );
+  const handleNavClick = (to) => {
+    navigate(to);
+    setIsMenuOpen(false);
+  };
 
   return (
     <div className="container mx-auto md:p-4 max-w-7xl">
@@ -52,22 +67,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
           <div className="hidden sm:flex items-center sm:space-x-2">
-            <NavButton
-              to="/links"
-              icon={<LinkIcon className="w-4 h-4" />}
-              text="Links"
-            />
-            <NavButton
-              to="/"
-              icon={<UserCircle className="w-4 h-4" />}
-              text="Profile Details"
-            />
+            {navLinks.map((link) => (
+              <NavButton
+                key={link.to}
+                {...link}
+                onClick={() => handleNavClick(link.to)}
+                isActive={location.pathname === link.to}
+              />
+            ))}
           </div>
           <nav className="hidden sm:flex items-center space-x-2">
             <Button
               variant="outline"
               onClick={() => navigate("/preview")}
-              className="border-dark text-base text-dark font-semibold  hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-8 py-6 rounded-xl"
+              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-8 py-6 rounded-xl"
             >
               Preview
             </Button>
@@ -86,16 +99,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
         {isMenuOpen && (
           <nav className="sm:hidden flex flex-col space-y-2 p-4">
-            <NavButton
-              to="/links"
-              icon={<LinkIcon className="w-4 h-4" />}
-              text="Links"
-            />
-            <NavButton
-              to="/"
-              icon={<UserCircle className="w-4 h-4" />}
-              text="Profile Details"
-            />
+            {navLinks.map((link) => (
+              <NavButton
+                key={link.to}
+                {...link}
+                onClick={() => handleNavClick(link.to)}
+                isActive={location.pathname === link.to}
+              />
+            ))}
             <Button
               variant="outline"
               onClick={() => {
