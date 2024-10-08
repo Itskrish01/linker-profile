@@ -39,11 +39,7 @@ export default function ProfilePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => navigate("/links")}
-            >
+            <Button variant="ghost" type="button" onClick={() => navigate(-1)}>
               <ChevronLeft className="mr-2 h-5 w-5" />
               Back to Editor
             </Button>
