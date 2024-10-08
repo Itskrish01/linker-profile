@@ -32,7 +32,7 @@ export async function register(user: RegisterForm) {
     );
   }
 
-  return createUserSession(newUser.id, "/");
+  return createUserSession(newUser.id, "/dashboard/profile");
 }
 
 export async function login({ email, password }: LoginForm) {
@@ -43,7 +43,7 @@ export async function login({ email, password }: LoginForm) {
   if (!user || !(await bcrypt.compare(password, user.password)))
     return json({ error: `Incorrect login` }, { status: 400 });
 
-  return createUserSession(user.id, "/");
+  return createUserSession(user.id, "/dashboard/profile");
 }
 
 const sessionSecret = process.env.SESSION_SECRET;

@@ -1,13 +1,5 @@
-import {
-  LoaderFunction,
-  MetaFunction,
-  json,
-  redirect,
-} from "@remix-run/node";
-import {
-  useLoaderData,
-  useFetcher,
-} from "@remix-run/react";
+import { LoaderFunction, MetaFunction, json, redirect } from "@remix-run/node";
+import { useLoaderData, useFetcher } from "@remix-run/react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import toast from "react-hot-toast";
 import { DashboardLayout } from "~/components/dashboard-layout";

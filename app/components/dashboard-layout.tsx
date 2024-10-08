@@ -7,14 +7,18 @@ import { ModeToggle } from "./theme-toggle";
 import { useTheme } from "remix-themes";
 
 const navLinks = [
-  { to: "/links", icon: <LinkIcon className="w-4 h-4" />, text: "Links" },
   {
-    to: "/",
+    to: "/dashboard/links",
+    icon: <LinkIcon className="w-4 h-4" />,
+    text: "Links",
+  },
+  {
+    to: "/dashboard/profile",
     icon: <UserCircle className="w-4 h-4" />,
     text: "Profile Details",
   },
   {
-    to: "/decoration",
+    to: "/dashboard/decoration",
     icon: <Palette className="w-4 h-4" />,
     text: "Decoration",
   },
@@ -51,7 +55,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between px-4 sm:px-6 py-4">
           <div className="flex items-center space-x-2">
             <img
-              src={theme === "dark" ? "./white-logo.png" : "./logo-black.png"}
+              src={theme === "dark" ? "/white-logo.png" : "/logo-black.png"}
               className="sm:h-14 h-10"
               alt="Linker profile"
             />
