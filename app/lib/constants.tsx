@@ -77,11 +77,6 @@ export const gradients = [
     class: "from-blue-300 via-cyan-200 to-teal-200",
   },
   {
-    id: "twilight",
-    name: "Twilight",
-    class: "from-indigo-300 via-purple-300 to-pink-300",
-  },
-  {
     id: "mint-cream",
     name: "Mint Cream",
     class: "from-green-200 via-emerald-200 to-teal-200",
