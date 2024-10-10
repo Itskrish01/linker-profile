@@ -14,7 +14,7 @@ export default withUt({
         lightPrimary: "#FFFEFE",
         lightSecondary: "#F3F2F3",
         light: "#E7E4E5",
-        background: "#09090B"
+        background: "#09090B",
       },
     },
   },

@@ -1,12 +1,26 @@
 import { motion } from "framer-motion";
-import { Card, CardContent } from "./ui/card";
-import { Calendar, Eye, LinkIcon, Mail, MapPin } from "lucide-react";
+import { Card, CardContent } from "~/components/ui/card";
+import {
+  Eye,
+  LinkIcon,
+  Mail,
+  MapPin,
+  Briefcase,
+  GraduationCap,
+  User,
+} from "lucide-react";
 import SocialLink from "./social-link";
-import { Link, Profile, User } from "@prisma/client";
+import { Link, Profile, User as UserType } from "@prisma/client";
 import { gradients } from "~/lib/constants";
 import { formattedNumber } from "~/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "~/components/ui/tooltip";
 
-interface profile extends User {
+interface profile extends UserType {
   profile: Profile;
   links: Link[];
 }
@@ -17,134 +31,188 @@ export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
     "from-blue-400 to-cyan-500";
 
   return (
-    <>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-      >
-        <Card className="bg-white dark:bg-darkSecondary border-none sm:shadow-lg rounded-none sm:rounded-lg overflow-hidden">
-          <div
-            className={`bg-gradient-to-r ${gradientClass} h-32 sm:h-48 relative`}
-          >
-            <div className="absolute bottom-2 right-2 bg-white dark:bg-darkSecondary rounded-full px-3 py-1 flex items-center shadow-md">
-              <Eye
-                size={16}
-                className="mr-2 text-gray-600 dark:text-gray-300"
-              />
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                {formattedNumber(userProfile?.views || 0)}
-              </span>
-            </div>
-          </div>
-          <CardContent className="relative pt-16 sm:pt-24 pb-8 px-4 sm:px-8">
-            <motion.img
-              src={
-                userProfile.profile?.imageUrl
-                  ? userProfile.profile.imageUrl
-                  : "./placeholder.jpg"
-              }
-              alt={`${userProfile.profile?.firstName} ${userProfile.profile?.lastName}`}
-              className="absolute -top-16 sm:-top-24 left-4 sm:left-8 w-24 h-24 sm:w-44 sm:h-44 rounded-full border-4 border-white shadow-lg object-cover"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.5 }}
-            />
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      className="w-full sm:max-w-4xl sm:mx-auto sm:p-0"
+    >
+      <Card className="border-none shadow-xl sm:rounded-xl overflow-hidden">
+        <div
+          className={`bg-gradient-to-r ${gradientClass} h-32 sm:h-40 relative`}
+        >
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <motion.div
+                  className="absolute top-4 right-4 bg-black/20 backdrop-blur-sm rounded-full px-3 py-1.5 flex items-center"
+                  initial={{ x: 20, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                >
+                  <Eye size={16} className="mr-1.5 text-white" />
+                  <span className="text-sm text-white font-medium">
+                    {formattedNumber(userProfile?.views || 0)}
+                  </span>
+                </motion.div>
+              </TooltipTrigger>
+              <TooltipContent className="dark:bg-darkSecondary border-none bg-lightSecondary">
+                <p>{userProfile?.views} profile views</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
 
+        <CardContent className="relative dark:bg-darkSecondary">
+          <motion.div
+            className="absolute -top-16 left-6 sm:left-4 flex items-end gap-4"
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            <img
+              src={userProfile.profile?.imageUrl || "./placeholder.jpg"}
+              alt={`${userProfile.profile?.firstName} ${userProfile.profile?.lastName}`}
+              className="w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-[#1a1a1a] shadow-lg object-cover"
+            />
+          </motion.div>
+
+          <div className="sm:pt-20 pt-10 pb-6">
             <div className="mb-6">
-              <h1 className="text-2xl sm:text-3xl font-bold mb-2">
+              <h1 className="text-2xl font-bold mb-1">
                 {userProfile.profile?.firstName} {userProfile.profile?.lastName}
               </h1>
-              <p className="text-dark dark:text-white">
+              <p className="text-dark dark:text-light text-sm">
                 {userProfile.profile?.bio || "No bio available."}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm dark:text-white text-dark mb-6">
-              {userProfile.profile?.location && (
-                <div className="flex items-center">
-                  <MapPin size={16} className="mr-2 flex-shrink-0" />
-                  <span>{userProfile.profile.location}</span>
-                </div>
-              )}
-              <div className="flex items-center">
-                <Calendar size={16} className="mr-2 flex-shrink-0" />
-                <span>
-                  Joined on{" "}
-                  {new Date(userProfile.createdAt).toLocaleDateString()}
-                </span>
+            <div className="grid gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {userProfile.profile?.mockEmail && (
+                  <div className="dark:bg-darkPrimary bg-lightSecondary rounded-lg px-4 py-3">
+                    <div className="flex items-center mb-1">
+                      <Mail
+                        size={18}
+                        className="dark:text-light text-dark flex-shrink-0"
+                      />
+                      <h3 className="ml-2 text-sm font-semibold dark:text-light text-dark">
+                        Email
+                      </h3>
+                    </div>
+                    <p className="text-sm text-dark/70 dark:text-white">
+                      {userProfile.profile.mockEmail}
+                    </p>
+                  </div>
+                )}
+
+                {userProfile.profile?.website && (
+                  <div className="dark:bg-darkPrimary bg-lightSecondary rounded-lg px-4 py-3">
+                    <div className="flex items-center mb-1">
+                      <LinkIcon
+                        size={18}
+                        className="dark:text-light text-dark flex-shrink-0"
+                      />
+                      <h3 className="ml-2 text-sm font-semibold dark:text-light text-dark">
+                        Website
+                      </h3>
+                    </div>
+                    <a
+                      href={userProfile.profile.website}
+                      className="text-sm text-indigo-500 truncate block"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {userProfile.profile.website}
+                    </a>
+                  </div>
+                )}
+
+                {userProfile.profile?.location && (
+                  <div className="dark:bg-darkPrimary bg-lightSecondary rounded-lg px-4 py-3">
+                    <div className="flex items-center mb-1">
+                      <MapPin
+                        size={18}
+                        className="dark:text-light text-dark flex-shrink-0"
+                      />
+                      <h3 className="ml-2 text-sm font-semibold dark:text-light text-dark">
+                        Location
+                      </h3>
+                    </div>
+                    <p className="text-sm text-dark/70 dark:text-white">
+                      {userProfile.profile.location}
+                    </p>
+                  </div>
+                )}
               </div>
-              {userProfile.profile?.mockEmail && (
-                <div className="flex items-center">
-                  <Mail size={16} className="mr-2 flex-shrink-0" />
-                  <span className="truncate">
-                    {userProfile.profile.mockEmail}
-                  </span>
-                </div>
-              )}
-              {userProfile.profile?.website && (
-                <div className="flex items-center">
-                  <LinkIcon size={16} className="mr-2 flex-shrink-0" />
-                  <a
-                    href={userProfile.profile.website}
-                    className="text-indigo-600 dark:text-indigo-400 hover:underline truncate"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {userProfile.profile.website}
-                  </a>
-                </div>
-              )}
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-              {userProfile.profile?.education && (
-                <div>
-                  <h3 className="font-semibold mb-1">Education</h3>
-                  <p className="text-dark dark:text-light">
-                    {userProfile.profile.education}
-                  </p>
-                </div>
-              )}
-              {userProfile.profile?.pronouns && (
-                <div>
-                  <h3 className="font-semibold mb-1">Pronouns</h3>
-                  <p className="text-dark dark:text-light">
-                    {userProfile.profile.pronouns}
-                  </p>
-                </div>
-              )}
-              {userProfile.profile?.work && (
-                <div>
-                  <h3 className="font-semibold mb-1">Work</h3>
-                  <p className="text-dark dark:text-light">
-                    {userProfile.profile.work}
-                  </p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
+                {userProfile.profile?.education && (
+                  <div className="dark:bg-darkPrimary bg-lightSecondary rounded-lg px-4 py-3">
+                    <div className="flex items-center mb-1">
+                      <GraduationCap
+                        size={18}
+                        className="dark:text-light text-dark flex-shrink-0"
+                      />
+                      <h3 className="ml-2 text-sm font-semibold dark:text-light text-dark">
+                        Education
+                      </h3>
+                    </div>
+                    <p className="text-sm text-dark/70 dark:text-white">
+                      {userProfile.profile.education}
+                    </p>
+                  </div>
+                )}
 
-      {userProfile.links && userProfile.links.length > 0 && (
-        <motion.div
-          className="mt-4 flex flex-wrap gap-2 sm:px-0 px-4 sm:justify-start justify-center"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
-        >
-          {userProfile?.links?.map((link, index) => (
-            <div key={index}>
-              <SocialLink
-                platform={link.provider}
-                username={link.url.split("/").pop() || ""}
-                url={link.url}
-              />
+                {userProfile.profile?.work && (
+                  <div className="dark:bg-darkPrimary bg-lightSecondary rounded-lg px-4 py-3">
+                    <div className="flex items-center mb-1">
+                      <Briefcase
+                        size={18}
+                        className="dark:text-light text-dark flex-shrink-0"
+                      />
+                      <h3 className="ml-2 text-sm font-semibold dark:text-light text-dark">
+                        Work
+                      </h3>
+                    </div>
+                    <p className="text-sm text-dark/70 dark:text-white">
+                      {userProfile.profile.work}
+                    </p>
+                  </div>
+                )}
+
+                {userProfile.profile?.pronouns && (
+                  <div className="dark:bg-darkPrimary bg-lightSecondary rounded-lg px-4 py-3">
+                    <div className="flex items-center mb-1">
+                      <User
+                        size={18}
+                        className="dark:text-light text-dark flex-shrink-0"
+                      />
+                      <h3 className="ml-2 text-sm font-semibold dark:text-light text-dark">
+                        Pronouns
+                      </h3>
+                    </div>
+                    <p className="text-sm text-dark/70 dark:text-white">
+                      {userProfile.profile.pronouns}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
-          ))}
-        </motion.div>
-      )}
-    </>
+          </div>
+        </CardContent>
+      </Card>
+      {userProfile.links &&
+        userProfile.links.length > 0 &&
+        userProfile.links.map((link, index) => (
+          <SocialLink
+            className="mt-2 mr-2"
+            key={index}
+            platform={link.provider}
+            username={link.url.split("/").pop() || ""}
+            url={link.url}
+          />
+        ))}
+    </motion.div>
   );
 };

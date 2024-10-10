@@ -9,6 +9,9 @@ import { Link, useActionData, useNavigation } from "@remix-run/react";
 import { useState, useEffect } from "react";
 import { FormField } from "~/components/form-field";
 import { Layout } from "~/components/layout";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { cn } from "~/lib/utils";
 import { getUser, register } from "~/utils/auth.server";
 import {
   validateEmail,
@@ -69,7 +72,7 @@ export const action: ActionFunction = async ({ request }) => {
   }
 };
 
-export default function Signup() {
+export default function ModernSignupForm() {
   const actionData = useActionData<any>();
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
@@ -92,84 +95,150 @@ export default function Signup() {
 
   return (
     <Layout>
-      <div className="bg-white dark:bg-dark rounded-lg shadow-xl px-4 py-8 md:p-8 w-full max-w-md">
-        <h2 className="text-3xl font-bold text-center mb-8 text-dark dark:text-white">
-          Create an Account
+      <div className="max-w-md w-full mx-auto rounded-2xl p-4 md:p-8 shadow-input bg-white dark:bg-black">
+        <h2 className="font-bold text-xl text-neutral-800 dark:text-neutral-200">
+          Create Your Account
         </h2>
+        <p className="text-neutral-600 text-sm max-w-sm mt-2 dark:text-neutral-300">
+          Join us today and get access to all features
+        </p>
 
-        <form method="POST" className="space-y-4">
-          <div className="text-xs font-semibold text-center tracking-wide text-red-500 w-full">
+        <form method="POST" className="my-8">
+          <div className="text-xs font-semibold text-center tracking-wide text-red-500 w-full mb-4">
             {formError}
           </div>
-          <FormField
-            htmlFor="username"
-            placeholder="yourusername123"
-            label="Username"
-            onChange={(e) => handleInputChange(e, "username")}
-            value={formData.username}
-            error={errors?.username}
-          />
-          <FormField
-            htmlFor="firstName"
-            label="First Name"
-            placeholder="John"
-            onChange={(e) => handleInputChange(e, "firstName")}
-            value={formData.firstName}
-            error={errors?.firstName}
-          />
-          <FormField
-            htmlFor="lastName"
-            placeholder="Doe"
-            label="Last Name"
-            onChange={(e) => handleInputChange(e, "lastName")}
-            value={formData.lastName}
-            error={errors?.lastName}
-          />
-          <FormField
-            htmlFor="email"
-            placeholder="examle@example.com"
-            label="Email"
-            value={formData.email}
-            onChange={(e) => handleInputChange(e, "email")}
-            error={errors?.email}
-          />
-          <FormField
-            htmlFor="password"
-            placeholder="********"
-            type="password"
-            label="Password"
-            value={formData.password}
-            onChange={(e) => handleInputChange(e, "password")}
-            error={errors?.password}
-          />
 
-          <div className="w-full text-center">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={`w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 ${
-                isSubmitting ? "opacity-50 cursor-not-allowed" : ""
-              }`}
-            >
-              {isSubmitting ? "Signing Up..." : "Sign Up"}
-            </button>
+          <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 mb-4">
+            <LabelInputContainer>
+              <Label htmlFor="firstName">First name</Label>
+              <Input
+                id="firstName"
+                name="firstName"
+                placeholder="John"
+                type="text"
+                value={formData.firstName}
+                onChange={(e) => handleInputChange(e, "firstName")}
+                className={errors?.firstName ? "border-red-500" : ""}
+              />
+              {errors?.firstName && (
+                <span className="text-xs text-red-500">{errors.firstName}</span>
+              )}
+            </LabelInputContainer>
+            <LabelInputContainer>
+              <Label htmlFor="lastName">Last name</Label>
+              <Input
+                id="lastName"
+                name="lastName"
+                placeholder="Doe"
+                type="text"
+                value={formData.lastName}
+                onChange={(e) => handleInputChange(e, "lastName")}
+                className={errors?.lastName ? "border-red-500" : ""}
+              />
+              {errors?.lastName && (
+                <span className="text-xs text-red-500">{errors.lastName}</span>
+              )}
+            </LabelInputContainer>
+          </div>
+
+          <LabelInputContainer className="mb-4">
+            <Label htmlFor="username">Username</Label>
+            <Input
+              id="username"
+              name="username"
+              placeholder="johndoe123"
+              type="text"
+              value={formData.username}
+              onChange={(e) => handleInputChange(e, "username")}
+              className={errors?.username ? "border-red-500" : ""}
+            />
+            {errors?.username && (
+              <span className="text-xs text-red-500">{errors.username}</span>
+            )}
+          </LabelInputContainer>
+
+          <LabelInputContainer className="mb-4">
+            <Label htmlFor="email">Email Address</Label>
+            <Input
+              id="email"
+              name="email"
+              placeholder="john@example.com"
+              type="email"
+              value={formData.email}
+              onChange={(e) => handleInputChange(e, "email")}
+              className={errors?.email ? "border-red-500" : ""}
+            />
+            {errors?.email && (
+              <span className="text-xs text-red-500">{errors.email}</span>
+            )}
+          </LabelInputContainer>
+
+          <LabelInputContainer className="mb-8">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              name="password"
+              placeholder="••••••••"
+              type="password"
+              value={formData.password}
+              onChange={(e) => handleInputChange(e, "password")}
+              className={errors?.password ? "border-red-500" : ""}
+            />
+            {errors?.password && (
+              <span className="text-xs text-red-500">{errors.password}</span>
+            )}
+          </LabelInputContainer>
+
+          <button
+            className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] disabled:opacity-50"
+            type="submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Creating Account..." : "Sign up →"}
+            <BottomGradient />
+          </button>
+
+          <div className="bg-gradient-to-r from-transparent via-neutral-300 dark:via-neutral-700 to-transparent my-8 h-[1px] w-full" />
+
+          <div className="mt-6 text-center">
+            <p className="text-sm text-neutral-600 dark:text-neutral-300">
+              Already have an account?{" "}
+              <Link
+                to="/login"
+                className="font-medium text-neutral-700 dark:text-neutral-200 hover:text-neutral-900 dark:hover:text-white"
+              >
+                Sign In
+              </Link>
+            </p>
           </div>
         </form>
-        <div className="mt-6 text-center">
-          <p className="text-sm text-dark dark:text-white">
-            Already have an account?{" "}
-            <Link
-              to="/login"
-              className="font-medium text-indigo-600 hover:text-indigo-500"
-            >
-              Sign In
-            </Link>
-          </p>
-        </div>
       </div>
     </Layout>
   );
 }
+
+const BottomGradient = () => {
+  return (
+    <>
+      <span className="group-hover/btn:opacity-100 block transition duration-500 opacity-0 absolute h-px w-full -bottom-px inset-x-0 bg-gradient-to-r from-transparent via-cyan-500 to-transparent" />
+      <span className="group-hover/btn:opacity-100 blur-sm block transition duration-500 opacity-0 absolute h-px w-1/2 mx-auto -bottom-px inset-x-10 bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />
+    </>
+  );
+};
+
+const LabelInputContainer = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => {
+  return (
+    <div className={cn("flex flex-col space-y-2 w-full", className)}>
+      {children}
+    </div>
+  );
+};
 
 export const meta: MetaFunction = () => {
   return [
