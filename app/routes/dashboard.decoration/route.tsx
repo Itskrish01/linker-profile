@@ -93,7 +93,7 @@ export default function GradientSelector() {
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-dark dark:text-white">
-                Select Your Gradient
+                Profile Gradient
               </h2>
               {isSubmitting && (
                 <div className="flex items-center gap-2 text-blue-500 bg-blue-50 dark:bg-blue-900/20 px-4 py-2 rounded-lg">
@@ -116,7 +116,7 @@ export default function GradientSelector() {
               Profile Gradient
             </Label>
             <div
-              className={`grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 transition-all duration-200 ${
+              className={`grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-8 gap-4 transition-all duration-200 ${
                 isSubmitting ? "opacity-75" : "opacity-100"
               }`}
               id="gradient-selector"

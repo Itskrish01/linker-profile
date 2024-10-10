@@ -9,6 +9,18 @@ body {
   background-color: #f5f5f5;
 }
 
+#nprogress .bar {
+  background: white !important;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px white, 0 0 5px white !important;
+}
+
+#nprogress .spinner-icon {
+  display: none !important;
+}
+
 .dark,
 :root[class~="dark"] {
 }

@@ -18,6 +18,7 @@ import {
 } from "remix-themes";
 import clsx from "clsx";
 import { themeSessionResolver } from "./utils/auth.server";
+import ProgressBar from "./components/Progressbar";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const { getTheme } = await themeSessionResolver(request);
@@ -61,6 +62,7 @@ export function App() {
         <Links />
       </head>
       <body className="bg-lightSecondary dark:bg-darkPrimary">
+        <ProgressBar />
         <Toaster />
         <Outlet />
         <ScrollRestoration />
