@@ -1,19 +1,23 @@
-import { json, LoaderFunction, MetaFunction, redirect } from "@remix-run/node";
-import { Link, useLoaderData } from "@remix-run/react";
+import {
+  ActionFunction,
+  json,
+  LoaderFunction,
+  MetaFunction,
+  redirect,
+} from "@remix-run/node";
+import { Link, useFetcher, useLoaderData } from "@remix-run/react";
 import { prisma } from "~/utils/prisma.server";
 import { ProfileCard } from "~/components/profile-card";
+import { useEffect } from "react";
 
 export const loader: LoaderFunction = async ({ params }) => {
   const username = params.username;
   if (!username) {
     return redirect("/");
   }
+
   const userProfile = await prisma.user.findUnique({
     where: { username: username },
-    include: {
-      profile: true,
-      links: true,
-    },
   });
 
   if (!userProfile) {
@@ -23,13 +27,62 @@ export const loader: LoaderFunction = async ({ params }) => {
   return json({ userProfile });
 };
 
+export const action: ActionFunction = async ({ params }) => {
+  const username = params.username;
+
+  if (!username) {
+    return json({ error: "User is required" }, { status: 400 });
+  }
+
+  try {
+    const currentUser = await prisma.user.findUnique({
+      where: { username },
+      select: { views: true },
+    });
+
+    if (currentUser?.views === null) {
+      await prisma.user.update({
+        where: { username },
+        data: { views: 1 },
+      });
+    } else {
+      await prisma.user.update({
+        where: { username },
+        data: {
+          views: {
+            increment: 1,
+          },
+        },
+      });
+    }
+
+    const updatedUser = await prisma.user.findUnique({
+      where: { username },
+      select: { views: true },
+    });
+
+    return json({ views: updatedUser?.views });
+  } catch (error) {
+    console.error("Error updating views:", error);
+    return json({ error: "Failed to increment view count" }, { status: 500 });
+  }
+};
+
 export default function ProfilePage() {
   const { userProfile } = useLoaderData<typeof loader>();
+  const fetcher = useFetcher();
+
+  useEffect(() => {
+    fetcher.submit(null, {
+      method: "post",
+    });
+  }, []);
+
   return (
-    <div className=" min-h-screen sm:mt-32">
+    <div className="min-h-screen sm:mt-32">
       <Link
         to="/"
-        className="absolute sm:top-4 bottom-4 left-4 underline underline-offset-4 text-dark dark:text-white hover:text-gray-700 "
+        className="absolute sm:top-4 bottom-4 left-4 underline underline-offset-4 text-dark dark:text-white hover:text-gray-700"
       >
         Get yours?
       </Link>

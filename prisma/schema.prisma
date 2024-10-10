@@ -19,6 +19,7 @@ model User {
   password  String
   profile   Profile
   links     Link[]
+  views     Int?     @default(0)
 }
 
 type Profile {

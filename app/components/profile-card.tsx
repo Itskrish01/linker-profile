@@ -1,9 +1,10 @@
 import { motion } from "framer-motion";
 import { Card, CardContent } from "./ui/card";
-import { Calendar, LinkIcon, Mail, MapPin } from "lucide-react";
+import { Calendar, Eye, LinkIcon, Mail, MapPin } from "lucide-react";
 import SocialLink from "./social-link";
 import { Link, Profile, User } from "@prisma/client";
 import { gradients } from "~/lib/constants";
+import { formattedNumber } from "~/lib/utils";
 
 interface profile extends User {
   profile: Profile;
@@ -14,6 +15,7 @@ export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
   const gradientClass =
     gradients.find((g) => g.id === userProfile.profile?.gradientId)?.class ||
     "from-blue-400 to-cyan-500";
+
   return (
     <>
       <motion.div
@@ -23,8 +25,18 @@ export const ProfileCard = ({ userProfile }: { userProfile: profile }) => {
       >
         <Card className="bg-white dark:bg-darkSecondary border-none sm:shadow-lg rounded-none sm:rounded-lg overflow-hidden">
           <div
-            className={`bg-gradient-to-r ${gradientClass} h-32 sm:h-48`}
-          ></div>
+            className={`bg-gradient-to-r ${gradientClass} h-32 sm:h-48 relative`}
+          >
+            <div className="absolute bottom-2 right-2 bg-white dark:bg-darkSecondary rounded-full px-3 py-1 flex items-center shadow-md">
+              <Eye
+                size={16}
+                className="mr-2 text-gray-600 dark:text-gray-300"
+              />
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                {formattedNumber(userProfile?.views || 0)}
+              </span>
+            </div>
+          </div>
           <CardContent className="relative pt-16 sm:pt-24 pb-8 px-4 sm:px-8">
             <motion.img
               src={
