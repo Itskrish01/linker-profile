@@ -34,6 +34,7 @@ type Profile {
   pronouns   String?
   work       String?
   gradientId String?
+  cursorId   String?
 }
 
 type Link {

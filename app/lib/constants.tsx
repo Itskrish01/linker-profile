@@ -20,6 +20,10 @@ import {
   Heart,
   Star,
 } from "lucide-react";
+import { emojiCursor } from "./emojiCursor";
+import { bubbleCursor } from "./bubbleCursor";
+import { rainbowCursor } from "./rainbowCursor";
+import { fireCursor } from "./fireCursor";
 
 interface Provider {
   value: string;
@@ -135,3 +139,30 @@ export const providers: Provider[] = [
     icon: <FaDribbble className="h-4 w-4" />,
   },
 ];
+
+export const cursorEffects = [
+  { id: "emojis", name: "Emojis", preview: "😂" },
+  {
+    id: "rainbow",
+    name: "Rainbow Trail",
+    class: "cursor-rainbow",
+    preview: "🌈",
+  },
+  { id: "fire", name: "Fire", preview: "🔥" },
+  { id: "bubbles", name: "Bubbles", preview: "🫧" },
+];
+
+export const getCursorClass = (cursorId: string | undefined) => {
+  switch (cursorId) {
+    case "emojis":
+      return emojiCursor();
+    case "rainbow":
+      return rainbowCursor();
+    case "fire":
+      return fireCursor();
+    case "bubbles":
+      return bubbleCursor();
+    default:
+      return "";
+  }
+};

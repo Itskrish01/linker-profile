@@ -5,10 +5,11 @@ import {
   MetaFunction,
   redirect,
 } from "@remix-run/node";
-import { Link, useFetcher, useLoaderData } from "@remix-run/react";
+import { useFetcher, useLoaderData } from "@remix-run/react";
 import { prisma } from "~/utils/prisma.server";
 import { ProfileCard } from "~/components/profile-card";
 import { useEffect } from "react";
+import { getCursorClass } from "~/lib/constants";
 
 export const loader: LoaderFunction = async ({ params }) => {
   const username = params.username;
@@ -76,16 +77,11 @@ export default function ProfilePage() {
     fetcher.submit(null, {
       method: "post",
     });
+    getCursorClass(userProfile.profile?.cursorId);
   }, []);
 
   return (
-    <div className="min-h-screen sm:mt-32">
-      <Link
-        to="/"
-        className="absolute sm:top-4 bottom-4 left-4 underline underline-offset-4 text-dark dark:text-white hover:text-gray-700"
-      >
-        Get yours?
-      </Link>
+    <div className="min-h-screen sm:pt-32 user-profile">
       <div className="max-w-4xl sm:mx-auto sm:p-4">
         <ProfileCard userProfile={userProfile} />
       </div>
