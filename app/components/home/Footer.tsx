@@ -29,6 +29,7 @@ export function Footer() {
         toast.success("Discord username copied to clipboard!", {
           duration: 2000,
           position: "bottom-center",
+          icon: null,
         });
       })
       .catch(() => {

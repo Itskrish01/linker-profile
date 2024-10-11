@@ -53,10 +53,16 @@ export default function ProfilePage() {
             <ModeToggle />
             <Button
               onClick={() => {
-                navigator.clipboard.writeText(
-                  "https://linker-profile.vercel.app/" + userProfile.username
-                );
-                toast.success("Link copied to clipboard");
+                navigator.clipboard
+                  .writeText(
+                    "https://linker-profile.vercel.app/" + userProfile.username
+                  )
+                  .then(() => {
+                    toast.success("Link copied to clipboard");
+                  })
+                  .catch((err) => {
+                    toast.error("Failed to copy the link");
+                  });
               }}
               variant="ghost"
               type="button"
