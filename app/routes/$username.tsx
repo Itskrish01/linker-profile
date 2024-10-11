@@ -120,13 +120,13 @@ export const meta: MetaFunction = ({ params }) => {
     {
       name: "twitter:image",
       content:
-        "https://utfs.io/f/UYkMrjQluS0TepU4pPnJMlWAPnCfSRXIwkbUyQ36NGsBEKpH",
+        "https://utfs.io/f/UYkMrjQluS0T2LITcvlPTmSCBnfX80wUWo1DGEc9JvdkLHs5",
     },
     { property: "og:url", content: "https://linker-profile.vercel.app/" },
     {
       property: "og:image",
       content:
-        "https://utfs.io/f/UYkMrjQluS0TepU4pPnJMlWAPnCfSRXIwkbUyQ36NGsBEKpH",
+        "https://utfs.io/f/UYkMrjQluS0T2LITcvlPTmSCBnfX80wUWo1DGEc9JvdkLHs5",
     },
   ];
 };
