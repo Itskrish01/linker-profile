@@ -64,7 +64,7 @@ const platformConfig: Record<
   codepen: {
     icon: FaCodepen,
     color: "bg-gray-900 hover:bg-gray-700",
-    label: "Codepen",
+    label: "Code pen",
   },
   dribbble: {
     icon: FaDribbble,
