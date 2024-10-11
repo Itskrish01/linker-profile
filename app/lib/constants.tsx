@@ -150,6 +150,7 @@ export const cursorEffects = [
   },
   { id: "fire", name: "Fire", preview: "🔥" },
   { id: "bubbles", name: "Bubbles", preview: "🫧" },
+  { id: "none", name: "None", preview: "🚫" },
 ];
 
 export const getCursorClass = (cursorId: string | undefined) => {
