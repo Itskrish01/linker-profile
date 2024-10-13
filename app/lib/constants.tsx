@@ -1,15 +1,4 @@
 import {
-  FaCodepen,
-  FaDribbble,
-  FaGithub,
-  FaGitlab,
-  FaLinkedin,
-  FaStackOverflow,
-  FaTwitter,
-  FaYoutube,
-} from "react-icons/fa";
-
-import {
   Paintbrush,
   Image,
   Type,
@@ -19,17 +8,304 @@ import {
   Code,
   Heart,
   Star,
+  LinkIcon,
 } from "lucide-react";
 import { emojiCursor } from "./emojiCursor";
 import { bubbleCursor } from "./bubbleCursor";
 import { rainbowCursor } from "./rainbowCursor";
 import { fireCursor } from "./fireCursor";
 
-interface Provider {
+import {
+  FaGithub,
+  FaGitlab,
+  FaStackOverflow,
+  FaCodepen,
+  FaTwitter,
+  FaLinkedin,
+  FaYoutube,
+  FaDribbble,
+  FaFacebook,
+  FaInstagram,
+  FaPinterest,
+  FaReddit,
+  FaMedium,
+  FaDeviantart,
+  FaBehance,
+  FaSoundcloud,
+  FaSpotify,
+  FaTwitch,
+  FaSteam,
+  FaDiscord,
+  FaXbox,
+  FaPlaystation,
+  FaSnapchat,
+  FaTiktok,
+  FaWhatsapp,
+  FaTelegram,
+  FaSlack,
+  FaWeibo,
+  FaQuora,
+  FaHackerrank,
+  FaKaggle,
+  FaPatreon,
+} from "react-icons/fa";
+import {
+  SiLeetcode,
+  SiHackerearth,
+  SiCodeforces,
+  SiTopcoder,
+  SiNintendo,
+  SiKofi,
+  SiBuymeacoffee,
+} from "react-icons/si";
+
+export interface Provider {
   value: string;
   label: string;
   icon: React.ReactNode;
+  url: string;
+  isCopiable?: boolean;
 }
+
+export const providers: Provider[] = [
+  {
+    value: "github",
+    label: "GitHub",
+    icon: <FaGithub className="h-5 w-5" />,
+    url: "https://github.com/",
+  },
+  {
+    value: "gitlab",
+    label: "GitLab",
+    icon: <FaGitlab className="h-5 w-5" />,
+    url: "https://gitlab.com/",
+  },
+  {
+    value: "stackoverflow",
+    label: "Stack Overflow",
+    icon: <FaStackOverflow className="h-5 w-5" />,
+    url: "https://stackoverflow.com/users/",
+  },
+  {
+    value: "codepen",
+    label: "CodePen",
+    icon: <FaCodepen className="h-5 w-5" />,
+    url: "https://codepen.io/",
+  },
+  {
+    value: "twitter",
+    label: "Twitter",
+    icon: <FaTwitter className="h-5 w-5" />,
+    url: "https://twitter.com/",
+  },
+  {
+    value: "linkedin",
+    label: "LinkedIn",
+    icon: <FaLinkedin className="h-5 w-5" />,
+    url: "https://www.linkedin.com/in/",
+  },
+  {
+    value: "youtube",
+    label: "YouTube",
+    icon: <FaYoutube className="h-5 w-5" />,
+    url: "https://www.youtube.com/channel/",
+  },
+  {
+    value: "dribbble",
+    label: "Dribbble",
+    icon: <FaDribbble className="h-5 w-5" />,
+    url: "https://dribbble.com/",
+  },
+  {
+    value: "facebook",
+    label: "Facebook",
+    icon: <FaFacebook className="h-5 w-5" />,
+    url: "https://www.facebook.com/",
+  },
+  {
+    value: "instagram",
+    label: "Instagram",
+    icon: <FaInstagram className="h-5 w-5" />,
+    url: "https://www.instagram.com/",
+  },
+  {
+    value: "pinterest",
+    label: "Pinterest",
+    icon: <FaPinterest className="h-5 w-5" />,
+    url: "https://www.pinterest.com/",
+  },
+  {
+    value: "reddit",
+    label: "Reddit",
+    icon: <FaReddit className="h-5 w-5" />,
+    url: "https://www.reddit.com/user/",
+  },
+  {
+    value: "medium",
+    label: "Medium",
+    icon: <FaMedium className="h-5 w-5" />,
+    url: "https://medium.com/@",
+  },
+  {
+    value: "deviantart",
+    label: "DeviantArt",
+    icon: <FaDeviantart className="h-5 w-5" />,
+    url: "https://www.deviantart.com/",
+  },
+  {
+    value: "behance",
+    label: "Behance",
+    icon: <FaBehance className="h-5 w-5" />,
+    url: "https://www.behance.net/",
+  },
+  {
+    value: "soundcloud",
+    label: "SoundCloud",
+    icon: <FaSoundcloud className="h-5 w-5" />,
+    url: "https://soundcloud.com/",
+  },
+  {
+    value: "spotify",
+    label: "Spotify",
+    icon: <FaSpotify className="h-5 w-5" />,
+    url: "https://open.spotify.com/user/",
+  },
+  {
+    value: "twitch",
+    label: "Twitch",
+    icon: <FaTwitch className="h-5 w-5" />,
+    url: "https://www.twitch.tv/",
+  },
+  {
+    value: "steam",
+    label: "Steam",
+    icon: <FaSteam className="h-5 w-5" />,
+    url: "https://steamcommunity.com/id/",
+  },
+  {
+    value: "discord",
+    label: "Discord",
+    icon: <FaDiscord className="h-5 w-5" />,
+    url: "Your username: ",
+    isCopiable: true,
+  },
+  {
+    value: "xbox",
+    label: "Xbox",
+    icon: <FaXbox className="h-5 w-5" />,
+    url: "https://account.xbox.com/profile?gamertag=",
+  },
+  {
+    value: "playstation",
+    label: "PlayStation",
+    icon: <FaPlaystation className="h-5 w-5" />,
+    url: "https://psnprofiles.com/",
+  },
+  {
+    value: "custom",
+    label: "Custom",
+    icon: <LinkIcon className="h-5 w-5" />,
+    url: "",
+  },
+  {
+    value: "snapchat",
+    label: "Snapchat",
+    icon: <FaSnapchat className="h-5 w-5" />,
+    url: "https://www.snapchat.com/add/",
+  },
+  {
+    value: "tiktok",
+    label: "TikTok",
+    icon: <FaTiktok className="h-5 w-5" />,
+    url: "https://www.tiktok.com/@",
+  },
+  {
+    value: "whatsapp",
+    label: "WhatsApp",
+    icon: <FaWhatsapp className="h-5 w-5" />,
+    url: "https://wa.me/",
+  },
+  {
+    value: "telegram",
+    label: "Telegram",
+    icon: <FaTelegram className="h-5 w-5" />,
+    url: "https://t.me/",
+  },
+
+  {
+    value: "slack",
+    label: "Slack",
+    icon: <FaSlack className="h-5 w-5" />,
+    url: "https://app.slack.com/client/",
+  },
+  {
+    value: "weibo",
+    label: "Weibo",
+    icon: <FaWeibo className="h-5 w-5" />,
+    url: "https://weibo.com/u/",
+  },
+
+  {
+    value: "quora",
+    label: "Quora",
+    icon: <FaQuora className="h-5 w-5" />,
+    url: "https://www.quora.com/profile/",
+  },
+  {
+    value: "hackerrank",
+    label: "HackerRank",
+    icon: <FaHackerrank className="h-5 w-5" />,
+    url: "https://www.hackerrank.com/",
+  },
+  {
+    value: "leetcode",
+    label: "LeetCode",
+    icon: <SiLeetcode className="h-5 w-5" />,
+    url: "https://leetcode.com/",
+  },
+  {
+    value: "kaggle",
+    label: "Kaggle",
+    icon: <FaKaggle className="h-5 w-5" />,
+    url: "https://www.kaggle.com/",
+  },
+  {
+    value: "hackerearth",
+    label: "HackerEarth",
+    icon: <SiHackerearth className="h-5 w-5" />,
+    url: "https://www.hackerearth.com/@",
+  },
+  {
+    value: "codeforces",
+    label: "Codeforces",
+    icon: <SiCodeforces className="h-5 w-5" />,
+    url: "https://codeforces.com/profile/",
+  },
+  {
+    value: "topcoder",
+    label: "TopCoder",
+    icon: <SiTopcoder className="h-5 w-5" />,
+    url: "https://www.topcoder.com/members/",
+  },
+  {
+    value: "patreon",
+    label: "Patreon",
+    icon: <FaPatreon className="h-5 w-5" />,
+    url: "https://www.patreon.com/",
+  },
+  {
+    value: "kofi",
+    label: "Ko-fi",
+    icon: <SiKofi className="h-5 w-5" />,
+    url: "https://ko-fi.com/",
+  },
+  {
+    value: "buymeacoffee",
+    label: "Buy Me A Coffee",
+    icon: <SiBuymeacoffee className="h-5 w-5" />,
+    url: "https://www.buymeacoffee.com/",
+  },
+];
 
 export const patterns = [
   { id: "dots", url: "/patterns/dots.svg", name: "Dots" },
@@ -94,49 +370,6 @@ export const gradients = [
     id: "golden-hour",
     name: "Golden Hour",
     class: "from-amber-200 via-orange-200 to-rose-200",
-  },
-];
-
-export const providers: Provider[] = [
-  {
-    value: "github",
-    label: "GitHub",
-    icon: <FaGithub className="h-4 w-4" />,
-  },
-  {
-    value: "gitlab",
-    label: "GitLab",
-    icon: <FaGitlab className="h-4 w-4" />,
-  },
-  {
-    value: "stackoverflow",
-    label: "Stack Overflow",
-    icon: <FaStackOverflow className="h-4 w-4" />,
-  },
-  {
-    value: "codepen",
-    label: "CodePen",
-    icon: <FaCodepen className="h-4 w-4" />,
-  },
-  {
-    value: "twitter",
-    label: "Twitter",
-    icon: <FaTwitter className="h-4 w-4" />,
-  },
-  {
-    value: "linkedin",
-    label: "LinkedIn",
-    icon: <FaLinkedin className="h-4 w-4" />,
-  },
-  {
-    value: "youtube",
-    label: "YouTube",
-    icon: <FaYoutube className="h-4 w-4" />,
-  },
-  {
-    value: "dribbble",
-    label: "Dribbble",
-    icon: <FaDribbble className="h-4 w-4" />,
   },
 ];
 

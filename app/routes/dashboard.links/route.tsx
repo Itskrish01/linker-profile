@@ -7,7 +7,7 @@ import LinkCard from "~/components/link-card";
 import { Button } from "~/components/ui/button";
 import { requireUserId } from "~/utils/auth.server";
 import { prisma } from "~/utils/prisma.server";
-import { Loader2, Plus } from "lucide-react";
+import { LinkIcon, Loader2, Plus } from "lucide-react";
 import { Link } from "@prisma/client";
 import { providers } from "~/lib/constants";
 import {
@@ -26,6 +26,7 @@ import {
   DialogTrigger,
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 
 interface UserProfile {
   firstName: string;
@@ -97,6 +98,12 @@ export default function Index() {
     provider: providers[0].value,
     url: "",
   });
+  const [customLink, setCustomLink] = useState({
+    provider: "custom",
+    url: "",
+    label: "",
+  });
+  const [activeTab, setActiveTab] = useState("default");
   const fetcher = useFetcher<ActionData>();
 
   useEffect(() => {
@@ -118,6 +125,13 @@ export default function Index() {
   const removeLink = (id: string) => {
     fetcher.submit(
       { action: "remove", id },
+      { method: "POST", action: "/api/links" }
+    );
+  };
+
+  const addCustomLink = () => {
+    fetcher.submit(
+      { action: "add", ...customLink },
       { method: "POST", action: "/api/links" }
     );
   };
@@ -162,53 +176,87 @@ export default function Index() {
                 Add New Link
               </DialogTitle>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-1">
-                <Label htmlFor="platform" className="text-right">
-                  Platform
-                </Label>
-                <Select
-                  value={newLink.provider}
-                  onValueChange={(value) =>
-                    setNewLink({ ...newLink, provider: value })
-                  }
-                >
-                  <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select a platform" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {providers.map((provider) => (
-                      <SelectItem
-                        key={provider.value}
-                        value={provider.value}
-                        className="text-dark dark:text-light"
-                      >
-                        <div className="flex items-center text-dark dark:text-light">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="default">Default Platforms</TabsTrigger>
+                <TabsTrigger value="custom">Custom Link</TabsTrigger>
+              </TabsList>
+              <TabsContent value="default">
+                <div className="grid gap-4 py-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="platform" className="text-right">
+                      Platform
+                    </Label>
+                    <div className="grid grid-cols-5 gap-2">
+                      {providers.map((provider) => (
+                        <Button
+                          key={provider.value}
+                          variant="outline"
+                          className={`p-2 ${
+                            newLink.provider === provider.value
+                              ? "bg-lightSecondary dark:bg-darkSecondary border-2 border-light dark:border-dark"
+                              : ""
+                          }`}
+                          onClick={() =>
+                            setNewLink({ ...newLink, provider: provider.value })
+                          }
+                        >
                           {provider.icon}
-                          <span className="ml-2">{provider.label}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="url" className="text-right">
-                  URL
-                </Label>
-                <Input
-                  id="url"
-                  value={newLink.url}
-                  onChange={(e) =>
-                    setNewLink({ ...newLink, url: e.target.value })
-                  }
-                  className="col-span-3"
-                  placeholder="https://example.com"
-                />
-              </div>
-            </div>
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="url" className="text-right">
+                      URL
+                    </Label>
+                    <Input
+                      id="url"
+                      value={newLink.url}
+                      onChange={(e) =>
+                        setNewLink({ ...newLink, url: e.target.value })
+                      }
+                      className="col-span-3"
+                      placeholder="https://example.com"
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+              <TabsContent value="custom">
+                <div className="grid gap-4 py-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="customLabel" className="text-right">
+                      Label
+                    </Label>
+                    <Input
+                      id="customLabel"
+                      value={customLink.label}
+                      onChange={(e) =>
+                        setCustomLink({ ...customLink, label: e.target.value })
+                      }
+                      className="col-span-3"
+                      placeholder="My Custom Link"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="customUrl" className="text-right">
+                      URL
+                    </Label>
+                    <Input
+                      id="customUrl"
+                      value={customLink.url}
+                      onChange={(e) =>
+                        setCustomLink({ ...customLink, url: e.target.value })
+                      }
+                      className="col-span-3"
+                      placeholder="https://example.com"
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
             <Button
-              onClick={addLink}
+              onClick={activeTab === "default" ? addLink : addCustomLink}
               className="bg-gradient-to-r from-lightSecondary to-light dark:from-dark/60 dark:to-darkSecondary/50 text-dark dark:text-white mt-1 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
               disabled={isSubmitting}
             >
@@ -218,7 +266,7 @@ export default function Index() {
                   Saving...
                 </>
               ) : (
-                "Save Profile"
+                "Save Link"
               )}
             </Button>
           </DialogContent>
