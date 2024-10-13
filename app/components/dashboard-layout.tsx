@@ -1,5 +1,12 @@
 import React, { useState } from "react";
-import { LinkIcon, UserCircle, Menu, LogOutIcon, Palette } from "lucide-react";
+import {
+  LinkIcon,
+  UserCircle,
+  Menu,
+  LogOutIcon,
+  Palette,
+  Search,
+} from "lucide-react";
 import { Button } from "./ui/button";
 import { Form, useLocation, useNavigate } from "@remix-run/react";
 import { cn } from "~/lib/utils";
@@ -22,6 +29,11 @@ const navLinks = [
     icon: <Palette className="w-4 h-4" />,
     text: "Decoration",
   },
+  {
+    to: "/dashboard/search",
+    icon: <Search className="w-4 h-4" />,
+    text: "Search",
+  },
 ];
 
 const NavButton = ({ to, icon, text, onClick, isActive }) => (
@@ -31,8 +43,7 @@ const NavButton = ({ to, icon, text, onClick, isActive }) => (
     className={cn(
       "text-base font-semibold px-4 sm:px-8 text-dark dark:text-white py-3 sm:py-6 rounded-xl hover:bg-dark/10 dark:hover:bg-darkPrimary dark:hover:text-white w-full sm:w-auto",
       isActive && "bg-dark/20 dark:bg-dark/30 dark:text-white"
-    )}
-  >
+    )}>
     <span className="hidden sm:inline-block mr-2">{icon}</span>
     {text}
   </Button>
@@ -58,6 +69,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               src={theme === "dark" ? "/white-logo.png" : "/logo-black.png"}
               className="sm:h-14 h-10"
               alt="Linker profile"
+              onClick={() => navigate("/")}
             />
           </div>
           <div className="sm:hidden">
@@ -65,8 +77,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <Button
               variant="ghost"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-2"
-            >
+              className="p-2">
               <Menu className="w-6 h-6" />
             </Button>
           </div>
@@ -84,8 +95,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <Button
               variant="outline"
               onClick={() => navigate("/preview")}
-              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-8 py-6 rounded-xl"
-            >
+              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-8 py-6 rounded-xl">
               Preview
             </Button>
             <Form action="/logout" method="post">
@@ -93,8 +103,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 type="submit"
                 size="icon"
                 variant="ghost"
-                onClick={() => navigate("/preview")}
-              >
+                onClick={() => navigate("/preview")}>
                 <LogOutIcon className="w-5 h-5 text-red-500" />
               </Button>
             </Form>
@@ -117,8 +126,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 navigate("/preview");
                 setIsMenuOpen(false);
               }}
-              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-4 py-3 rounded-xl w-full"
-            >
+              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-4 py-3 rounded-xl w-full">
               Preview
             </Button>
             <Form action="/logout" method="post">
@@ -127,8 +135,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 size="icon"
                 variant="outline"
                 onClick={() => navigate("/preview")}
-                className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 dark:border-red-400 dark:text-red-400  dark:hover:text-red-300 px-4 py-3 rounded-xl w-full"
-              >
+                className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 dark:border-red-400 dark:text-red-400  dark:hover:text-red-300 px-4 py-3 rounded-xl w-full">
                 <LogOutIcon className="w-5 h-5 text-red-500" />
                 <span className="ml-2">Logout</span>
               </Button>
