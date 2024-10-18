@@ -7,16 +7,9 @@ import LinkCard from "~/components/link-card";
 import { Button } from "~/components/ui/button";
 import { requireUserId } from "~/utils/auth.server";
 import { prisma } from "~/utils/prisma.server";
-import { LinkIcon, Loader2, Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { Link } from "@prisma/client";
 import { providers } from "~/lib/constants";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select";
 import { Label } from "~/components/ui/label";
 import {
   Dialog,
@@ -151,6 +144,10 @@ export default function Index() {
 
   const isSubmitting = fetcher.state === "submitting";
 
+  const activeProvider = providers.find(
+    (prov) => prov.value === newLink.provider
+  );
+
   return (
     <DashboardLayout>
       <div className="bg-lightPrimary dark:bg-darkSecondary rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg">
@@ -208,7 +205,7 @@ export default function Index() {
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="url" className="text-right">
-                      URL
+                      {newLink.provider === "discord" ? "Username" : "URL"}
                     </Label>
                     <Input
                       id="url"
@@ -217,7 +214,7 @@ export default function Index() {
                         setNewLink({ ...newLink, url: e.target.value })
                       }
                       className="col-span-3"
-                      placeholder="https://example.com"
+                      placeholder={activeProvider?.url}
                     />
                   </div>
                 </div>
@@ -232,7 +229,10 @@ export default function Index() {
                       id="customLabel"
                       value={customLink.label}
                       onChange={(e) =>
-                        setCustomLink({ ...customLink, label: e.target.value })
+                        setCustomLink({
+                          ...customLink,
+                          label: e.target.value,
+                        })
                       }
                       className="col-span-3"
                       placeholder="My Custom Link"
@@ -249,7 +249,7 @@ export default function Index() {
                         setCustomLink({ ...customLink, url: e.target.value })
                       }
                       className="col-span-3"
-                      placeholder="https://example.com"
+                      placeholder={"https://example.com/username"}
                     />
                   </div>
                 </div>
@@ -279,7 +279,6 @@ export default function Index() {
               linkNumber={index + 1}
               selectedPlatform={link.provider}
               linkValue={link.url}
-              platforms={providers}
               onRemove={() => removeLink(link.id)}
               onPlatformChange={(platform) =>
                 updateLink(link.id, { provider: platform })
@@ -293,17 +292,10 @@ export default function Index() {
   );
 }
 
-interface Platform {
-  value: string;
-  label: string;
-  icon: React.ReactNode;
-}
-
 function EnhancedLinkCard({
   linkNumber,
   selectedPlatform,
   linkValue,
-  platforms,
   onRemove,
   onPlatformChange,
   onLinkChange,
@@ -311,7 +303,6 @@ function EnhancedLinkCard({
   linkNumber: number;
   selectedPlatform: string;
   linkValue: string;
-  platforms: Platform[];
   onRemove: () => void;
   onPlatformChange: (platform: string) => void;
   onLinkChange: (link: string) => void;
@@ -355,7 +346,6 @@ function EnhancedLinkCard({
       linkNumber={linkNumber}
       selectedPlatform={localPlatform}
       linkValue={localLinkValue}
-      platforms={platforms}
       onRemove={onRemove}
       onPlatformChange={handlePlatformChange}
       onLinkChange={handleLinkChange}

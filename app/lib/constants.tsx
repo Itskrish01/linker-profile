@@ -54,7 +54,6 @@ import {
   SiHackerearth,
   SiCodeforces,
   SiTopcoder,
-  SiNintendo,
   SiKofi,
   SiBuymeacoffee,
 } from "react-icons/si";
@@ -92,6 +91,7 @@ export const providers: Provider[] = [
     icon: <FaCodepen className="h-5 w-5" />,
     url: "https://codepen.io/",
   },
+
   {
     value: "twitter",
     label: "Twitter",

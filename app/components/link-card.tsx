@@ -1,4 +1,3 @@
-import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
   Select,
@@ -11,18 +10,12 @@ import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { LinkIcon } from "lucide-react";
 import { Label } from "./ui/label";
-
-interface Platform {
-  value: string;
-  label: string;
-  icon: React.ReactNode;
-}
+import { providers } from "~/lib/constants";
 
 interface LinkCardProps {
   linkNumber: number;
   selectedPlatform: string;
   linkValue: string;
-  platforms: Platform[];
   onRemove: () => void;
   onPlatformChange: (platform: string) => void;
   onLinkChange: (link: string) => void;
@@ -32,7 +25,6 @@ export default function LinkCard({
   linkNumber,
   selectedPlatform,
   linkValue,
-  platforms,
   onRemove,
   onPlatformChange,
   onLinkChange,
@@ -55,17 +47,13 @@ export default function LinkCard({
       <CardContent>
         <div className="space-y-2">
           <div className="space-y-1">
-            <Label
-              htmlFor={`platform-${linkNumber}`}
-            >
-              Platform
-            </Label>
+            <Label htmlFor={`platform-${linkNumber}`}>Platform</Label>
             <Select value={selectedPlatform} onValueChange={onPlatformChange}>
               <SelectTrigger id={`platform-${linkNumber}`} className="w-full">
                 <SelectValue placeholder="Select platform" />
               </SelectTrigger>
               <SelectContent>
-                {platforms.map((platform) => (
+                {providers.map((platform) => (
                   <SelectItem key={platform.value} value={platform.value}>
                     <div className="flex items-center">
                       {platform.icon}

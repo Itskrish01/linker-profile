@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
 } from "./ui/tooltip";
 import { providers } from "~/lib/constants";
+import toast from "react-hot-toast";
 
 interface SocialLinkProps {
   platform: string;
@@ -32,7 +33,9 @@ export default function SocialLink({
 
   const handleClick = () => {
     if (provider.isCopiable) {
-      navigator.clipboard.writeText(username);
+      navigator.clipboard.writeText(username).then(() => {
+        toast.success("Copied discord username!");
+      });
     } else {
       window.open(href, target, rel);
     }
