@@ -1,6 +1,6 @@
 import {
+  json,
   Links,
-  LiveReload,
   Meta,
   Outlet,
   Scripts,
@@ -17,13 +17,34 @@ import {
   useTheme,
 } from "remix-themes";
 import clsx from "clsx";
-import { themeSessionResolver } from "./utils/auth.server";
+import { getUser, themeSessionResolver } from "./utils/auth.server";
 import ProgressBar from "./components/Progressbar";
+import { prisma } from "./utils/prisma.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const { getTheme } = await themeSessionResolver(request);
+  const userData = await getUser(request);
+
+  if (!userData?.id) {
+    return json({ user: null });
+  }
+  const user = await prisma.user.findUnique({
+    where: { id: userData.id },
+    select: {
+      createdAt: true,
+      id: true,
+      username: true,
+      profile: true,
+      links: true,
+      views: true,
+      email: true,
+      updatedAt: true,
+    },
+  });
+
   return {
     theme: getTheme(),
+    user,
   };
 }
 
@@ -67,7 +88,6 @@ export function App() {
         <Outlet />
         <ScrollRestoration />
         <Scripts />
-        <LiveReload />
       </body>
     </html>
   );

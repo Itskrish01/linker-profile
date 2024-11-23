@@ -1,10 +1,18 @@
 import React, { useState } from "react";
-import { LinkIcon, UserCircle, Menu, LogOutIcon, Palette } from "lucide-react";
+import {
+  LinkIcon,
+  UserCircle,
+  Menu,
+  LogOutIcon,
+  Palette,
+  Copy,
+} from "lucide-react";
 import { Button } from "./ui/button";
 import { Form, useLocation, useNavigate } from "@remix-run/react";
 import { cn } from "~/lib/utils";
 import { ModeToggle } from "./theme-toggle";
 import { useTheme } from "remix-themes";
+import { useUser } from "~/hooks/useUser";
 
 const navLinks = [
   {
@@ -43,6 +51,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const [theme] = useTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { user: userProfile } = useUser();
 
   const handleNavClick = (to) => {
     navigate(to);
@@ -54,13 +63,21 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <header className="bg-lightPrimary dark:bg-darkSecondary md:rounded-2xl">
         <div className="flex items-center justify-between px-4 sm:px-6 py-4">
           <div className="flex items-center space-x-2">
-            <img
-              src={theme === "dark" ? "/white-logo.png" : "/logo-black.png"}
-              className="sm:h-14 h-10"
-              alt="Linker profile"
-            />
+            {theme === "dark" ? (
+              <img
+                src="/white-logo.png"
+                className="sm:h-14 h-10"
+                alt="Linker profile"
+              />
+            ) : (
+              <img
+                src="/logo-black.png"
+                className="sm:h-14 h-10"
+                alt="Linker profile"
+              />
+            )}
           </div>
-          <div className="sm:hidden">
+          <div className="sm:hidden flex items-center">
             <ModeToggle />
             <Button
               variant="ghost"
@@ -81,13 +98,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             ))}
           </div>
           <nav className="hidden sm:flex items-center space-x-2">
-            <Button
-              variant="outline"
-              onClick={() => navigate("/preview")}
-              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-8 py-6 rounded-xl"
+            <a
+              href={
+                "https://linker-profile.vercel.app/" + userProfile?.username
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Preview"
+              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-6 py-3 rounded-xl"
             >
-              Preview
-            </Button>
+              View card
+            </a>
+
             <Form action="/logout" method="post">
               <Button
                 type="submit"
@@ -111,22 +133,23 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 isActive={location.pathname === link.to}
               />
             ))}
-            <Button
-              variant="outline"
-              onClick={() => {
-                navigate("/preview");
-                setIsMenuOpen(false);
-              }}
+            <a
+              href={
+                "https://linker-profile.vercel.app/" + userProfile?.username
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Preview"
               className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-4 py-3 rounded-xl w-full"
             >
               Preview
-            </Button>
+            </a>
             <Form action="/logout" method="post">
               <Button
                 type="submit"
                 size="icon"
                 variant="outline"
-                onClick={() => navigate("/preview")}
+                onClick={() => navigate("/dashboard/profile")}
                 className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 dark:border-red-400 dark:text-red-400  dark:hover:text-red-300 px-4 py-3 rounded-xl w-full"
               >
                 <LogOutIcon className="w-5 h-5 text-red-500" />
