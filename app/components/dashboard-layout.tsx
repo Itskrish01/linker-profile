@@ -102,6 +102,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               href={
                 "https://linker-profile.vercel.app/" + userProfile?.username
               }
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Preview"
               className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-6 py-3 rounded-xl"
             >
               View card
@@ -134,6 +137,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               href={
                 "https://linker-profile.vercel.app/" + userProfile?.username
               }
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Preview"
               className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-4 py-3 rounded-xl w-full"
             >
               Preview
