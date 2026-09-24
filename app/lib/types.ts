@@ -172,7 +172,8 @@ export type BlockType =
   | "youtube"
   | "spotify"
   | "image"
-  | "divider";
+  | "divider"
+  | "map";
 
 export interface Block {
   id: string;
@@ -185,6 +186,16 @@ export interface Block {
   image: string;
   enabled: boolean;
   featured: boolean;
+  /** Map blocks: stored coordinates (never geocoded on page views). */
+  lat?: number;
+  lng?: number;
+  zoom?: number;
+  /** Text (note) blocks: background colour (#rrggbb, empty = tile colour). */
+  color?: string;
+  /** Text (note) blocks: text alignment. */
+  align?: "left" | "center";
+  /** Image blocks: optional link target when the picture is clicked. */
+  href?: string;
 }
 
 export interface SocialLink {
@@ -195,40 +206,59 @@ export interface SocialLink {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Bento layout — a free-form tile grid used only by the Bento layout  */
+/*  Bento layout — a bento.me-style page: profile column + tile grid    */
 /* ------------------------------------------------------------------ */
 
-/** Tile footprint in grid cells: columns × rows. "4x1" spans the full width. */
-export type BentoSize = "1x1" | "2x1" | "1x2" | "2x2" | "4x1" | "4x2";
+/**
+ * Tile footprint. Cells are square; "bar" is a half-height 2-wide strip
+ * (two bars stack to the height of one square).
+ *   1x1 small · 2x1 wide · 1x2 tall · 2x2 large · bar compact row
+ * Legacy "4x1"/"4x2" values are migrated to "2x1"/"2x2" by normalizeBento.
+ */
+export type BentoSize = "1x1" | "2x1" | "1x2" | "2x2" | "bar";
 
 /**
  * Layout/visual settings for one tile. `id` points at the tile's content:
- *   "profile" | "status" | "location" | "work" | "views"   built-in tiles
- *   "b:<blockId>"                                           a link/text/image/embed block
- *   "s:<socialId>"                                          a social profile
+ *   "status" | "location" | "work" | "views"   built-in tiles
+ *   "b:<blockId>"                              a link/note/image/embed/map block
+ *   "s:<socialId>"                             a social profile
  */
 export interface BentoTile {
   id: string;
+  /** Desktop size. */
   size: BentoSize;
-  /** Optional background image (uploaded or pasted URL). */
+  /** Separate size on phones; empty = same as desktop. */
+  mobileSize: BentoSize | "";
+  /** Optional background/cover image (uploaded or pasted URL). */
   image: string;
-  /** Optional background colour override (#rrggbb); empty = theme card colour. */
+  /** Optional background colour override (#rrggbb); empty = tile colour. */
   color: string;
-  /** Short caption shown over image tiles. */
+  /** Title override / caption shown on the tile. */
   caption: string;
   hidden: boolean;
+  /** Built-in location tile: stored map coordinates. */
+  lat?: number;
+  lng?: number;
+  zoom?: number;
 }
 
+/** "clean" = bento.me hairline tiles; "theme" = the theme's card border/shadow. */
+export type BentoTileStyle = "clean" | "glass" | "outline" | "theme";
+
 export interface BentoConfig {
-  /** Columns on wide screens (phones always use 2). */
+  /** Schema version (2 = bento.me-style page). */
+  v: number;
+  /** Grid columns on wide screens (phones always use 2). */
   columns: 3 | 4;
-  /** Gap between tiles in px. */
+  /** Gap between tiles in px at full desktop size (scales down with the grid). */
   gap: number;
   /** Tile corner radius in px. */
   radius: number;
-  tileStyle: "solid" | "glass" | "outline";
+  tileStyle: BentoTileStyle;
   /** Tint social tiles with each platform's brand colour. */
   brandColors: boolean;
+  /** Show the (optional) profile views tile. */
+  showViews: boolean;
   /** Ordered tiles. Content missing here is appended automatically. */
   tiles: BentoTile[];
 }
