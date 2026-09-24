@@ -10,8 +10,8 @@ import { useAuth } from "~/lib/auth";
 import { normalizeUsername } from "~/lib/username";
 
 export const meta: MetaFunction = () => [
-  { title: "Claim your link · Linker" },
-  { name: "description", content: "Create a Linker profile card in under a minute." },
+  { title: "Claim your link · Linker Profile" },
+  { name: "description", content: "Create a Linker Profile profile card in under a minute." },
 ];
 
 export default function Signup() {

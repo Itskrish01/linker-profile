@@ -15,7 +15,7 @@ import { applyTheme } from "~/lib/design";
 import { useEditor } from "~/lib/editor";
 import type { BentoConfig, BentoTile } from "~/lib/types";
 
-export const meta: MetaFunction = () => [{ title: "Bento · Linker" }];
+export const meta: MetaFunction = () => [{ title: "Bento · Linker Profile" }];
 
 export default function BentoPage() {
   const { profile, stats, update, updateDesign } = useEditor();

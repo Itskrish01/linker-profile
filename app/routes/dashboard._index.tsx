@@ -14,7 +14,7 @@ import { useEditor } from "~/lib/editor";
 import { SITE_URL } from "~/lib/firebase";
 import { cn } from "~/lib/utils";
 
-export const meta: MetaFunction = () => [{ title: "Overview · Linker" }];
+export const meta: MetaFunction = () => [{ title: "Overview · Linker Profile" }];
 
 const RANGE_KEY = "linker.overview.range";
 
@@ -108,7 +108,7 @@ export default function Overview() {
       <header className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2">
-            {welcome ? "Welcome to Linker" : "Overview"}
+            {welcome ? "Welcome to Linker Profile" : "Overview"}
             <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-steel">
               <span className="relative flex h-1.5 w-1.5" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22a55b] opacity-50" />

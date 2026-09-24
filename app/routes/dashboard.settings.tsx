@@ -9,7 +9,7 @@ import { useEditor } from "~/lib/editor";
 import { SITE_URL } from "~/lib/firebase";
 import { normalizeUsername } from "~/lib/username";
 
-export const meta: MetaFunction = () => [{ title: "Settings · Linker" }];
+export const meta: MetaFunction = () => [{ title: "Settings · Linker Profile" }];
 
 export default function SettingsPage() {
   const { profile, update, user, replace, flush } = useEditor();
@@ -41,7 +41,7 @@ export default function SettingsPage() {
     const blob = new Blob([JSON.stringify(profile, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `linker-${profile.username}.json`;
+    a.download = `linker-profile-${profile.username}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -78,11 +78,11 @@ export default function SettingsPage() {
 
       <Section title="Search & sharing" description="How your card appears in Google results and link previews.">
         <div className="flex flex-col gap-4">
-          <TextInput label="Page title" value={profile.seo.title} onChange={(title) => update({ seo: { ...profile.seo, title } })} maxLength={70} placeholder={`${profile.displayName} (@${profile.username}) · Linker`} />
+          <TextInput label="Page title" value={profile.seo.title} onChange={(title) => update({ seo: { ...profile.seo, title } })} maxLength={70} placeholder={`${profile.displayName} (@${profile.username}) · Linker Profile`} />
           <TextInput label="Description" value={profile.seo.description} onChange={(description) => update({ seo: { ...profile.seo, description } })} maxLength={160} multiline rows={2} placeholder={profile.bio || "A short summary for search engines."} />
           <div className="surface-lift p-4">
             <p className="truncate text-xs text-fog">{SITE_URL.replace(/^https?:\/\//, "")} › {profile.username}</p>
-            <p className="mt-1 truncate text-[17px] text-[#1a0dab]">{profile.seo.title || `${profile.displayName} (@${profile.username}) · Linker`}</p>
+            <p className="mt-1 truncate text-[17px] text-[#1a0dab]">{profile.seo.title || `${profile.displayName} (@${profile.username}) · Linker Profile`}</p>
             <p className="line-clamp-2 text-sm text-fog">{profile.seo.description || profile.bio || `All of ${profile.displayName}'s links, in one place.`}</p>
           </div>
         </div>

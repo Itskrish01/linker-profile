@@ -27,7 +27,7 @@ import type {
 } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
-export const meta: MetaFunction = () => [{ title: "Design · Linker" }];
+export const meta: MetaFunction = () => [{ title: "Design · Linker Profile" }];
 
 const ALL_FONTS_HREF = googleFontsHref(FONTS.map((f) => f.id));
 
@@ -244,7 +244,7 @@ export default function DesignPage() {
           <Row label="Show view count"><Toggle checked={d.extras.showViews} onChange={(showViews) => set("extras", { showViews })} /></Row>
           <Row label="Share button & QR code"><Toggle checked={d.extras.showShare} onChange={(showShare) => set("extras", { showShare })} /></Row>
           <Row label="Verified tick" hint="A small badge next to your name."><Toggle checked={d.extras.verified} onChange={(verified) => set("extras", { verified })} /></Row>
-          <Row label="“Made with Linker”"><Toggle checked={d.extras.showBadge} onChange={(showBadge) => set("extras", { showBadge })} /></Row>
+          <Row label="“Made with Linker Profile”"><Toggle checked={d.extras.showBadge} onChange={(showBadge) => set("extras", { showBadge })} /></Row>
         </div>
       </Section>
     </div>

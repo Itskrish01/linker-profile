@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ */
-/*  Core data model for Linker profiles (stored in Cloud Firestore)    */
+/*  Core data model for Linker Profile profiles (stored in Cloud Firestore)    */
 /* ------------------------------------------------------------------ */
 
 export type LayoutId =

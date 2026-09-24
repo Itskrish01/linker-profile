@@ -1,4 +1,4 @@
-// Generates the favicon set in public/ from the Linker logo mark.
+// Generates the favicon set in public/ from the Linker Profile logo mark.
 // Usage: node scripts/gen-icons.mjs
 import { writeFileSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
@@ -58,8 +58,8 @@ writeFileSync(
   "public/site.webmanifest",
   JSON.stringify(
     {
-      name: "Linker",
-      short_name: "Linker",
+      name: "Linker Profile",
+      short_name: "Linker Profile",
       description: "One link for everything you make.",
       start_url: "/dashboard",
       display: "standalone",

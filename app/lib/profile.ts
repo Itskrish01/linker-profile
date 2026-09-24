@@ -41,7 +41,7 @@ export function createDefaultProfile(
     education: "",
     website: "",
     email: "",
-    status: { emoji: "✨", text: "Just set up my Linker" },
+    status: { emoji: "✨", text: "Just set up my Linker Profile" },
     tags: [],
     available: false,
     socials: [],

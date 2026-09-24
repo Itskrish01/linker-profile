@@ -12,7 +12,7 @@ import { EditorProvider } from "~/lib/editor";
 import { normalizeStats } from "~/lib/profile";
 import type { ProfileDoc, StatsDoc } from "~/lib/types";
 
-export const meta: MetaFunction = () => [{ title: "Dashboard · Linker" }, { name: "robots", content: "noindex" }];
+export const meta: MetaFunction = () => [{ title: "Dashboard · Linker Profile" }, { name: "robots", content: "noindex" }];
 
 export default function Dashboard() {
   const { user, loading } = useAuth();

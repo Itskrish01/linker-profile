@@ -1,7 +1,7 @@
 import type { CursorPointerId } from "~/lib/types";
 
 /**
- * Tiny line-drawn previews of Linker's custom pointers, drawn in the page's
+ * Tiny line-drawn previews of Linker Profile's custom pointers, drawn in the page's
  * own ink — used as a legend in the cursor section.
  */
 export function PointerGlyph({ id, className = "h-5 w-5" }: { id: CursorPointerId; className?: string }) {
