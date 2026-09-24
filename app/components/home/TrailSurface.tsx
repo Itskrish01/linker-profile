@@ -1,7 +1,7 @@
 import { useReducedMotion } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
 
-export type TrailMode = "sparkle" | "rainbow" | "bubbles";
+export type TrailMode = "sparkle" | "rainbow" | "ghost" | "bubbles";
 
 interface Particle {
   x: number;
@@ -16,13 +16,16 @@ interface Particle {
   kind: "star" | "bubble";
 }
 
-const WARM = ["#17191c", "#5d2a1a", "#c98a6a", "#e9b598"];
+/** Sparkle palette: ink plus the page's one warm accent family. */
+const SPARKLE = ["#0a0a0a", "#ff8868", "#ffbd2e", "#ffa888", "#545454"];
+const GHOST_LEN = 22;
 
 /**
  * A self-contained pointer-trail playground. Children render underneath a
- * transparent canvas; moving the pointer over the surface paints the trail.
- * While idle (and on screen) a ghost cursor draws a slow figure-eight so the
- * demo is never empty. Honours prefers-reduced-motion by doing nothing.
+ * transparent, DPR-aware canvas; moving the pointer over the surface paints
+ * the trail. While idle (and on screen) a ghost cursor draws a slow
+ * figure-eight so the demo is never empty. The loop stops whenever the
+ * surface is off screen, and nothing runs under prefers-reduced-motion.
  */
 export function TrailSurface({
   mode,
@@ -48,20 +51,21 @@ export function TrailSurface({
 
     let w = 0;
     let h = 0;
-    let dpr = 1;
     let raf = 0;
     let visible = false;
     let hovering = false;
     let idleResumeAt = 0;
     let t0 = performance.now();
     let last: { x: number; y: number } | null = null;
+    let target: { x: number; y: number } | null = null;
     const particles: Particle[] = [];
-    const ink: { x: number; y: number; life: number; hue: number }[] = [];
+    const ribbon: { x: number; y: number; life: number; hue: number }[] = [];
+    const chain: { x: number; y: number }[] = [];
     let hue = 10;
 
     const resize = () => {
       const r = wrap.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = r.width;
       h = r.height;
       canvas.width = Math.round(w * dpr);
@@ -74,45 +78,48 @@ export function TrailSurface({
 
     const spawn = (x: number, y: number) => {
       const m = modeRef.current;
+      target = { x, y };
       const dist = last ? Math.hypot(x - last.x, y - last.y) : 999;
       if (m === "rainbow") {
         hue = (hue + 3) % 360;
-        ink.push({ x, y, life: 1, hue });
-        if (ink.length > 90) ink.shift();
-      } else if (dist > 6) {
-        const n = m === "sparkle" ? 2 : 1;
-        for (let i = 0; i < n; i++) {
-          particles.push(
-            m === "sparkle"
-              ? {
-                  x: x + (Math.random() - 0.5) * 6,
-                  y: y + (Math.random() - 0.5) * 6,
-                  vx: (Math.random() - 0.5) * 1.2,
-                  vy: (Math.random() - 0.5) * 1.2 - 0.3,
-                  life: 1,
-                  decay: 0.014 + Math.random() * 0.014,
-                  size: 3 + Math.random() * 5,
-                  color: WARM[Math.floor(Math.random() * WARM.length)],
-                  spin: Math.random() * Math.PI,
-                  kind: "star",
-                }
-              : {
-                  x,
-                  y,
-                  vx: (Math.random() - 0.5) * 0.5,
-                  vy: -0.4 - Math.random() * 0.6,
-                  life: 1,
-                  decay: 0.01 + Math.random() * 0.008,
-                  size: 3 + Math.random() * 6,
-                  color: Math.random() > 0.8 ? "#5d2a1a" : "#17191c",
-                  spin: 0,
-                  kind: "bubble",
-                },
-          );
-        }
-        if (particles.length > 220) particles.splice(0, particles.length - 220);
+        ribbon.push({ x, y, life: 1, hue });
+        if (ribbon.length > 90) ribbon.shift();
+        last = { x, y };
+        return;
       }
-      if (dist > 6 || m === "rainbow") last = { x, y };
+      if (m === "ghost" || dist <= 6) return;
+      const n = m === "sparkle" ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        particles.push(
+          m === "sparkle"
+            ? {
+                x: x + (Math.random() - 0.5) * 6,
+                y: y + (Math.random() - 0.5) * 6,
+                vx: (Math.random() - 0.5) * 1.2,
+                vy: (Math.random() - 0.5) * 1.2 - 0.3,
+                life: 1,
+                decay: 0.014 + Math.random() * 0.014,
+                size: 3 + Math.random() * 5,
+                color: SPARKLE[Math.floor(Math.random() * SPARKLE.length)],
+                spin: Math.random() * Math.PI,
+                kind: "star",
+              }
+            : {
+                x,
+                y,
+                vx: (Math.random() - 0.5) * 0.5,
+                vy: -0.4 - Math.random() * 0.6,
+                life: 1,
+                decay: 0.01 + Math.random() * 0.008,
+                size: 3 + Math.random() * 6,
+                color: Math.random() > 0.75 ? "#ff8868" : "#3b3b3b",
+                spin: 0,
+                kind: "bubble",
+              },
+        );
+      }
+      if (particles.length > 220) particles.splice(0, particles.length - 220);
+      last = { x, y };
     };
 
     const star = (p: Particle) => {
@@ -132,16 +139,42 @@ export function TrailSurface({
       ctx.restore();
     };
 
+    /** Ghost trail: each dot eases toward the one ahead of it. Returns true while still moving. */
+    const drawChain = () => {
+      if (!target) return false;
+      if (chain.length === 0) for (let i = 0; i < GHOST_LEN; i++) chain.push({ ...target });
+      let moving = false;
+      let lead = target;
+      for (let i = 0; i < chain.length; i++) {
+        const d = chain[i];
+        const k = i === 0 ? 0.45 : 0.42;
+        const dx = lead.x - d.x;
+        const dy = lead.y - d.y;
+        d.x += dx * k;
+        d.y += dy * k;
+        if (Math.abs(dx) + Math.abs(dy) > 0.3) moving = true;
+        lead = d;
+      }
+      for (let i = chain.length - 1; i >= 0; i--) {
+        const f = 1 - i / chain.length;
+        ctx.globalAlpha = 0.08 + f * 0.75;
+        ctx.fillStyle = "#0a0a0a";
+        ctx.beginPath();
+        ctx.arc(chain[i].x, chain[i].y, 1.5 + f * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return moving;
+    };
+
     const frame = (now: number) => {
       raf = 0;
       ctx.clearRect(0, 0, w, h);
+      const m = modeRef.current;
+      const idle = !hovering && now > idleResumeAt;
 
-      // Ghost cursor while idle.
-      if (!hovering && now > idleResumeAt) {
+      if (idle) {
         const t = (now - t0) / 1000;
-        const gx = w / 2 + Math.sin(t * 0.9) * w * 0.32;
-        const gy = h / 2 + Math.sin(t * 1.8) * h * 0.22;
-        spawn(gx, gy);
+        spawn(w / 2 + Math.sin(t * 0.9) * w * 0.32, h / 2 + Math.sin(t * 1.8) * h * 0.22);
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -171,14 +204,14 @@ export function TrailSurface({
         }
       }
 
-      if (ink.length > 1) {
+      if (ribbon.length > 1) {
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        for (let i = 1; i < ink.length; i++) {
-          const a = ink[i - 1];
-          const b = ink[i];
+        for (let i = 1; i < ribbon.length; i++) {
+          const a = ribbon[i - 1];
+          const b = ribbon[i];
           ctx.globalAlpha = Math.max(b.life, 0);
-          ctx.strokeStyle = `hsl(${b.hue} 62% 62%)`;
+          ctx.strokeStyle = `hsl(${b.hue} 70% 62%)`;
           ctx.lineWidth = 1.5 + b.life * 5;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
@@ -186,14 +219,18 @@ export function TrailSurface({
           ctx.stroke();
         }
       }
-      for (let i = ink.length - 1; i >= 0; i--) {
-        ink[i].life -= 0.025;
-        if (ink[i].life <= 0) ink.splice(i, 1);
+      for (let i = ribbon.length - 1; i >= 0; i--) {
+        ribbon[i].life -= 0.025;
+        if (ribbon[i].life <= 0) ribbon.splice(i, 1);
       }
+
+      let chainMoving = false;
+      if (m === "ghost") chainMoving = drawChain();
+      else chain.length = 0;
       ctx.globalAlpha = 1;
 
-      const idle = !hovering && now > idleResumeAt;
-      if (visible && (idle || particles.length || ink.length || hovering)) {
+      // Keep animating only while there is something to draw.
+      if (visible && (idle || particles.length || ribbon.length || chainMoving)) {
         raf = requestAnimationFrame(frame);
       }
     };
@@ -215,6 +252,7 @@ export function TrailSurface({
     const onEnter = (e: PointerEvent) => {
       hovering = true;
       last = local(e);
+      kick();
     };
     const onLeave = () => {
       hovering = false;
@@ -228,6 +266,10 @@ export function TrailSurface({
       ([entry]) => {
         visible = entry.isIntersecting;
         if (visible) kick();
+        else if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
       },
       { threshold: 0.1 },
     );

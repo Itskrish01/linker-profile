@@ -1,17 +1,25 @@
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 
+/** Centered page column shared by every landing section (1200px, 16px mobile gutter). */
+export const PAGE = "mx-auto w-full max-w-page px-4 sm:px-6 lg:px-8";
+
+/** Vertical rhythm between landing sections (80px mobile → 144px desktop). */
+export const SECTION_Y = "py-20 sm:py-28 lg:py-36";
+
+export const EASE = [0.22, 1, 0.36, 1] as const;
+
 interface RevealProps {
   children: ReactNode;
   className?: string;
   delay?: number;
   /** Distance (px) the element rises from. */
   y?: number;
-  as?: "div" | "li" | "section" | "figure";
+  as?: "div" | "li" | "section" | "figure" | "article";
 }
 
-/** Quiet fade + rise when the element first scrolls into view. */
-export function Reveal({ children, className, delay = 0, y = 18, as = "div" }: RevealProps) {
+/** Quiet fade + rise the first time the element scrolls into view. */
+export function Reveal({ children, className, delay = 0, y = 16, as = "div" }: RevealProps) {
   const reduce = useReducedMotion();
   const Comp = motion[as];
   return (
@@ -19,40 +27,42 @@ export function Reveal({ children, className, delay = 0, y = 18, as = "div" }: R
       className={className}
       initial={reduce ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -80px 0px" }}
-      transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, margin: "0px 0px -60px 0px" }}
+      transition={{ duration: 0.7, delay, ease: EASE }}
     >
       {children}
     </Comp>
   );
 }
 
-/** Shared section heading block: tag, serif title, slate subhead. */
+/** Section heading block: mono eyebrow, weight-400 display title, fog subhead. */
 export function SectionHeading({
-  tag,
+  eyebrow,
   title,
   sub,
   align = "left",
   id,
+  className = "",
 }: {
-  tag: string;
+  eyebrow: string;
   title: ReactNode;
   sub?: ReactNode;
   align?: "left" | "center";
   id?: string;
+  className?: string;
 }) {
   const center = align === "center";
   return (
-    <Reveal className={center ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-      <p className="tag">{tag}</p>
+    <Reveal className={`${center ? "mx-auto max-w-2xl text-center" : "max-w-xl"} ${className}`}>
+      <p className="eyebrow">{eyebrow}</p>
       <h2
         id={id}
-        className="mt-3 text-balance font-serif text-[40px] font-normal leading-[1.04] tracking-[-0.02em] sm:text-heading lg:text-heading-lg"
+        className="display mt-4 text-balance text-[36px] leading-[1.04] sm:text-heading"
       >
         {title}
       </h2>
       {sub ? (
-        <p className={`mt-5 text-body text-slate sm:text-body-lg ${center ? "mx-auto max-w-xl" : "max-w-xl"}`}>
+        <p className={`mt-5 text-body text-fog sm:text-body-lg ${center ? "mx-auto max-w-xl" : ""}`}>
           {sub}
         </p>
       ) : null}
