@@ -52,7 +52,7 @@ export function defaultSize(content: BentoContent): BentoSize {
       const b = content.block;
       if (b.type === "header" || b.type === "divider") return "4x1";
       if (b.type === "image" || b.type === "youtube") return "2x2";
-      if (b.type === "link" && (b.featured || b.image)) return "2x2";
+      if (b.type === "link") return b.featured ? "2x2" : b.image ? "2x1" : "1x1";
       return "2x1";
     }
   }
@@ -120,4 +120,126 @@ export function normalizeBento(raw: unknown): BentoConfig {
           }))
       : [],
   };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Geometry                                                           */
+/* ------------------------------------------------------------------ */
+
+export function sizeInfo(size: BentoSize) {
+  return BENTO_SIZES.find((s) => s.id === size) ?? BENTO_SIZES[0];
+}
+
+/** Section headers always span the full row at a short height. */
+export function isHeaderContent(c: BentoContent): boolean {
+  return c.kind === "block" && c.block.type === "header";
+}
+
+/** Whether the tile can carry its own background image. */
+export function supportsImage(c: BentoContent): boolean {
+  return !(c.kind === "block" && (c.block.type === "header" || c.block.type === "spotify"));
+}
+
+/** Whether the size of the tile can be changed. */
+export function supportsResize(c: BentoContent): boolean {
+  return !isHeaderContent(c);
+}
+
+/**
+ * Grid-cell spans for a tile. Rows are measured in quarter-cells so that
+ * headers can be short while regular tiles stay square: a 1-row tile spans
+ * 4 row units, a 2-row tile spans 8, a header spans 1.
+ */
+export function tileSpans(tile: BentoTile, content: BentoContent, columns: 3 | 4) {
+  if (isHeaderContent(content)) return { narrow: 2, wide: columns, rows: 1 };
+  const s = sizeInfo(tile.size);
+  return { narrow: Math.min(2, s.cols), wide: Math.min(columns, s.cols), rows: s.rows * 4 };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Colour                                                             */
+/* ------------------------------------------------------------------ */
+
+const HEX6 = /^#?([0-9a-f]{6})$/i;
+const HEX3 = /^#?([0-9a-f]{3})$/i;
+
+export function parseHex(hex: string): [number, number, number] | null {
+  const h = hex.trim();
+  const m6 = h.match(HEX6);
+  const m3 = m6 ? null : h.match(HEX3);
+  const v = m6 ? m6[1] : m3 ? m3[1].split("").map((c) => c + c).join("") : null;
+  if (!v) return null;
+  return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+}
+
+/** WCAG relative luminance (0–1) of a hex colour; null if unparseable. */
+export function luminance(hex: string): number | null {
+  const rgb = parseHex(hex);
+  if (!rgb) return null;
+  const [r, g, b] = rgb.map((c) => {
+    const x = c / 255;
+    return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Near-black or white, whichever reads better on `bg`. */
+export function readableOn(bg: string, dark = "#0a0a0a", light = "#ffffff"): string {
+  const L = luminance(bg);
+  if (L === null) return dark;
+  // Contrast against white vs. against near-black (L≈0.003).
+  const vsWhite = 1.05 / (L + 0.05);
+  const vsDark = (L + 0.05) / 0.053;
+  return vsWhite >= vsDark * 0.7 ? light : dark;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Editing helpers                                                    */
+/* ------------------------------------------------------------------ */
+
+/** The complete ordered tile list (hidden included) — what gets persisted. */
+export function fullTileList(profile: ProfileDoc): BentoTile[] {
+  return resolveBentoTiles(profile, true).map((r) => r.tile);
+}
+
+/** A new BentoConfig with one tile patched (unsaved tiles are materialised). */
+export function patchBentoTile(profile: ProfileDoc, id: string, patch: Partial<BentoTile>): BentoConfig {
+  return { ...profile.bento, tiles: fullTileList(profile).map((t) => (t.id === id ? { ...t, ...patch, id: t.id } : t)) };
+}
+
+/** Move `activeId` to the position of `overId` within the full list. */
+export function moveBentoTile(profile: ProfileDoc, activeId: string, overId: string): BentoConfig {
+  const tiles = fullTileList(profile);
+  const from = tiles.findIndex((t) => t.id === activeId);
+  const to = tiles.findIndex((t) => t.id === overId);
+  if (from < 0 || to < 0 || from === to) return profile.bento;
+  const next = tiles.slice();
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return { ...profile.bento, tiles: next };
+}
+
+/** Human label for a tile, used by the editor. */
+export function tileLabel(content: BentoContent, profile: ProfileDoc): { kind: string; title: string } {
+  switch (content.kind) {
+    case "profile":
+      return { kind: "Profile", title: profile.displayName || `@${profile.username}` };
+    case "status":
+      return { kind: "Status", title: profile.status.text || "Available for work" };
+    case "location":
+      return { kind: "Location", title: profile.location };
+    case "work":
+      return { kind: "Work", title: profile.work };
+    case "views":
+      return { kind: "Views", title: "Profile views" };
+    case "social":
+      return { kind: "Social", title: content.social.provider };
+    case "block": {
+      const b = content.block;
+      const kinds: Record<string, string> = {
+        link: "Link", header: "Header", text: "Note", youtube: "YouTube", spotify: "Spotify", image: "Image", divider: "Divider",
+      };
+      return { kind: kinds[b.type] ?? "Block", title: b.title || b.url || kinds[b.type] || "Block" };
+    }
+  }
 }

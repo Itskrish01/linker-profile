@@ -27,6 +27,10 @@ export interface Provider {
   placeholder?: string;
   /** Copy the handle to the clipboard instead of opening a URL. */
   isCopiable?: boolean;
+  /** Brand colour (#rrggbb) used to tint Bento social tiles. */
+  brand?: string;
+  /** Text/icon colour to use on `brand` (defaults to white). */
+  brandText?: string;
 }
 
 export const providers: Provider[] = [
@@ -110,6 +114,33 @@ export const providers: Provider[] = [
   { value: "website", label: "Website", Icon: FaGlobe, url: "", category: "contact", placeholder: "https://yoursite.com" },
   { value: "custom", label: "Custom link", Icon: FaLink, url: "", category: "contact", placeholder: "https://…" },
 ];
+
+/** Brand colours for social tiles: [background, text?]. */
+const BRANDS: Record<string, [string, string?]> = {
+  x: ["#000000"], twitter: ["#000000"], instagram: ["#e1306c"], threads: ["#000000"], bluesky: ["#1185fe"],
+  mastodon: ["#6364ff"], tiktok: ["#000000"], youtube: ["#ff0000"], linkedin: ["#0a66c2"], facebook: ["#1877f2"],
+  snapchat: ["#fffc00", "#000000"], pinterest: ["#e60023"], reddit: ["#ff4500"], weibo: ["#e6162d"], quora: ["#b92b27"],
+  twitch: ["#9146ff"], kick: ["#53fc18", "#000000"], strava: ["#fc4c02"], letterboxd: ["#202830"], goodreads: ["#553b08"],
+  dribbble: ["#ea4c89"], behance: ["#1769ff"], figma: ["#a259ff"], artstation: ["#13aff0"], deviantart: ["#05cc47"],
+  unsplash: ["#000000"], vimeo: ["#1ab7ea"], medium: ["#000000"], substack: ["#ff6719"], producthunt: ["#da552f"],
+  notion: ["#000000"], github: ["#0d1117"], gitlab: ["#fc6d26"], stackoverflow: ["#f48024"], codepen: ["#000000"],
+  devto: ["#0a0a0a"], hashnode: ["#2962ff"], peerlist: ["#00aa45"], huggingface: ["#ffd21e", "#000000"], replit: ["#f26207"],
+  npm: ["#cb3837"], leetcode: ["#ffa116", "#000000"], hackerrank: ["#00ea64", "#000000"], kaggle: ["#20beff"],
+  hackerearth: ["#2c3454"], codeforces: ["#1f8acb"], topcoder: ["#29a7df"], itchio: ["#fa5c5c"],
+  spotify: ["#1db954"], applemusic: ["#fa243c"], soundcloud: ["#ff5500"], bandcamp: ["#1da0c3"],
+  discord: ["#5865f2"], steam: ["#171a21"], xbox: ["#107c10"], playstation: ["#003791"],
+  patreon: ["#ff424d"], kofi: ["#29abe0"], buymeacoffee: ["#ffdd00", "#000000"], gumroad: ["#ff90e8", "#000000"],
+  etsy: ["#f1641e"], paypal: ["#003087"], cashapp: ["#00d632"], venmo: ["#008cff"],
+  email: ["#ea4335"], phone: ["#34c759"], whatsapp: ["#25d366"], telegram: ["#26a5e4"], signal: ["#3a76f0"],
+  slack: ["#4a154b"], calendly: ["#006bff"],
+};
+for (const p of providers) {
+  const b = BRANDS[p.value];
+  if (b) {
+    p.brand = b[0];
+    if (b[1]) p.brandText = b[1];
+  }
+}
 
 export const PROVIDER_CATEGORIES: { id: ProviderCategory; label: string }[] = [
   { id: "social", label: "Social" },

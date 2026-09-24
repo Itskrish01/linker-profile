@@ -3,27 +3,33 @@
  *
  *   JSX ──satori──▶ SVG ──resvg──▶ PNG
  *
- * - renderProfileOg: a premium mini version of the person's card, in their theme.
- * - renderHomeOg:    the marketing image (also written to public/og.png).
+ * - renderProfileOg:   a premium mini version of the person's card, in their theme.
+ * - renderHomeOg:      the marketing image (also written to public/og.png).
  * - renderUnclaimedOg: "/name is still free." for usernames nobody owns yet.
  *
- * satori only understands flexbox and a subset of CSS, so page backgrounds
- * (gradients, mesh, aurora blobs, patterns, photos) are drawn as a single
- * full-bleed SVG <img>; the same SVG, blurred, doubles as the "frosted glass"
- * layer behind translucent cards.
- *
- * Images: resvg 2.6 decodes PNG, JPEG and GIF but NOT WebP (which is what
- * Linker uploads). Remote images are therefore routed through Netlify Image
- * CDN (`/.netlify/images?…&fm=png`) when the caller passes the site origin;
- * anything we still can't decode falls back to an initials avatar / plain
- * background colour, so rendering never fails because of an image.
+ * Notes
+ * - satori only understands flexbox and a subset of CSS, so page backgrounds
+ *   (gradients, mesh, aurora blobs, patterns, photos) are drawn as one
+ *   full-bleed SVG <img>. Anything blur-heavy (aurora, frosted glass, big soft
+ *   shadows) is pre-rasterised at low resolution: resvg's Gaussian blur is the
+ *   slow part and soft content looks identical when upscaled.
+ * - Avoid negative box-shadow spreads in satori markup: satori turns them into
+ *   negative stroke widths and resvg 2.6 *panics* (aborting the process).
+ * - Images: resvg 2.6 decodes PNG, JPEG and GIF but NOT WebP (which is what
+ *   Linker uploads). Remote images are routed through Netlify Image CDN
+ *   (`/.netlify/images?…&fm=png`) when the caller passes the site origin;
+ *   anything still undecodable falls back to an initials avatar / the plain
+ *   background, so an image never breaks rendering.
+ * - Text: Inter + Geist Mono are embedded (see og-fonts.ts). Emoji come from
+ *   Twemoji and other scripts (CJK, Cyrillic, Arabic…) from Google Fonts, both
+ *   fetched on demand; anything that can't be loaded is stripped from the text
+ *   and the image re-laid out, so there is never tofu.
  */
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import type { ReactNode } from "react";
 import { ogFonts } from "./og-fonts.ts";
 import { getFont } from "../../app/lib/fonts";
-import { initials } from "../../app/lib/profile";
 import type { Block, DesignConfig, ProfileDoc } from "../../app/lib/types";
 
 export const OG_WIDTH = 1200;
@@ -32,7 +38,8 @@ export const OG_HEIGHT = 630;
 export interface OgRenderOptions {
   /**
    * Site origin (e.g. "https://linker.example"). When set, remote images are
-   * transcoded to PNG through Netlify Image CDN so WebP avatars render.
+   * resized and transcoded to PNG/JPEG by Netlify Image CDN, which is what
+   * makes WebP avatars render.
    */
   origin?: string;
 }
@@ -79,12 +86,13 @@ function parseColor(input: string): Rgba | null {
   }
   if (c === "white") return { r: 255, g: 255, b: 255, a: 1 };
   if (c === "black") return { r: 0, g: 0, b: 0, a: 1 };
+  if (c === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
   return null;
 }
 
 /** Make sure a user-supplied colour is something satori/resvg understand. */
-function safe(color: string, fallback: string): string {
-  return parseColor(color) ? color : fallback;
+function safe(color: string | undefined, fallback: string): string {
+  return color && parseColor(color) ? color : fallback;
 }
 
 function rgba(color: string, alpha: number): string {
@@ -118,11 +126,19 @@ function contrast(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-function svgData(svg: string): string {
-  return `data:image/svg+xml;base64,${toBase64(new TextEncoder().encode(svg))}`;
+/** The first colour with enough contrast on `bg`, else black/white. */
+function readableOn(bg: string, ...candidates: string[]): string {
+  for (const c of candidates) if (contrast(c, bg) >= 3) return c;
+  return contrast("#ffffff", bg) >= contrast(INK, bg) ? "#ffffff" : INK;
 }
+
+/** `fill="…" fill-opacity="…"` for raw SVG (resvg is happiest with plain rgb). */
+function svgFill(color: string): string {
+  const c = parseColor(color) ?? { r: 0, g: 0, b: 0, a: 1 };
+  return `fill="rgb(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)})" fill-opacity="${+c.a.toFixed(3)}"`;
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function toBase64(bytes: Uint8Array): string {
   let bin = "";
@@ -130,24 +146,35 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
+function fromBase64(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+const svgData = (svg: string) => `data:image/svg+xml;base64,${toBase64(new TextEncoder().encode(svg))}`;
+
 /* ------------------------------------------------------------------ */
 /*  Text helpers                                                        */
 /* ------------------------------------------------------------------ */
 
+const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("en", { granularity: "grapheme" }) : null;
+const graphemes = (s: string): string[] => (segmenter ? Array.from(segmenter.segment(s), (x) => x.segment) : [...s]);
+
 function clip(s: string, max: number): string {
-  const chars = [...s.replace(/\s+/g, " ").trim()];
-  return chars.length > max ? chars.slice(0, max - 1).join("").trimEnd() + "…" : chars.join("");
+  const g = graphemes(s.replace(/\s+/g, " ").trim());
+  return g.length > max ? g.slice(0, max - 1).join("").trimEnd() + "…" : g.join("");
 }
 
 export function compactNumber(n: number): string {
   if (!Number.isFinite(n) || n < 0) return "0";
   if (n < 1000) return String(Math.floor(n));
-  const units: [number, string][] = [
+  for (const [v, u] of [
     [1e9, "B"],
     [1e6, "M"],
     [1e3, "K"],
-  ];
-  for (const [v, u] of units) {
+  ] as const) {
     if (n >= v) {
       const x = n / v;
       return (x < 10 ? Math.floor(x * 10) / 10 : Math.floor(x)).toString() + u;
@@ -156,26 +183,27 @@ export function compactNumber(n: number): string {
   return String(n);
 }
 
-/** Rough rendered width of a string in px (Inter ≈ 0.55em per char, mono 0.6em). */
+/** Rough rendered width in px (Inter ≈ 0.56em per char, Geist Mono 0.6em; CJK ≈ 1em). */
 function textWidth(s: string, size: number, mono = false, tracking = 0): number {
-  return [...s].length * size * ((mono ? 0.6 : 0.56) + tracking);
+  let w = 0;
+  for (const g of graphemes(s)) w += /[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(g) || EMOJI_RE.test(g) ? 1 : (mono ? 0.6 : 0.56) + tracking;
+  return w * size;
+}
+
+/** Initials from the first two words that contain a letter or digit. */
+function monogram(name: string): string {
+  const letters = name
+    .split(/\s+/)
+    .map((w) => graphemes(w).find((g) => /[\p{L}\p{N}]/u.test(g)))
+    .filter((g): g is string => !!g);
+  // CJK names read best with a single character.
+  if (letters[0] && /[\p{scx=Han}\p{scx=Hangul}\p{scx=Hira}\p{scx=Kana}]/u.test(letters[0])) return letters[0];
+  return (letters.slice(0, 2).join("") || "?").toUpperCase();
 }
 
 /* ------------------------------------------------------------------ */
-/*  Emoji (Twemoji via satori's loadAdditionalAsset)                   */
+/*  Network helpers                                                     */
 /* ------------------------------------------------------------------ */
-
-const EMOJI_RE = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
-const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("en", { granularity: "grapheme" }) : null;
-const graphemes = (s: string): string[] => (segmenter ? [...segmenter.segment(s)].map((x) => x.segment) : [...s]);
-
-/** Twemoji file name for an emoji: code points joined by "-", minus FE0F unless it's a ZWJ sequence. */
-function twemojiCode(emoji: string): string {
-  const s = emoji.includes("‍") ? emoji : emoji.replace(/️/g, "");
-  return [...s].map((ch) => ch.codePointAt(0)!.toString(16)).join("-");
-}
-
-const emojiCache = new Map<string, string | null>();
 
 async function fetchWithTimeout(url: string, ms: number, init: RequestInit = {}): Promise<Response> {
   const ctrl = new AbortController();
@@ -187,105 +215,11 @@ async function fetchWithTimeout(url: string, ms: number, init: RequestInit = {})
   }
 }
 
-async function loadEmoji(emoji: string): Promise<string | null> {
-  const code = twemojiCode(emoji);
-  if (emojiCache.has(code)) return emojiCache.get(code)!;
-  let out: string | null = null;
+async function fetchBytes(url: string, maxBytes: number, timeoutMs: number, accept = "image/png,image/jpeg,image/gif,image/*;q=0.8"): Promise<Uint8Array | null> {
   try {
-    const res = await fetchWithTimeout(`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${code}.svg`, 2000);
-    if (res.ok) {
-      const svg = await res.text();
-      if (svg.includes("<svg") && svg.length < 200_000) out = svgData(svg);
-    }
-  } catch {
-    out = null;
-  }
-  // Remember successes forever and failures for this warm instance too; a
-  // missing emoji is simply dropped from the text rather than drawn as tofu.
-  if (emojiCache.size > 500) emojiCache.clear();
-  emojiCache.set(code, out);
-  return out;
-}
-
-/** Pre-load every emoji used in `texts` (in parallel) so rendering is deterministic. */
-async function preloadEmoji(texts: string[]): Promise<void> {
-  const set = new Set<string>();
-  for (const t of texts) for (const g of graphemes(t)) if (EMOJI_RE.test(g)) set.add(g);
-  await Promise.all([...set].slice(0, 40).map(loadEmoji));
-}
-
-/** Drop emoji we couldn't load (and stray variation selectors) so nothing renders as a box. */
-function tidy(s: string): string {
-  return graphemes(s)
-    .filter((g) => !EMOJI_RE.test(g) || !!emojiCache.get(twemojiCode(g)))
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-async function loadAdditionalAsset(languageCode: string, segment: string): Promise<string | never[]> {
-  if (languageCode === "emoji") return emojiCache.get(twemojiCode(segment)) ?? (await loadEmoji(segment)) ?? [];
-  // Non-latin scripts aren't embedded; satori skips glyphs it has no font for.
-  return [];
-}
-
-/* ------------------------------------------------------------------ */
-/*  Remote images → data URLs resvg can decode                          */
-/* ------------------------------------------------------------------ */
-
-type ImageKind = "png" | "jpeg" | "gif" | "webp" | "svg" | "other";
-
-function sniff(b: Uint8Array): ImageKind {
-  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
-  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpeg";
-  if (b.length > 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "gif";
-  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50)
-    return "webp";
-  const head = new TextDecoder().decode(b.subarray(0, 256)).trimStart().toLowerCase();
-  if (head.startsWith("<svg") || (head.startsWith("<?xml") && head.includes("<svg"))) return "svg";
-  return "other";
-}
-
-const DECODABLE: Partial<Record<ImageKind, string>> = { png: "image/png", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml" };
-
-function toDataUrl(bytes: Uint8Array): string | null {
-  const mime = DECODABLE[sniff(bytes)];
-  return mime ? `data:${mime};base64,${toBase64(bytes)}` : null;
-}
-
-function isPublicHttpUrl(raw: string): URL | null {
-  let u: URL;
-  try {
-    u = new URL(raw);
-  } catch {
-    return null;
-  }
-  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-  const h = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (
-    h === "localhost" ||
-    h.endsWith(".localhost") ||
-    h.endsWith(".internal") ||
-    h.endsWith(".local") ||
-    /^(127|10|0)\./.test(h) ||
-    /^169\.254\./.test(h) ||
-    /^192\.168\./.test(h) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
-    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h) ||
-    h === "::1" ||
-    /^f[cd][0-9a-f]{2}:/.test(h) ||
-    /^fe80:/.test(h)
-  )
-    return null;
-  return u;
-}
-
-async function fetchBytes(url: string, maxBytes: number, timeoutMs: number): Promise<Uint8Array | null> {
-  try {
-    const res = await fetchWithTimeout(url, timeoutMs, { headers: { accept: "image/png,image/jpeg,image/gif,image/*;q=0.8" } });
+    const res = await fetchWithTimeout(url, timeoutMs, { headers: { accept } });
     if (!res.ok || !res.body) return null;
-    const len = Number(res.headers.get("content-length") || 0);
-    if (len > maxBytes) return null;
+    if (Number(res.headers.get("content-length") || 0) > maxBytes) return null;
     const reader = res.body.getReader();
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -311,6 +245,183 @@ async function fetchBytes(url: string, maxBytes: number, timeoutMs: number): Pro
   }
 }
 
+/** Small bounded cache for warm function instances. */
+function remember<V>(map: Map<string, V>, key: string, value: V, max = 300): V {
+  if (map.size >= max) map.delete(map.keys().next().value as string);
+  map.set(key, value);
+  return value;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Emoji (Twemoji) and non-latin scripts (Google Fonts)               */
+/* ------------------------------------------------------------------ */
+
+const EMOJI_RE = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+
+/** Twemoji file name: code points joined by "-", minus FE0F unless it's a ZWJ sequence. */
+function twemojiCode(emoji: string): string {
+  const s = emoji.includes("\u200d") ? emoji : emoji.replace(/\ufe0f/g, "");
+  return Array.from(s, (ch) => ch.codePointAt(0)!.toString(16)).join("-");
+}
+
+const emojiCache = new Map<string, Promise<string | null>>();
+
+function loadEmoji(emoji: string): Promise<string | null> {
+  const code = twemojiCode(emoji);
+  const hit = emojiCache.get(code);
+  if (hit) return hit;
+  const job = (async () => {
+    const bytes = await fetchBytes(`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${code}.svg`, 200_000, 2000, "image/svg+xml");
+    if (!bytes) return null;
+    const svg = new TextDecoder().decode(bytes);
+    return svg.includes("<svg") ? svgData(svg) : null;
+  })();
+  return remember(emojiCache, code, job, 500);
+}
+
+/** Google Fonts families for the scripts satori reports (same map @vercel/og uses). */
+const SCRIPT_FONTS: Record<string, string> = {
+  "ja-JP": "Noto Sans JP",
+  "ko-KR": "Noto Sans KR",
+  "zh-CN": "Noto Sans SC",
+  "zh-TW": "Noto Sans TC",
+  "zh-HK": "Noto Sans HK",
+  "th-TH": "Noto Sans Thai",
+  "bn-IN": "Noto Sans Bengali",
+  "ar-AR": "Noto Sans Arabic",
+  "ta-IN": "Noto Sans Tamil",
+  "ml-IN": "Noto Sans Malayalam",
+  "he-IL": "Noto Sans Hebrew",
+  "te-IN": "Noto Sans Telugu",
+  devanagari: "Noto Sans Devanagari",
+  kannada: "Noto Sans Kannada",
+  symbol: "Noto Sans Symbols",
+  math: "Noto Sans Math",
+  unknown: "Noto Sans",
+};
+
+type LoadedFont = { name: string; data: ArrayBuffer; weight: 400 | 600; style: "normal"; lang?: string };
+const scriptFontCache = new Map<string, Promise<LoadedFont[]>>();
+
+/** Fetch a subset of a Noto family containing just `text` (400 + 600) as TTF. */
+function loadScriptFont(languageCodes: string, text: string): Promise<LoadedFont[]> {
+  // satori may report several candidate locales, e.g. "ja-JP|zh-CN|zh-TW|zh-HK" for Han.
+  const languageCode = languageCodes.split("|").find((c) => c in SCRIPT_FONTS);
+  const family = languageCode && SCRIPT_FONTS[languageCode];
+  if (!languageCode || !family) return Promise.resolve([]);
+  const key = `${languageCode}|${text}`;
+  const hit = scriptFontCache.get(key);
+  if (hit) return hit;
+  const job = (async () => {
+    try {
+      const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@400;600&text=${encodeURIComponent(text)}`;
+      // No browser UA → Google serves TrueType, which satori can read.
+      const res = await fetchWithTimeout(url, 2500);
+      if (!res.ok) return [];
+      const css = await res.text();
+      const faces = [...css.matchAll(/font-weight:\s*(\d+);[^}]*?src:\s*url\(([^)]+)\)\s*format\('(?:opentype|truetype)'\)/g)];
+      const fonts = await Promise.all(
+        faces.map(async ([, weight, src]): Promise<LoadedFont | null> => {
+          const bytes = await fetchBytes(src, 3_000_000, 2500, "*/*");
+          if (!bytes) return null;
+          const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+          return { name: `${family} ${languageCode}`, data, weight: Number(weight) >= 500 ? 600 : 400, style: "normal", ...(languageCode === "unknown" ? {} : { lang: languageCode }) };
+        })
+      );
+      return fonts.filter((f): f is LoadedFont => !!f);
+    } catch {
+      return [];
+    }
+  })();
+  return remember(scriptFontCache, key, job);
+}
+
+/**
+ * Per-render text cleaner: drops emoji that failed to load and characters no
+ * font could provide (collected during a first satori pass).
+ */
+class TextCleaner {
+  readonly missing = new Set<string>();
+  private emoji = new Map<string, string | null>();
+
+  async preload(texts: string[]): Promise<void> {
+    const set = new Set<string>();
+    for (const t of texts) for (const g of graphemes(t || "")) if (EMOJI_RE.test(g)) set.add(g);
+    await Promise.all([...set].slice(0, 40).map(async (g) => this.emoji.set(twemojiCode(g), await loadEmoji(g))));
+  }
+
+  clean = (s: string): string => {
+    if (!s) return "";
+    return graphemes(s)
+      .filter((g) => {
+        if (EMOJI_RE.test(g)) return !!this.emoji.get(twemojiCode(g));
+        return ![...g].some((ch) => this.missing.has(ch));
+      })
+      .join("")
+      .replace(/\s+/g, " ")
+      .trim();
+  };
+
+  loadAdditionalAsset = async (languageCode: string, segment: string): Promise<string | LoadedFont[]> => {
+    if (languageCode === "emoji") {
+      const code = twemojiCode(segment);
+      const img = this.emoji.has(code) ? this.emoji.get(code) : await loadEmoji(segment);
+      if (img) return img;
+    } else {
+      const fonts = await loadScriptFont(languageCode, segment);
+      if (fonts.length) return fonts;
+    }
+    for (const ch of segment) if (!/\s/.test(ch)) this.missing.add(ch);
+    return [];
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Remote images → data URLs resvg can decode                          */
+/* ------------------------------------------------------------------ */
+
+type ImageKind = "png" | "jpeg" | "gif" | "webp" | "svg" | "other";
+
+function sniff(b: Uint8Array): ImageKind {
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpeg";
+  if (b.length > 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "gif";
+  if (b.length > 12 && String.fromCharCode(...b.subarray(0, 4)) === "RIFF" && String.fromCharCode(...b.subarray(8, 12)) === "WEBP") return "webp";
+  const head = new TextDecoder().decode(b.subarray(0, 256)).trimStart().toLowerCase();
+  if (head.startsWith("<svg") || (head.startsWith("<?xml") && head.includes("<svg"))) return "svg";
+  return "other";
+}
+
+const DECODABLE: Partial<Record<ImageKind, string>> = { png: "image/png", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml" };
+
+function toDataUrl(bytes: Uint8Array): string | null {
+  const mime = DECODABLE[sniff(bytes)];
+  return mime ? `data:${mime};base64,${toBase64(bytes)}` : null;
+}
+
+function publicHttpUrl(raw: string): URL | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const h = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  const privateHost =
+    h === "localhost" ||
+    /\.(localhost|local|internal)$/.test(h) ||
+    /^(127|10|0)\./.test(h) ||
+    /^169\.254\./.test(h) ||
+    /^192\.168\./.test(h) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h) ||
+    h === "::1" ||
+    /^f[cd][0-9a-f]{0,2}:/.test(h) ||
+    /^fe80:/.test(h);
+  return privateHost ? null : u;
+}
+
 interface ImageRequest {
   src: string;
   width: number;
@@ -321,25 +432,22 @@ interface ImageRequest {
 }
 
 /**
- * Resolve an image URL (https or data:) into a data URL resvg can draw, or
- * null. Order: Netlify Image CDN (resized + transcoded, handles WebP/AVIF)
- * → direct fetch when the original is already PNG/JPEG/GIF/SVG.
+ * Resolve an image (https URL or data: URL) to a data URL resvg can draw, or
+ * null. Remote images go through Netlify Image CDN first (resized + converted,
+ * which handles WebP/AVIF); if that isn't available we fetch the original and
+ * keep it only if it is already PNG/JPEG/GIF/SVG.
  */
 async function loadImage(req: ImageRequest, opts: OgRenderOptions): Promise<string | null> {
   const src = req.src.trim();
   if (!src) return null;
   try {
     if (src.startsWith("data:")) {
-      const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(src);
-      if (!m || !m[2]) return null;
-      const bin = atob(m[3]);
-      if (bin.length > req.maxBytes) return null;
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      // Inline WebP (the offline upload fallback) can't be decoded here.
-      return toDataUrl(bytes);
+      const m = /^data:([^;,]*)((?:;[^;,]*)*),(.*)$/s.exec(src);
+      if (!m || !m[2].includes(";base64") || m[3].length > req.maxBytes * 1.4) return null;
+      // Inline WebP (the app's offline upload fallback) can't be decoded here → null.
+      return toDataUrl(fromBase64(m[3]));
     }
-    const url = isPublicHttpUrl(src);
+    const url = publicHttpUrl(src);
     if (!url) return null;
     if (opts.origin) {
       const cdn = new URL("/.netlify/images", opts.origin);
@@ -360,20 +468,76 @@ async function loadImage(req: ImageRequest, opts: OgRenderOptions): Promise<stri
 }
 
 /* ------------------------------------------------------------------ */
-/*  Backgrounds as SVG                                                  */
+/*  Rasterising helpers                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Render an SVG to a PNG data URL at `width` px (used for blur-heavy layers). */
+function rasterize(svg: string, width: number): string {
+  const png = new Resvg(svg, { fitTo: { mode: "width", value: Math.max(16, Math.round(width)) }, font: { loadSystemFonts: false } }).render().asPng();
+  return `data:image/png;base64,${toBase64(new Uint8Array(png.buffer, png.byteOffset, png.byteLength))}`;
+}
+
+function FullBleed({ src }: { src: string }) {
+  return <img src={src} width={OG_WIDTH} height={OG_HEIGHT} style={{ position: "absolute", left: 0, top: 0, width: OG_WIDTH, height: OG_HEIGHT }} />;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  r: number;
+  rotate?: number;
+}
+
+interface SoftShadow {
+  dx?: number;
+  dy?: number;
+  blur: number;
+  spread?: number;
+  color: string;
+}
+
+/**
+ * CSS-like drop shadows drawn as a separate low-res raster layer. Much faster
+ * than satori's blurred box-shadow filters and supports negative spread.
+ */
+function shadowLayer(box: Box, shadows: SoftShadow[]): string {
+  const defs: string[] = [];
+  const rects: string[] = [];
+  shadows.forEach((sh, i) => {
+    const sp = sh.spread ?? 0;
+    const w = Math.max(1, box.w + 2 * sp);
+    const h = Math.max(1, box.h + 2 * sp);
+    const r = Math.max(0, Math.min(box.r + sp, w / 2, h / 2));
+    defs.push(`<filter id="s${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${Math.max(0.1, sh.blur / 2)}"/></filter>`);
+    rects.push(`<rect x="${box.x - sp + (sh.dx ?? 0)}" y="${box.y - sp + (sh.dy ?? 0)}" width="${w}" height="${h}" rx="${r}" ${svgFill(sh.color)} filter="url(#s${i})"/>`);
+  });
+  const rot = box.rotate ? ` transform="rotate(${box.rotate} ${box.x + box.w / 2} ${box.y + box.h / 2})"` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}"><defs>${defs.join("")}</defs><g${rot}>${rects.join("")}</g></svg>`;
+  return rasterize(svg, OG_WIDTH / 4);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Page backgrounds as SVG                                             */
 /* ------------------------------------------------------------------ */
 
 /** The colour a background "reads as" on average (for contrast decisions). */
 function backgroundTone(d: DesignConfig): string {
   const b = d.background;
-  if (b.type === "gradient") return mix(mix(b.from, b.to, 0.5), b.via, 0.34);
-  if (b.type === "mesh") return mix(b.color, mix(b.from, b.via, 0.5), 0.35);
-  if (b.type === "aurora") return mix(b.color, mix(b.from, b.to, 0.5), 0.3);
-  return b.color;
+  const base = safe(b.color, "#ffffff");
+  const from = safe(b.from, base);
+  const via = safe(b.via, from);
+  const to = safe(b.to, via);
+  if (b.type === "gradient") return mix(mix(from, to, 0.5), via, 0.34);
+  if (b.type === "mesh") return mix(base, mix(from, via, 0.5), 0.35);
+  if (b.type === "aurora") return mix(base, mix(from, to, 0.5), 0.3);
+  if (b.type === "image" && b.dim > 40) return mix(base, "#000000", 0.6);
+  return base;
 }
 
 function linearGradientSvg(id: string, angle: number, w: number, h: number, stops: string[]): string {
-  const a = (angle * Math.PI) / 180;
+  const a = ((Number.isFinite(angle) ? angle : 180) * Math.PI) / 180;
   const dx = Math.sin(a);
   const dy = -Math.cos(a);
   const half = (Math.abs(w * dx) + Math.abs(h * dy)) / 2;
@@ -382,38 +546,39 @@ function linearGradientSvg(id: string, angle: number, w: number, h: number, stop
   return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${cx - dx * half}" y1="${cy - dy * half}" x2="${cx + dx * half}" y2="${cy + dy * half}">${s}</linearGradient>`;
 }
 
-function patternSvg(d: DesignConfig, s: number): { defs: string; fill: string } {
-  const c = esc(safe(d.background.patternColor, "#d5d9e2"));
-  const tile = (w: number, h: number, body: string) =>
-    `<pattern id="pt" width="${w * s}" height="${h * s}" patternUnits="userSpaceOnUse"><g transform="scale(${s})">${body}</g></pattern>`;
+function patternSvg(d: DesignConfig, s: number): { defs: string; body: string } {
+  const c = esc(safe(d.background.patternColor, DOVE));
+  const full = `width="100%" height="100%"`;
+  const tile = (w: number, h: number, body: string) => ({
+    defs: `<pattern id="pt" width="${w * s}" height="${h * s}" patternUnits="userSpaceOnUse"><g transform="scale(${s})">${body}</g></pattern>`,
+    body: `<rect ${full} fill="url(#pt)"/>`,
+  });
   switch (d.background.pattern) {
-    case "dots":
-      return { defs: tile(18, 18, `<circle cx="9" cy="9" r="1.5" fill="${c}"/>`), fill: "url(#pt)" };
     case "grid":
-      return { defs: tile(28, 28, `<path d="M0 .5H28M.5 0V28" stroke="${c}" stroke-width="1" fill="none"/>`), fill: "url(#pt)" };
+      return tile(28, 28, `<path d="M0 .5H28M.5 0V28" stroke="${c}" stroke-width="1" fill="none"/>`);
     case "diagonal":
       return {
-        defs: `<pattern id="pt" width="${14 * s}" height="${14 * s}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${1 * s}" height="${14 * s}" fill="${c}"/></pattern>`,
-        fill: "url(#pt)",
+        defs: `<pattern id="pt" width="${14 * s}" height="${14 * s}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${s}" height="${14 * s}" fill="${c}"/></pattern>`,
+        body: `<rect ${full} fill="url(#pt)"/>`,
       };
     case "checker":
-      return { defs: tile(44, 44, `<rect x="22" width="22" height="22" fill="${c}"/><rect y="22" width="22" height="22" fill="${c}"/>`), fill: "url(#pt)" };
+      return tile(44, 44, `<rect x="22" width="22" height="22" fill="${c}"/><rect y="22" width="22" height="22" fill="${c}"/>`);
     case "plus":
-      return { defs: tile(32, 32, `<path d="M16 11v10M11 16h10" stroke="${c}" stroke-width="1.5"/>`), fill: "url(#pt)" };
+      return tile(32, 32, `<path d="M16 11v10M11 16h10" stroke="${c}" stroke-width="1.5"/>`);
     case "waves":
-      return { defs: tile(80, 20, `<path d="M0 10 Q 20 0 40 10 T 80 10" fill="none" stroke="${c}" stroke-width="1.5"/>`), fill: "url(#pt)" };
+      return tile(80, 20, `<path d="M0 10 Q 20 0 40 10 T 80 10" fill="none" stroke="${c}" stroke-width="1.5"/>`);
     case "noise":
       return {
         defs: `<filter id="nz" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0"/></filter>`,
-        fill: "noise",
+        body: `<rect ${full} filter="url(#nz)"/>`,
       };
+    case "dots":
+    default:
+      return tile(18, 18, `<circle cx="9" cy="9" r="1.5" fill="${c}"/>`);
   }
 }
 
-/**
- * The page background as a standalone SVG. `blur` > 0 returns a frosted
- * version used behind translucent cards.
- */
+/** The page background as a standalone SVG; `blur` > 0 gives the frosted version. */
 function backgroundSvg(d: DesignConfig, w: number, h: number, image: string | null, blur = 0): string {
   const b = d.background;
   const base = esc(safe(b.color, "#ffffff"));
@@ -429,6 +594,7 @@ function backgroundSvg(d: DesignConfig, w: number, h: number, image: string | nu
       body = `<rect width="${w}" height="${h}" fill="url(#lg)"/>`;
       break;
     case "mesh": {
+      // Same four spots as the page's radial-gradient mesh.
       const spots: [number, number, string, number][] = [
         [0.12, 0.18, from, 0.55],
         [0.88, 0.12, via, 0.5],
@@ -445,6 +611,7 @@ function backgroundSvg(d: DesignConfig, w: number, h: number, image: string | nu
       break;
     }
     case "aurora": {
+      // Three big blurred blobs, screen-blended (like .lp-aurora-blob).
       const r = w * 0.3;
       const blobs: [number, number, string][] = [
         [w * 0.2, h * 0.22, from],
@@ -452,23 +619,21 @@ function backgroundSvg(d: DesignConfig, w: number, h: number, image: string | nu
         [w * 0.46, h * 1.02, to],
       ];
       defs += `<filter id="ab" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${Math.round(w * 0.06)}"/></filter>`;
-      body += `<g filter="url(#ab)" opacity=".8">${blobs
-        .map(([cx, cy, c]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" style="mix-blend-mode:screen"/>`)
-        .join("")}</g>`;
+      body += `<g filter="url(#ab)" opacity=".8">${blobs.map(([cx, cy, c]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" style="mix-blend-mode:screen"/>`).join("")}</g>`;
       break;
     }
     case "pattern": {
       const p = patternSvg(d, 1.25);
       defs += p.defs;
-      body += p.fill === "noise" ? `<rect width="${w}" height="${h}" filter="url(#nz)"/>` : `<rect width="${w}" height="${h}" fill="${p.fill}"/>`;
+      body += p.body;
       break;
     }
     case "image":
       if (image) {
-        if (b.blur > 0) defs += `<filter id="ib"><feGaussianBlur stdDeviation="${Math.min(40, b.blur)}"/></filter>`;
-        // Overscan like the page does, so blurred edges don't go transparent.
-        const o = b.blur > 0 ? Math.min(80, b.blur * 2) : 0;
-        body += `<image href="${image}" x="${-o}" y="${-o}" width="${w + 2 * o}" height="${h + 2 * o}" preserveAspectRatio="xMidYMid slice"${b.blur > 0 ? ' filter="url(#ib)"' : ""}/>`;
+        const bl = Math.min(40, Math.max(0, b.blur));
+        if (bl > 0) defs += `<filter id="ib"><feGaussianBlur stdDeviation="${bl}"/></filter>`;
+        const o = bl > 0 ? Math.min(80, bl * 2) : 0; // overscan so blurred edges stay opaque
+        body += `<image href="${image}" x="${-o}" y="${-o}" width="${w + 2 * o}" height="${h + 2 * o}" preserveAspectRatio="xMidYMid slice"${bl > 0 ? ' filter="url(#ib)"' : ""}/>`;
       } else {
         defs += linearGradientSvg("lg", b.angle || 160, w, h, [from, via, to]);
         body = `<rect width="${w}" height="${h}" fill="url(#lg)"/>`;
@@ -493,9 +658,9 @@ function logoSvg(disc: string, stroke: string): string {
   );
 }
 
-function iconSvg(paths: string, color: string, strokeWidth = 2, fill = "none"): string {
+function iconSvg(paths: string, color: string, strokeWidth = 2): string {
   return svgData(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="${esc(fill)}" stroke="${esc(color)}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="${esc(color)}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
   );
 }
 
@@ -503,7 +668,7 @@ const ICON = {
   arrow: `<path d="M7 7h10v10"/><path d="M7 17 17 7"/>`,
   eye: `<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>`,
   link: `<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>`,
-  pin: `<path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>`,
+  check: `<path d="M20 6 9 17l-5-5"/>`,
 };
 
 function verifiedSvg(fill: string, check: string): string {
@@ -516,10 +681,17 @@ function verifiedSvg(fill: string, check: string): string {
 /*  satori → resvg                                                     */
 /* ------------------------------------------------------------------ */
 
-async function toPng(node: ReactNode, width = OG_WIDTH, height = OG_HEIGHT): Promise<Uint8Array> {
-  const svg = await satori(node, { width, height, fonts: ogFonts(), loadAdditionalAsset });
+/**
+ * Lay out with satori, then rasterise with resvg. If the first layout found
+ * characters no font could supply, lay out once more with them stripped (so
+ * the text is re-measured and nothing renders as tofu).
+ */
+async function render(cleaner: TextCleaner, build: () => ReactNode): Promise<Uint8Array> {
+  const opts = { width: OG_WIDTH, height: OG_HEIGHT, fonts: ogFonts(), loadAdditionalAsset: cleaner.loadAdditionalAsset };
+  let svg = await satori(build(), opts);
+  if (cleaner.missing.size) svg = await satori(build(), opts);
   const png = new Resvg(svg, {
-    fitTo: { mode: "width", value: width },
+    fitTo: { mode: "width", value: OG_WIDTH },
     font: { loadSystemFonts: false },
     imageRendering: 0,
     shapeRendering: 2,
@@ -530,35 +702,28 @@ async function toPng(node: ReactNode, width = OG_WIDTH, height = OG_HEIGHT): Pro
   return new Uint8Array(png.buffer, png.byteOffset, png.byteLength);
 }
 
-/**
- * Pre-rasterise a (blur-heavy) SVG at a fraction of its size and return it as
- * a PNG data URL. Big Gaussian blurs are the slow part of resvg; drawing them
- * at 1/4 scale and letting the upscale smooth them is ~20× cheaper and
- * visually identical for soft content like aurora blobs or frosted glass.
- */
-function rasterize(svg: string, width: number): string {
-  const png = new Resvg(svg, { fitTo: { mode: "width", value: Math.max(16, Math.round(width)) }, font: { loadSystemFonts: false } }).render().asPng();
-  return `data:image/png;base64,${toBase64(new Uint8Array(png.buffer, png.byteOffset, png.byteLength))}`;
-}
-
 /* ------------------------------------------------------------------ */
 /*  Profile image                                                       */
 /* ------------------------------------------------------------------ */
 
 function topLinks(blocks: Block[]): { links: Block[]; total: number } {
-  const all = blocks.filter((b) => b.type === "link" && b.enabled && (b.title.trim() || b.url.trim()));
+  const all = blocks.filter((b) => b.type === "link" && b.enabled !== false && (String(b.title ?? "").trim() || String(b.url ?? "").trim()));
   const sorted = [...all.filter((b) => b.featured), ...all.filter((b) => !b.featured)];
   return { links: sorted.slice(0, 3), total: all.length };
 }
 
 function linkLabel(b: Block): string {
-  if (b.title.trim()) return b.title;
-  return b.url.replace(/^[a-z]+:\/\/(www\.)?/i, "").replace(/\/$/, "");
+  const title = String(b.title ?? "").trim();
+  if (title) return title;
+  return String(b.url ?? "")
+    .replace(/^[a-z]+:\/\/(www\.)?/i, "")
+    .replace(/\/$/, "");
 }
 
 const BTN_RADIUS = { pill: 9999, rounded: 16, square: 5 } as const;
 
 interface Surface {
+  /** Opaque colour the card reads as (card over background). */
   card: string;
   text: string;
   muted: string;
@@ -566,7 +731,7 @@ interface Surface {
   hairline: string;
 }
 
-function ButtonPill({ b, d, s, height, featured }: { b: Block; d: DesignConfig; s: Surface; height: number; featured: boolean }) {
+function LinkButton({ b, d, s, clean, height }: { b: Block; d: DesignConfig; s: Surface; clean: (x: string) => string; height: number }) {
   const btn = safe(d.buttons.color, s.text);
   const btnFg = safe(d.buttons.textColor, s.card);
   const radius = BTN_RADIUS[d.buttons.shape] ?? 9999;
@@ -574,9 +739,6 @@ function ButtonPill({ b, d, s, height, featured }: { b: Block; d: DesignConfig; 
   let look: Record<string, string | number> = {};
   let fg = btnFg;
   switch (style) {
-    case "fill":
-      look = { backgroundColor: btn };
-      break;
     case "outline":
       fg = btn;
       look = { border: `2px solid ${btn}` };
@@ -595,46 +757,16 @@ function ButtonPill({ b, d, s, height, featured }: { b: Block; d: DesignConfig; 
       fg = s.text;
       look = { borderBottom: `2px solid ${rgba(s.text, 0.18)}` };
       break;
+    case "fill":
+    default:
+      look = { backgroundColor: btn };
   }
-  // The page draws featured links with an accent focus ring (offset 3px); mimic it.
-  const ring = featured && style !== "underline" && style !== "brutal";
-  const label = tidy(linkLabel(b));
-  const emoji = d.buttons.showIcons ? tidy(b.emoji) : "";
   const underline = style === "underline";
-  const button = (
-    <div
-      style={{
-        display: "flex",
-        flexGrow: 1,
-        alignItems: "center",
-        height,
-        paddingLeft: underline ? 2 : 26,
-        paddingRight: underline ? 2 : 22,
-        borderRadius: underline ? 0 : radius,
-        color: fg,
-        ...look,
-      }}
-    >
-      {emoji ? <div style={{ display: "flex", width: 30, fontSize: 24, marginRight: 12, justifyContent: "center" }}>{emoji}</div> : null}
-      <div
-        style={{
-          display: "block",
-          flexGrow: 1,
-          fontSize: 23,
-          fontWeight: 500,
-          letterSpacing: -0.2,
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          fontFamily: getFont(d.text.bodyFont).kind === "mono" ? MONO : SANS,
-        }}
-      >
-        {label}
-      </div>
-      <img src={iconSvg(ICON.arrow, fg, 2)} width={22} height={22} style={{ marginLeft: 14, opacity: 0.6, flexShrink: 0 }} />
-    </div>
-  );
-  const R = 5; // ring offset + width
+  // Featured links get the page's accent focus ring (3px offset).
+  const ring = !!b.featured && !underline && style !== "brutal";
+  const label = clean(linkLabel(b)) || "Link";
+  const emoji = d.buttons.showIcons ? clean(String(b.emoji ?? "")) : "";
+  const R = 5;
   return (
     <div
       style={{
@@ -642,20 +774,50 @@ function ButtonPill({ b, d, s, height, featured }: { b: Block; d: DesignConfig; 
         margin: -R,
         padding: R - 2.5,
         borderRadius: underline ? 0 : radius === 9999 ? 9999 : radius + R,
-        border: `2.5px solid ${ring ? rgba(s.accent, 0.55) : "transparent"}`,
+        border: `2.5px solid ${ring ? rgba(s.accent, 0.55) : "rgba(0,0,0,0)"}`,
       }}
     >
-      {button}
+      <div
+        style={{
+          display: "flex",
+          flexGrow: 1,
+          alignItems: "center",
+          height,
+          paddingLeft: underline ? 2 : 26,
+          paddingRight: underline ? 2 : 22,
+          borderRadius: underline ? 0 : radius,
+          color: fg,
+          ...look,
+        }}
+      >
+        {emoji ? <div style={{ display: "flex", width: 30, fontSize: 24, marginRight: 12, justifyContent: "center", flexShrink: 0 }}>{emoji}</div> : null}
+        <div
+          style={{
+            display: "block",
+            flexGrow: 1,
+            flexShrink: 1,
+            flexBasis: 0,
+            minWidth: 0,
+            fontSize: getFont(d.text.bodyFont).kind === "mono" ? 20 : 23,
+            fontWeight: 500,
+            letterSpacing: getFont(d.text.bodyFont).kind === "mono" ? -0.4 : -0.2,
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            fontFamily: getFont(d.text.bodyFont).kind === "mono" ? MONO : SANS,
+          }}
+        >
+          {label}
+        </div>
+        <img src={iconSvg(ICON.arrow, fg, 2)} width={22} height={22} style={{ marginLeft: 14, opacity: 0.6, flexShrink: 0 }} />
+      </div>
     </div>
   );
 }
 
 function Avatar({ d, s, src, name, size }: { d: DesignConfig; s: Surface; src: string | null; name: string; size: number }) {
-  // Initials sit on the theme's gradient when the page shows it (gradient /
-  // mesh / aurora background or gradient cover), else on an accent tint.
-  const showsGradient = ["gradient", "mesh", "aurora"].includes(d.background.type) || d.card.cover === "gradient";
   const shape = d.avatar.shape;
-  const radius: Record<string, string | number> =
+  const radius: Record<string, number> =
     shape === "circle" || shape === "blob"
       ? { borderRadius: 9999 }
       : shape === "rounded"
@@ -666,11 +828,13 @@ function Avatar({ d, s, src, name, size }: { d: DesignConfig; s: Surface; src: s
             ? { borderTopLeftRadius: size / 2, borderTopRightRadius: size / 2, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }
             : { borderRadius: Math.round(size * 0.3) }; // hexagon → soft squircle
   const ring = d.avatar.ring ? `0 0 0 6px ${safe(d.avatar.ringColor, s.card)}` : undefined;
+  // Initials sit on the theme gradient when the page shows one, else an accent tint.
+  const showsGradient = ["gradient", "mesh", "aurora"].includes(d.background.type) || d.card.cover === "gradient";
   const from = showsGradient ? safe(d.background.from, s.accent) : mix(s.card, s.accent, 0.1);
   const via = showsGradient ? safe(d.background.via, from) : mix(s.card, s.accent, 0.16);
   const to = showsGradient ? safe(d.background.to, s.card) : mix(s.card, s.accent, 0.26);
-  const grad = mix(from, to, 0.5);
-  const fg = !showsGradient && contrast(s.accent, grad) >= 3 ? s.accent : contrast(s.text, grad) >= 3 ? s.text : isDark(grad) ? "#ffffff" : INK;
+  const avg = mix(mix(from, to, 0.5), via, 0.34);
+  const fg = showsGradient ? readableOn(avg, s.text) : readableOn(avg, s.accent, s.text);
   return (
     <div
       style={{
@@ -681,7 +845,7 @@ function Avatar({ d, s, src, name, size }: { d: DesignConfig; s: Surface; src: s
         overflow: "hidden",
         alignItems: "center",
         justifyContent: "center",
-        ...(src ? {} : { backgroundImage: `linear-gradient(135deg, ${from}, ${via} 55%, ${to})` }),
+        ...(src ? { backgroundColor: s.card } : { backgroundImage: `linear-gradient(135deg, ${from}, ${via} 55%, ${to})` }),
         ...(ring ? { boxShadow: ring } : {}),
         ...radius,
       }}
@@ -689,32 +853,8 @@ function Avatar({ d, s, src, name, size }: { d: DesignConfig; s: Surface; src: s
       {src ? (
         <img src={src} width={size} height={size} style={{ width: size, height: size, objectFit: "cover" }} />
       ) : (
-        <div style={{ display: "flex", fontSize: size * 0.36, fontWeight: 600, letterSpacing: -size * 0.012, color: fg }}>{initials(name)}</div>
+        <div style={{ display: "flex", fontSize: size * 0.36, fontWeight: 600, letterSpacing: -size * 0.012, color: fg }}>{monogram(name)}</div>
       )}
-    </div>
-  );
-}
-
-function Chip({ s, children, mono = false }: { s: Surface; children: ReactNode; mono?: boolean }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        height: 40,
-        paddingLeft: 16,
-        paddingRight: 18,
-        borderRadius: 9999,
-        border: `1.5px solid ${rgba(s.text, 0.14)}`,
-        color: s.text,
-        fontSize: 18,
-        fontWeight: 500,
-        fontFamily: mono ? MONO : SANS,
-        maxWidth: 350,
-        overflow: "hidden",
-      }}
-    >
-      {children}
     </div>
   );
 }
@@ -723,45 +863,44 @@ export async function renderProfileOg(profile: ProfileDoc, views: number, opts: 
   const d = profile.design;
   const W = OG_WIDTH;
   const H = OG_HEIGHT;
+  const cleaner = new TextCleaner();
+  const clean = cleaner.clean;
 
   const username = profile.username || "you";
-  const displayName = profile.displayName.trim() || username;
   const { links, total } = topLinks(profile.blocks);
   const bgImageUrl = d.background.type === "image" ? d.background.imageUrl : "";
   const coverUrl = d.card.cover === "image" ? d.card.coverImage : "";
 
   const [avatarSrc, bgImage, coverImage] = await Promise.all([
-    d.avatar.hidden ? Promise.resolve(null) : loadImage({ src: profile.avatarUrl, width: 320, height: 320, format: "png", maxBytes: 2_500_000 }, opts),
-    bgImageUrl ? loadImage({ src: bgImageUrl, width: W, height: H, format: "jpg", maxBytes: 6_000_000 }, opts) : Promise.resolve(null),
-    coverUrl ? loadImage({ src: coverUrl, width: W, height: 240, format: "jpg", maxBytes: 6_000_000 }, opts) : Promise.resolve(null),
-    preloadEmoji([displayName, profile.bio, profile.status.emoji, profile.status.text, ...links.flatMap((l) => [l.title, l.emoji])]),
+    d.avatar.hidden ? null : loadImage({ src: profile.avatarUrl, width: 320, height: 320, format: "png", maxBytes: 2_500_000 }, opts),
+    bgImageUrl ? loadImage({ src: bgImageUrl, width: W, height: H, format: "jpg", maxBytes: 6_000_000 }, opts) : null,
+    coverUrl ? loadImage({ src: coverUrl, width: W, height: 240, format: "jpg", maxBytes: 6_000_000 }, opts) : null,
+    cleaner.preload([profile.displayName, profile.bio, profile.status.emoji, profile.status.text, profile.pronouns, profile.location, ...links.flatMap((l) => [l.title, l.emoji])]),
   ]);
 
-  /* ---- surfaces & colours -------------------------------------- */
+  /* ---- surfaces & colours ---------------------------------------- */
   const tone = backgroundTone(d);
   const cardColor = safe(d.card.color, "#ffffff");
-  const opacity = Math.max(0, Math.min(100, d.card.opacity)) / 100;
-  const effectiveCard = mix(tone, cardColor, opacity);
+  const opacity = Math.max(0, Math.min(100, Number(d.card.opacity) || 0)) / 100;
+  const cardRead = mix(tone, cardColor, opacity);
+  const dark = isDark(cardRead);
   const s: Surface = {
-    card: effectiveCard,
-    text: safe(d.text.color, isDark(effectiveCard) ? "#ffffff" : INK),
+    card: cardRead,
+    text: safe(d.text.color, dark ? "#ffffff" : INK),
     muted: safe(d.text.muted, FOG),
     accent: safe(d.text.accent, INK),
     hairline: "",
   };
   s.hairline = rgba(s.text, 0.12);
-  const dark = isDark(effectiveCard);
 
-  /* ---- geometry --------------------------------------------------- */
-  const hardShadow = d.card.shadow === "hard";
-  const MX = 60;
-  const MY = 52;
-  const cardX = MX - (hardShadow ? 5 : 0);
-  const cardY = MY - (hardShadow ? 5 : 0);
-  const cardW = W - 2 * MX;
-  const cardH = H - 2 * MY;
-  const radius = Math.min(48, Math.round(d.card.radius * 1.4));
-  const border = Math.min(4, d.card.borderWidth);
+  /* ---- geometry ---------------------------------------------------- */
+  const hard = d.card.shadow === "hard";
+  const cardX = 60 - (hard ? 5 : 0);
+  const cardY = 52 - (hard ? 5 : 0);
+  const cardW = W - 120;
+  const cardH = H - 104;
+  const radius = Math.max(0, Math.min(48, Math.round((Number(d.card.radius) || 0) * 1.4)));
+  const border = Math.max(0, Math.min(4, Number(d.card.borderWidth) || 0));
   const PAD = 48;
   const hasCover = d.card.cover !== "none" && opacity > 0.05;
   const COVER_H = 104;
@@ -770,283 +909,266 @@ export async function renderProfileOg(profile: ProfileDoc, views: number, opts: 
   const RIGHT_W = 408;
   const GAP = 48;
   const leftW = showLinks ? cardW - 2 * PAD - RIGHT_W - GAP : cardW - 2 * PAD;
+  const BTN_H = 64;
 
-  /* ---- card chrome ----------------------------------------------- */
-  const shadows: Record<string, string | undefined> = {
-    none: undefined,
-    soft: `0 2px 4px rgba(0,0,0,0.05), 0 22px 48px rgba(0,0,0,${dark ? 0.4 : 0.12})`,
-    float: `0 0 0 1px rgba(4,23,43,0.04), 0 30px 56px rgba(0,0,0,${dark ? 0.45 : 0.18}), 0 8px 14px rgba(0,0,0,0.08)`,
-    hard: `10px 10px 0 0 ${safe(d.card.borderColor, INK)}`,
-    glow: `0 0 0 1px ${rgba(s.accent, 0.22)}, 0 20px 80px ${rgba(s.accent, 0.32)}`,
-  };
-  const glassBlur = opacity < 0.98 ? Math.max(d.card.blur * 1.2, 0) : 0;
-  // Aurora blobs and frosted glass are pure blur: rasterise them small.
+  /* ---- raster layers (background, frosted glass, soft shadow) ----- */
   const bgSvg = backgroundSvg(d, W, H, bgImage);
   const bg = d.background.type === "aurora" ? rasterize(bgSvg, W / 3) : svgData(bgSvg);
-  const frosted = opacity < 0.98 && glassBlur > 0 ? rasterize(backgroundSvg(d, W, H, bgImage, glassBlur), W / 4) : null;
+  const glassBlur = opacity < 0.98 ? Math.max(0, Number(d.card.blur) || 0) * 1.2 : 0;
+  const frosted = glassBlur > 0 ? rasterize(backgroundSvg(d, W, H, bgImage, glassBlur), W / 4) : null;
+  const box = { x: cardX, y: cardY, w: cardW, h: cardH, r: radius };
+  const accentGlow = s.accent;
+  const soft: Record<string, SoftShadow[]> = {
+    soft: [
+      { dy: 2, blur: 6, color: rgba("#000000", 0.05) },
+      { dy: 22, blur: 56, spread: -12, color: rgba("#000000", dark ? 0.45 : 0.16) },
+    ],
+    float: [
+      { dy: 36, blur: 64, spread: -10, color: rgba("#000000", dark ? 0.55 : 0.26) },
+      { dy: 10, blur: 18, spread: -6, color: rgba("#000000", 0.1) },
+    ],
+    glow: [{ dy: 16, blur: 110, spread: -6, color: rgba(accentGlow, 0.5) }],
+  };
+  const shadowImg = soft[d.card.shadow] && opacity > 0.02 ? shadowLayer(box, soft[d.card.shadow]) : null;
+  const crispShadow =
+    d.card.shadow === "hard"
+      ? `10px 10px 0 0 ${safe(d.card.borderColor, INK)}`
+      : d.card.shadow === "glow"
+        ? `0 0 0 1px ${rgba(s.accent, 0.22)}`
+        : d.card.shadow === "float"
+          ? "0 0 0 1px rgba(4,23,43,0.04)"
+          : undefined;
 
   const coverFrom = safe(d.background.from, s.accent);
   const coverStyle: Record<string, string> =
     d.card.cover === "image" && coverImage
       ? {}
       : d.card.cover === "accent"
-        ? { backgroundColor: s.accent }
+        ? { backgroundImage: `linear-gradient(120deg, ${s.accent}, ${mix(s.accent, cardRead, 0.28)})` }
         : { backgroundImage: `linear-gradient(120deg, ${coverFrom}, ${safe(d.background.via, coverFrom)}, ${safe(d.background.to, coverFrom)})` };
 
-  /* ---- text ------------------------------------------------------- */
   const headingMono = getFont(d.text.headingFont).kind === "mono";
   const bodyMono = getFont(d.text.bodyFont).kind === "mono";
-  const name = tidy(clip(displayName, 60)) || username;
-  const nameFont = headingMono ? MONO : SANS;
-  const verified = d.extras.verified;
-  const nameRoom = leftW - (verified ? 56 : 0);
-  let nameSize = 68;
-  while (nameSize > 40 && textWidth(name, nameSize, headingMono, -0.03) > nameRoom) nameSize -= 2;
-  const nameLines = textWidth(name, nameSize, headingMono, -0.03) > nameRoom ? 2 : 1;
-  const bio = tidy(clip(profile.bio, 200));
-  const bioLines = nameLines === 2 ? 1 : hasCover ? 2 : 3;
-  const meta = [`@${username}`, profile.pronouns.trim(), profile.location.trim()].filter(Boolean).map((m) => clip(m, 28));
-
-  const statusText = tidy(clip(profile.status.text, 40));
-  const statusEmoji = tidy(profile.status.emoji);
-  // One chip: the status (with a green "available" dot) or "Available for work".
-  const chipLabel = statusText || (profile.available ? "Available for work" : "");
-  const chip = chipLabel ? (
-    <Chip s={s}>
-      {profile.available ? (
-        <div style={{ display: "flex", width: 10, height: 10, borderRadius: 9999, backgroundColor: "#10b981", marginRight: 10, flexShrink: 0, boxShadow: "0 0 0 4px rgba(16,185,129,0.2)" }} />
-      ) : null}
-      {statusText && statusEmoji ? <div style={{ display: "flex", marginRight: 8, fontSize: 19, flexShrink: 0 }}>{statusEmoji}</div> : null}
-      <div style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{chipLabel}</div>
-    </Chip>
-  ) : null;
-
-  const stats: { icon: string; label: string }[] = [];
-  if (d.extras.showViews && views > 0) stats.push({ icon: ICON.eye, label: `${compactNumber(views)} ${views === 1 ? "view" : "views"}` });
-  if (total > 0) stats.push({ icon: ICON.link, label: `${total} ${total === 1 ? "link" : "links"}` });
-
+  const verified = !!d.extras.verified;
   const logoDisc = dark ? s.text : INK;
-  const logoStroke = dark ? effectiveCard : "#ffffff";
-
+  const logoStroke = dark ? cardRead : "#ffffff";
   const topOffset = hasCover ? COVER_H - AVATAR / 2 : PAD;
-  const BTN_H = 64;
 
-  const node = (
-    <div style={{ display: "flex", position: "relative", width: W, height: H, fontFamily: SANS, color: s.text }}>
-      <img src={bg} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
+  const build = () => {
+    /* ---- text (re-derived per pass so stripped glyphs re-measure) ---- */
+    const name = clean(clip(profile.displayName, 60)) || username;
+    const nameRoom = leftW - (verified ? 56 : 0);
+    const tracking = headingMono ? -0.02 : -0.035;
+    let nameSize = 68;
+    while (nameSize > 40 && textWidth(name, nameSize, headingMono, tracking) > nameRoom) nameSize -= 2;
+    const nameLines = textWidth(name, nameSize, headingMono, tracking) > nameRoom ? 2 : 1;
+    const bio = clean(clip(profile.bio, 220));
+    const bioLines = nameLines === 2 ? 1 : hasCover ? 2 : 3;
 
-      {/* Card */}
-      <div
-        style={{
-          display: "flex",
-          position: "absolute",
-          left: cardX,
-          top: cardY,
-          width: cardW,
-          height: cardH,
-          borderRadius: radius,
-          ...(shadows[d.card.shadow] ? { boxShadow: shadows[d.card.shadow] } : {}),
-          overflow: "hidden",
-          flexDirection: "column",
-        }}
-      >
-        {frosted ? <img src={frosted} width={W} height={H} style={{ position: "absolute", left: -cardX, top: -cardY }} /> : null}
-        <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: cardW, height: cardH, backgroundColor: rgba(cardColor, opacity) }} />
-        {hasCover ? (
-          <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: cardW, height: COVER_H, ...coverStyle }}>
-            {d.card.cover === "image" && coverImage ? <img src={coverImage} width={cardW} height={COVER_H} style={{ objectFit: "cover" }} /> : null}
-          </div>
-        ) : null}
-        {border > 0 ? (
-          <div
-            style={{
-              display: "flex",
-              position: "absolute",
-              left: 0,
-              top: 0,
-              width: cardW,
-              height: cardH,
-              borderRadius: radius,
-              border: `${border * 1.25}px solid ${safe(d.card.borderColor, s.hairline)}`,
-            }}
-          />
-        ) : opacity < 0.98 && opacity > 0.02 ? (
-          <div
-            style={{
-              display: "flex",
-              position: "absolute",
-              left: 0,
-              top: 0,
-              width: cardW,
-              height: cardH,
-              borderRadius: radius,
-              border: `1.5px solid ${rgba(safe(d.card.borderColor, "#ffffff"), 0.35)}`,
-            }}
-          />
-        ) : null}
+    // "@handle · pronouns · location", dropping trailing parts that don't fit.
+    const metaSize = 21;
+    const handle = `@${username}`;
+    const extra = [clean(clip(profile.pronouns, 24)), clean(clip(profile.location, 28))].filter(Boolean);
+    while (extra.length && textWidth([handle, ...extra].join(" · "), metaSize, true) > leftW) extra.pop();
+    const handleShown = textWidth(handle, metaSize, true) > leftW ? clip(handle, Math.floor(leftW / (metaSize * 0.6))) : handle;
 
-        {/* Content */}
+    const statusText = clean(clip(profile.status.text, 40));
+    const statusEmoji = statusText ? clean(profile.status.emoji) : "";
+    const chipLabel = statusText || (profile.available ? "Available for work" : "");
+
+    const stats: { icon: string; label: string }[] = [];
+    if (d.extras.showViews && views > 0) stats.push({ icon: ICON.eye, label: `${compactNumber(views)} ${views === 1 ? "view" : "views"}` });
+    if (total > 0) stats.push({ icon: ICON.link, label: `${total} ${total === 1 ? "link" : "links"}` });
+
+    const layer = { display: "flex", position: "absolute", left: 0, top: 0, width: cardW, height: cardH } as const;
+
+    return (
+      <div style={{ display: "flex", position: "relative", width: W, height: H, fontFamily: SANS, color: s.text, backgroundColor: safe(d.background.color, "#ffffff") }}>
+        <FullBleed src={bg} />
+        {shadowImg ? <FullBleed src={shadowImg} /> : null}
+
+        {/* Card */}
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            position: "relative",
+            position: "absolute",
+            left: cardX,
+            top: cardY,
             width: cardW,
             height: cardH,
-            paddingLeft: PAD,
-            paddingRight: PAD,
-            paddingBottom: 30,
-            paddingTop: topOffset,
+            borderRadius: radius,
+            overflow: "hidden",
+            ...(crispShadow && opacity > 0.02 ? { boxShadow: crispShadow } : {}),
           }}
         >
-          <div style={{ display: "flex", flexGrow: 1, minHeight: 0 }}>
-            {/* Identity column */}
-            <div style={{ display: "flex", flexDirection: "column", width: leftW, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "flex-end", height: d.avatar.hidden ? "auto" : AVATAR }}>
-                {d.avatar.hidden ? null : <Avatar d={d} s={s} src={avatarSrc} name={name} size={AVATAR} />}
-                {chip ? <div style={{ display: "flex", marginLeft: d.avatar.hidden ? 0 : 22, marginBottom: 4, minWidth: 0 }}>{chip}</div> : null}
-              </div>
+          {frosted ? <img src={frosted} width={W} height={H} style={{ position: "absolute", left: -cardX, top: -cardY, width: W, height: H }} /> : null}
+          <div style={{ ...layer, backgroundColor: rgba(cardColor, opacity) }} />
+          {hasCover ? (
+            <div style={{ ...layer, height: COVER_H, ...coverStyle }}>
+              {d.card.cover === "image" && coverImage ? <img src={coverImage} width={cardW} height={COVER_H} style={{ width: cardW, height: COVER_H, objectFit: "cover" }} /> : null}
+            </div>
+          ) : null}
+          {border > 0 && opacity > 0.02 ? (
+            <div style={{ ...layer, borderRadius: radius, border: `${border * 1.25}px solid ${safe(d.card.borderColor, s.hairline)}` }} />
+          ) : opacity < 0.98 && opacity > 0.02 ? (
+            <div style={{ ...layer, borderRadius: radius, border: `1.5px solid ${rgba(safe(d.card.borderColor, "#ffffff"), 0.35)}` }} />
+          ) : null}
 
-              <div style={{ display: "flex", alignItems: "flex-start", marginTop: d.avatar.hidden && !chip ? 8 : 26 }}>
-                <div
-                  style={{
-                    display: "block",
-                    fontFamily: nameFont,
-                    fontSize: nameSize,
-                    fontWeight: headingMono ? 500 : 600,
-                    letterSpacing: -nameSize * (headingMono ? 0.02 : 0.035),
-                    lineHeight: 1.04,
-                    lineClamp: nameLines,
-                    maxWidth: nameRoom,
-                  }}
-                >
-                  {name}
+          {/* Content */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              position: "relative",
+              width: cardW,
+              height: cardH,
+              paddingLeft: PAD,
+              paddingRight: PAD,
+              paddingBottom: 30,
+              paddingTop: topOffset,
+            }}
+          >
+            <div style={{ display: "flex", flexGrow: 1, minHeight: 0 }}>
+              {/* Identity */}
+              <div style={{ display: "flex", flexDirection: "column", width: leftW, minWidth: 0 }}>
+                {!d.avatar.hidden || chipLabel ? (
+                  <div style={{ display: "flex", alignItems: "flex-end", height: d.avatar.hidden ? 44 : AVATAR }}>
+                    {d.avatar.hidden ? null : <Avatar d={d} s={s} src={avatarSrc} name={name} size={AVATAR} />}
+                    {chipLabel ? (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          height: 40,
+                          marginLeft: d.avatar.hidden ? 0 : 22,
+                          marginBottom: d.avatar.hidden ? 0 : 4,
+                          paddingLeft: 16,
+                          paddingRight: 18,
+                          borderRadius: 9999,
+                          border: `1.5px solid ${rgba(s.text, 0.14)}`,
+                          backgroundColor: rgba(cardRead, 0.35),
+                          color: s.text,
+                          fontSize: 18,
+                          fontWeight: 500,
+                          maxWidth: leftW - (d.avatar.hidden ? 0 : AVATAR + 22),
+                        }}
+                      >
+                        {profile.available ? (
+                          <div style={{ display: "flex", width: 10, height: 10, borderRadius: 9999, backgroundColor: "#10b981", marginRight: 10, flexShrink: 0, boxShadow: "0 0 0 4px rgba(16,185,129,0.2)" }} />
+                        ) : null}
+                        {statusEmoji ? <div style={{ display: "flex", marginRight: 8, fontSize: 19, flexShrink: 0 }}>{statusEmoji}</div> : null}
+                        <div style={{ display: "block", minWidth: 0, flexShrink: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{chipLabel}</div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div style={{ display: "flex", alignItems: "flex-start", marginTop: 26 }}>
+                  <div
+                    style={{
+                      display: "block",
+                      fontFamily: headingMono ? MONO : SANS,
+                      fontSize: nameSize,
+                      fontWeight: headingMono ? 500 : 600,
+                      letterSpacing: nameSize * tracking,
+                      lineHeight: 1.04,
+                      lineClamp: nameLines,
+                      maxWidth: nameRoom,
+                    }}
+                  >
+                    {name}
+                  </div>
+                  {verified ? (
+                    <img
+                      src={verifiedSvg(s.accent, readableOn(s.accent, "#ffffff", INK))}
+                      width={Math.round(nameSize * 0.56)}
+                      height={Math.round(nameSize * 0.56)}
+                      style={{ marginLeft: 12, marginTop: Math.round(nameSize * 0.26), flexShrink: 0 }}
+                    />
+                  ) : null}
                 </div>
-                {verified ? (
-                  <img
-                    src={verifiedSvg(s.accent, contrast(s.accent, "#ffffff") > 2.2 ? "#ffffff" : INK)}
-                    width={Math.round(nameSize * 0.56)}
-                    height={Math.round(nameSize * 0.56)}
-                    style={{ marginLeft: 12, marginTop: Math.round(nameSize * 0.26), flexShrink: 0 }}
-                  />
+
+                <div style={{ display: "flex", marginTop: 12, fontFamily: MONO, fontSize: metaSize, whiteSpace: "pre" }}>
+                  <div style={{ display: "flex", color: s.text }}>{handleShown}</div>
+                  {extra.length ? <div style={{ display: "flex", color: s.muted }}>{` · ${extra.join(" · ")}`}</div> : null}
+                </div>
+
+                {bio ? (
+                  <div
+                    style={{
+                      display: "block",
+                      marginTop: 16,
+                      fontSize: bodyMono ? 21 : 23,
+                      lineHeight: 1.42,
+                      color: s.muted,
+                      fontFamily: bodyMono ? MONO : SANS,
+                      lineClamp: bioLines,
+                      maxWidth: leftW,
+                    }}
+                  >
+                    {bio}
+                  </div>
                 ) : null}
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  marginTop: 12,
-                  fontFamily: MONO,
-                  fontSize: 21,
-                  color: s.muted,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                }}
-              >
-                {meta.map((m, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "center", color: i === 0 ? s.text : s.muted, flexShrink: i === 0 ? 0 : 1 }}>
-                    {i > 0 ? <div style={{ display: "flex", width: 4, height: 4, borderRadius: 9999, backgroundColor: s.muted, marginLeft: 14, marginRight: 14 }} /> : null}
-                    {m}
-                  </div>
-                ))}
-              </div>
-
-              {bio ? (
-                <div
-                  style={{
-                    display: "block",
-                    marginTop: 16,
-                    fontSize: bodyMono ? 21 : 23,
-                    lineHeight: 1.42,
-                    color: s.muted,
-                    fontFamily: bodyMono ? MONO : SANS,
-                    lineClamp: bioLines,
-                    maxWidth: leftW,
-                  }}
-                >
-                  {bio}
+              {/* Links */}
+              {showLinks ? (
+                <div style={{ display: "flex", flexDirection: "column", width: RIGHT_W, marginLeft: GAP, marginTop: hasCover ? AVATAR / 2 + 30 : 6, gap: 16 }}>
+                  {links.map((b, i) => (
+                    <LinkButton key={b.id || i} b={b} d={d} s={s} clean={clean} height={BTN_H} />
+                  ))}
+                  {total > links.length ? (
+                    <div style={{ display: "flex", justifyContent: "center", marginTop: 4, fontFamily: MONO, fontSize: 18, color: s.muted }}>{`+ ${total - links.length} more`}</div>
+                  ) : null}
                 </div>
               ) : null}
             </div>
 
-            {/* Links column */}
-            {showLinks ? (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  width: RIGHT_W,
-                  marginLeft: GAP,
-                  marginTop: hasCover ? AVATAR / 2 + 30 : 6,
-                  gap: 16,
-                }}
-              >
-                {links.map((b, i) => (
-                  <ButtonPill key={b.id || i} b={b} d={d} s={s} height={BTN_H} featured={b.featured} />
-                ))}
-                {total > links.length ? (
-                  <div style={{ display: "flex", justifyContent: "center", marginTop: 4, fontFamily: MONO, fontSize: 18, color: s.muted }}>
-                    {`+ ${total - links.length} more`}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Footer */}
-          <div style={{ display: "flex", alignItems: "center", paddingTop: 20, borderTop: `1.5px solid ${s.hairline}` }}>
-            <img src={logoSvg(logoDisc, logoStroke)} width={30} height={30} />
-            <div style={{ display: "flex", marginLeft: 12, fontSize: 21, fontWeight: 600, letterSpacing: -0.4, color: s.text }}>linker</div>
-            <div style={{ display: "flex", marginLeft: 10, fontFamily: MONO, fontSize: 19, color: s.muted }}>{`/${username}`}</div>
-            <div style={{ display: "flex", flexGrow: 1 }} />
-            {stats.map((st, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", marginLeft: i ? 26 : 0, fontFamily: MONO, fontSize: 19, color: s.muted }}>
-                <img src={iconSvg(st.icon, s.muted, 2)} width={20} height={20} style={{ marginRight: 9 }} />
-                {st.label}
-              </div>
-            ))}
+            {/* Footer */}
+            <div style={{ display: "flex", alignItems: "center", paddingTop: 20, borderTop: `1.5px solid ${s.hairline}` }}>
+              <img src={logoSvg(logoDisc, logoStroke)} width={30} height={30} />
+              <div style={{ display: "flex", marginLeft: 12, fontSize: 21, fontWeight: 600, letterSpacing: -0.4, color: s.text }}>linker</div>
+              <div style={{ display: "flex", marginLeft: 10, fontFamily: MONO, fontSize: 19, color: s.muted }}>{`/${username}`}</div>
+              <div style={{ display: "flex", flexGrow: 1 }} />
+              {stats.map((st, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", marginLeft: i ? 26 : 0, fontFamily: MONO, fontSize: 19, color: s.muted }}>
+                  <img src={iconSvg(st.icon, s.muted, 2)} width={20} height={20} style={{ marginRight: 9 }} />
+                  {st.label}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
-  return toPng(node);
+  try {
+    return await render(cleaner, build);
+  } catch (err) {
+    // A remote image that sniffed fine but won't decode shouldn't cost the
+    // whole preview: retry once without any fetched images.
+    if (!avatarSrc && !bgImage && !coverImage) throw err;
+    console.warn("og: render failed with images, retrying without", err);
+    return renderProfileOg({ ...profile, avatarUrl: "", design: { ...d, background: { ...d.background, imageUrl: "" }, card: { ...d.card, coverImage: "" } } }, views, {});
+  }
 }
 
 /* ------------------------------------------------------------------ */
 /*  Marketing images (homepage + unclaimed username)                    */
 /* ------------------------------------------------------------------ */
 
-function Orb({ x, y, size }: { x: number; y: number; size: number }) {
-  // A soft coral glow: a radial gradient that fades out well before its edge.
-  return (
-    <div
-      style={{
-        display: "flex",
-        position: "absolute",
-        left: x - size / 2,
-        top: y - size / 2,
-        width: size,
-        height: size,
-        backgroundImage: "radial-gradient(circle at center, rgba(255,136,104,0.95) 0%, rgba(255,168,136,0.62) 26%, rgba(255,190,165,0.26) 46%, rgba(255,214,196,0) 68%)",
-      }}
-    />
-  );
-}
-
-function PaperBackdrop() {
-  // Faint dotted "lab paper" grid.
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}"><defs><pattern id="d" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.1" fill="#d5d9e2"/></pattern><radialGradient id="f" cx="0.72" cy="0.5" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></radialGradient></defs><rect width="100%" height="100%" fill="#fff"/><rect width="100%" height="100%" fill="url(#d)" opacity=".7"/><rect width="100%" height="100%" fill="url(#f)"/></svg>`;
-  return <img src={svgData(svg)} width={OG_WIDTH} height={OG_HEIGHT} style={{ position: "absolute", left: 0, top: 0 }} />;
+/** Paper backdrop: faint dotted lab grid that fades out, plus the coral orb. */
+function marketingBackdrop(orb: { x: number; y: number; r: number }): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}"><defs><pattern id="d" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.15" fill="${DOVE}"/></pattern><radialGradient id="fade" gradientUnits="userSpaceOnUse" cx="${OG_WIDTH * 0.3}" cy="${OG_HEIGHT * 0.5}" r="${OG_WIDTH * 0.62}"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="orb" gradientUnits="userSpaceOnUse" cx="${orb.x}" cy="${orb.y}" r="${orb.r}"><stop offset="0" stop-color="#ff8868" stop-opacity=".95"/><stop offset=".3" stop-color="#ffa888" stop-opacity=".7"/><stop offset=".62" stop-color="#ffc4aa" stop-opacity=".22"/><stop offset="1" stop-color="#ffd8c8" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="${PAPER}"/><rect width="100%" height="100%" fill="url(#d)"/><rect width="100%" height="100%" fill="url(#fade)"/><rect width="100%" height="100%" fill="url(#orb)"/></svg>`;
+  return svgData(svg);
 }
 
 function Brand({ size = 34 }: { size?: number }) {
   return (
     <div style={{ display: "flex", alignItems: "center" }}>
       <img src={logoSvg(INK, "#ffffff")} width={size} height={size} />
-      <div style={{ display: "flex", marginLeft: 12, fontSize: size * 0.68, fontWeight: 500, letterSpacing: -size * 0.68 * 0.02, color: INK }}>Linker</div>
+      <div style={{ display: "flex", marginLeft: 12, fontSize: size * 0.7, fontWeight: 500, letterSpacing: -size * 0.7 * 0.02, color: INK }}>Linker</div>
     </div>
   );
 }
@@ -1060,32 +1182,38 @@ function Eyebrow({ children, dot = INK }: { children: ReactNode; dot?: string })
   );
 }
 
-function BlackPill({ children }: { children: ReactNode }) {
+function BlackPill({ children, height = 58, size = 21 }: { children: ReactNode; height?: number; size?: number }) {
   return (
     <div
       style={{
         display: "flex",
         alignItems: "center",
-        height: 58,
-        paddingLeft: 28,
-        paddingRight: 24,
+        height,
+        paddingLeft: height * 0.46,
+        paddingRight: height * 0.4,
         borderRadius: 9999,
         backgroundColor: INK,
         color: "#ffffff",
-        fontSize: 21,
+        fontSize: size,
         fontWeight: 500,
         letterSpacing: -0.2,
       }}
     >
       {children}
-      <img src={iconSvg(ICON.arrow, "#ffffff", 2.2)} width={20} height={20} style={{ marginLeft: 12 }} />
+      <img src={iconSvg(ICON.arrow, "#ffffff", 2.2)} width={size - 1} height={size - 1} style={{ marginLeft: 12 }} />
     </div>
   );
 }
 
-type TermLine = { t: string; c: string }[];
+type TermSeg = { t: string; c: string } | { check: true };
+const T = { dim: "#858585", fg: "#e6e6e6", key: "#79b8ff", str: "#91c17a", punct: "#6b6b6b" };
+const TERM_LINE = 30;
 
-function Terminal({ x, y, w, title, lines, caret = true }: { x: number; y: number; w: number; title: string; lines: TermLine[]; caret?: boolean }) {
+function terminalHeight(lines: number) {
+  return 50 + lines * TERM_LINE + 22;
+}
+
+function Terminal({ x, y, w, title, lines }: { x: number; y: number; w: number; title: string; lines: TermSeg[][] }) {
   return (
     <div
       style={{
@@ -1095,10 +1223,10 @@ function Terminal({ x, y, w, title, lines, caret = true }: { x: number; y: numbe
         left: x,
         top: y,
         width: w,
+        height: terminalHeight(lines.length),
         borderRadius: 18,
         backgroundColor: CHARCOAL,
-        boxShadow: "0 36px 70px rgba(90,30,10,0.28), 0 10px 20px rgba(0,0,0,0.18)",
-        paddingBottom: 22,
+        border: "1px solid #242424",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", height: 50, paddingLeft: 20 }}>
@@ -1107,15 +1235,19 @@ function Terminal({ x, y, w, title, lines, caret = true }: { x: number; y: numbe
         ))}
         <div style={{ display: "flex", marginLeft: 12, fontFamily: MONO, fontSize: 15, color: "#6b6b6b" }}>{title}</div>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", paddingLeft: 22, paddingRight: 22, fontFamily: MONO, fontSize: 17, lineHeight: 1.75 }}>
+      <div style={{ display: "flex", flexDirection: "column", paddingLeft: 22, paddingRight: 22, fontFamily: MONO, fontSize: 17 }}>
         {lines.map((line, i) => (
-          <div key={i} style={{ display: "flex", height: 30, whiteSpace: "pre" }}>
-            {line.map((seg, j) => (
-              <div key={j} style={{ display: "flex", color: seg.c, whiteSpace: "pre" }}>
-                {seg.t}
-              </div>
-            ))}
-            {caret && i === lines.length - 1 ? <div style={{ display: "flex", width: 9, height: 19, marginTop: 6, marginLeft: 4, backgroundColor: "#e6e6e6" }} /> : null}
+          <div key={i} style={{ display: "flex", alignItems: "center", height: TERM_LINE, whiteSpace: "pre" }}>
+            {line.map((seg, j) =>
+              "check" in seg ? (
+                <img key={j} src={iconSvg(ICON.check, SPROUT, 3)} width={15} height={15} style={{ marginRight: 10 }} />
+              ) : (
+                <div key={j} style={{ display: "flex", color: seg.c, whiteSpace: "pre" }}>
+                  {seg.t}
+                </div>
+              )
+            )}
+            {i === lines.length - 1 ? <div style={{ display: "flex", width: 9, height: 19, marginLeft: 3, backgroundColor: "#e6e6e6" }} /> : null}
           </div>
         ))}
       </div>
@@ -1123,11 +1255,10 @@ function Terminal({ x, y, w, title, lines, caret = true }: { x: number; y: numbe
   );
 }
 
-const T = { dim: "#858585", fg: "#e6e6e6", key: "#79b8ff", str: "#91c17a", punct: "#6b6b6b", ok: SPROUT };
-
-function MiniCard({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number }) {
-  const w = 330;
+/** Stylised mini profile card; `ghost` renders the unclaimed skeleton version. */
+function MiniCard({ x, y, w, rotate, handle, ghost = false }: { x: number; y: number; w: number; rotate: number; handle: string; ghost?: boolean }) {
   const links = ["Moreau Serif — out now", "Studio journal", "Book a portfolio review"];
+  const bar = (width: number, h = 14, color = "#e7e4df") => <div style={{ display: "flex", width, height: h, borderRadius: 9999, backgroundColor: color }} />;
   return (
     <div
       style={{
@@ -1137,15 +1268,14 @@ function MiniCard({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number 
         left: x,
         top: y,
         width: w,
-        padding: 24,
+        padding: 22,
         borderRadius: 22,
         backgroundColor: CREAM,
         border: `1px solid ${DOVE}`,
-        boxShadow: "0 2px 4px rgba(0,0,0,0.04), 0 26px 50px rgba(40,20,10,0.16)",
-        ...(rotate ? { transform: `rotate(${rotate}deg)` } : {}),
+        transform: `rotate(${rotate}deg)`,
       }}
     >
-      <div style={{ display: "flex", height: 58, borderRadius: 12, backgroundImage: "linear-gradient(120deg, #f2ede5, #fbe3d6, #ffc9b5)" }} />
+      <div style={{ display: "flex", height: 58, borderRadius: 12, backgroundImage: ghost ? "linear-gradient(120deg, #f4f2ee, #efebe6)" : "linear-gradient(120deg, #f2ede5, #fbe3d6, #ffc9b5)" }} />
       <div style={{ display: "flex", alignItems: "flex-end", marginTop: -30, paddingLeft: 4 }}>
         <div
           style={{
@@ -1155,23 +1285,47 @@ function MiniCard({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number 
             borderRadius: 9999,
             alignItems: "center",
             justifyContent: "center",
-            backgroundImage: "linear-gradient(135deg, #151515, #3a2a24)",
-            boxShadow: `0 0 0 4px ${CREAM}`,
-            color: "#fbe1d1",
-            fontSize: 23,
-            fontWeight: 600,
+            ...(ghost ? { backgroundColor: PAPER } : { backgroundImage: "linear-gradient(135deg, #151515, #3a2a24)" }),
+            border: ghost ? `2px dashed #c9ced8` : `4px solid ${CREAM}`,
+            color: ghost ? "#b3b3b3" : "#fbe1d1",
+            fontSize: ghost ? 30 : 23,
+            fontWeight: ghost ? 400 : 600,
             letterSpacing: -0.5,
           }}
         >
-          AM
+          {ghost ? "+" : "AM"}
         </div>
-        <div style={{ display: "flex", alignItems: "center", marginLeft: 12, marginBottom: 4, height: 26, paddingLeft: 10, paddingRight: 11, borderRadius: 9999, border: `1px solid ${DOVE}`, fontSize: 12.5, color: INK, backgroundColor: PAPER }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            marginLeft: 12,
+            marginBottom: 4,
+            height: 26,
+            paddingLeft: 10,
+            paddingRight: 11,
+            borderRadius: 9999,
+            border: `1px solid ${DOVE}`,
+            fontSize: 12.5,
+            color: INK,
+            backgroundColor: PAPER,
+          }}
+        >
           <div style={{ display: "flex", width: 7, height: 7, borderRadius: 9999, backgroundColor: "#10b981", marginRight: 7 }} />
           Available
         </div>
       </div>
-      <div style={{ display: "flex", marginTop: 14, fontSize: 26, fontWeight: 600, letterSpacing: -0.9, color: INK }}>Ada Moreau</div>
-      <div style={{ display: "flex", marginTop: 3, fontFamily: MONO, fontSize: 14, color: FOG }}>@ada · Lisbon</div>
+      {ghost ? (
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 16, gap: 9 }}>
+          {bar(170, 20, "#e4e0da")}
+          <div style={{ display: "flex", fontFamily: MONO, fontSize: 14, color: INK }}>{handle}</div>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", marginTop: 14, fontSize: 26, fontWeight: 600, letterSpacing: -0.9, color: INK }}>Ada Moreau</div>
+          <div style={{ display: "flex", marginTop: 3, fontFamily: MONO, fontSize: 14, color: FOG }}>{handle} · Lisbon</div>
+        </div>
+      )}
       <div style={{ display: "flex", flexDirection: "column", marginTop: 16, gap: 8 }}>
         {links.map((l, i) => (
           <div
@@ -1184,15 +1338,15 @@ function MiniCard({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number 
               paddingLeft: 16,
               paddingRight: 14,
               borderRadius: 9999,
-              backgroundColor: i === 0 ? INK : "transparent",
-              border: i === 0 ? "none" : `1px solid ${DOVE}`,
+              backgroundColor: i === 0 && !ghost ? INK : ghost ? "#f1eee9" : "rgba(0,0,0,0)",
+              border: i === 0 && !ghost ? `1px solid ${INK}` : `1px solid ${ghost ? "#ebe7e1" : DOVE}`,
               color: i === 0 ? "#ffffff" : INK,
               fontSize: 14,
               fontWeight: 500,
             }}
           >
-            {l}
-            <img src={iconSvg(ICON.arrow, i === 0 ? "#ffffff" : FOG, 2)} width={14} height={14} />
+            {ghost ? bar([150, 110, 170][i], 10, "#e2ded8") : l}
+            {ghost ? null : <img src={iconSvg(ICON.arrow, i === 0 ? "#ffffff" : FOG, 2)} width={14} height={14} />}
           </div>
         ))}
       </div>
@@ -1200,127 +1354,171 @@ function MiniCard({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number 
   );
 }
 
+const MINI_H = (ghost: boolean) => 22 * 2 + 58 + 34 + (ghost ? 16 + 20 + 9 + 17 : 14 + 31 + 3 + 17) + 16 + 3 * 38 + 2 * 8 + 2;
+
+function marketingShadows(boxes: Box[]): string {
+  // One raster for every floating panel on the page.
+  const defs: string[] = [];
+  const shapes: string[] = [];
+  boxes.forEach((b, i) => {
+    const layers: SoftShadow[] = [
+      { dy: 34, blur: 70, spread: -12, color: "rgba(120,40,10,0.30)" },
+      { dy: 10, blur: 20, spread: -6, color: "rgba(0,0,0,0.14)" },
+    ];
+    layers.forEach((sh, j) => {
+      const sp = sh.spread ?? 0;
+      const id = `s${i}_${j}`;
+      defs.push(`<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${sh.blur / 2}"/></filter>`);
+      const rot = b.rotate ? ` transform="rotate(${b.rotate} ${b.x + b.w / 2} ${b.y + b.h / 2})"` : "";
+      shapes.push(
+        `<rect x="${b.x - sp + (sh.dx ?? 0)}" y="${b.y - sp + (sh.dy ?? 0)}" width="${b.w + 2 * sp}" height="${b.h + 2 * sp}" rx="${Math.max(0, b.r + sp)}" ${svgFill(sh.color)} filter="url(#${id})"${rot}/>`
+      );
+    });
+  });
+  return rasterize(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}"><defs>${defs.join("")}</defs>${shapes.join("")}</svg>`,
+    OG_WIDTH / 4
+  );
+}
+
 export async function renderHomeOg(): Promise<Uint8Array> {
-  const node = (
+  const cleaner = new TextCleaner();
+  const term = { x: 706, y: 64, w: 432 };
+  const termLines: TermSeg[][] = [
+    [
+      { t: "$ ", c: T.dim },
+      { t: "linker theme apply ", c: T.fg },
+      { t: "midnight", c: T.str },
+    ],
+    [{ check: true }, { t: "layout: bento", c: T.fg }],
+    [{ check: true }, { t: "cursor: sparkle · click: ripple", c: T.fg }],
+    [{ t: " ", c: T.fg }],
+    [{ t: "{", c: T.punct }],
+    [
+      { t: '  "layout"', c: T.key },
+      { t: ": ", c: T.punct },
+      { t: '"bento"', c: T.str },
+      { t: ",", c: T.punct },
+    ],
+    [
+      { t: '  "background"', c: T.key },
+      { t: ": ", c: T.punct },
+      { t: '"aurora"', c: T.str },
+      { t: ",", c: T.punct },
+    ],
+    [
+      { t: '  "cursor"', c: T.key },
+      { t: ": ", c: T.punct },
+      { t: '"sparkle"', c: T.str },
+    ],
+    [{ t: "}", c: T.punct }],
+  ];
+  const card = { x: 640, y: 236, w: 316, rotate: -4 };
+  const cardH = MINI_H(false);
+  const shadows = marketingShadows([
+    { x: term.x, y: term.y, w: term.w, h: terminalHeight(termLines.length), r: 18 },
+    { x: card.x, y: card.y, w: card.w, h: cardH, r: 22, rotate: card.rotate },
+  ]);
+  const bg = marketingBackdrop({ x: 930, y: 300, r: 470 });
+
+  return render(cleaner, () => (
     <div style={{ display: "flex", position: "relative", width: OG_WIDTH, height: OG_HEIGHT, backgroundColor: PAPER, fontFamily: SANS, color: INK }}>
-      <PaperBackdrop />
-      <Orb x={905} y={300} size={760} />
+      <FullBleed src={bg} />
+      <FullBleed src={shadows} />
+      <Terminal x={term.x} y={term.y} w={term.w} title="~/linker — design.json" lines={termLines} />
+      <MiniCard x={card.x} y={card.y} w={card.w} rotate={card.rotate} handle="@ada" />
 
-      <Terminal
-        x={700}
-        y={78}
-        w={440}
-        title="~/linker — design.json"
-        lines={[
-          [
-            { t: "$ ", c: T.dim },
-            { t: "linker theme apply ", c: T.fg },
-            { t: "midnight", c: T.str },
-          ],
-          [
-            { t: "✓ ", c: T.ok },
-            { t: "layout: bento", c: T.fg },
-          ],
-          [
-            { t: "✓ ", c: T.ok },
-            { t: "cursor: sparkle · click: ripple", c: T.fg },
-          ],
-          [{ t: " ", c: T.fg }],
-          [{ t: "{", c: T.punct }],
-          [
-            { t: '  "layout"', c: T.key },
-            { t: ": ", c: T.punct },
-            { t: '"bento"', c: T.str },
-            { t: ",", c: T.punct },
-          ],
-          [
-            { t: '  "background"', c: T.key },
-            { t: ": ", c: T.punct },
-            { t: '"aurora"', c: T.str },
-            { t: ",", c: T.punct },
-          ],
-          [
-            { t: '  "cursor"', c: T.key },
-            { t: ": ", c: T.punct },
-            { t: '"sparkle"', c: T.str },
-          ],
-          [{ t: "}", c: T.punct }],
-        ]}
-      />
-      <MiniCard x={612} y={262} rotate={-3} />
-
-      {/* Copy */}
-      <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: 72, top: 64, width: 600, height: OG_HEIGHT - 128 }}>
+      <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: 72, top: 62, width: 590, height: OG_HEIGHT - 124 }}>
         <Brand />
-        <div style={{ display: "flex", marginTop: 62 }}>
+        <div style={{ display: "flex", marginTop: 58 }}>
           <Eyebrow>LINK-IN-BIO · PROFILE CARDS</Eyebrow>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 22, fontSize: 76, fontWeight: 400, letterSpacing: -76 * 0.035, lineHeight: 1.02, color: INK }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 20, fontSize: 78, fontWeight: 400, letterSpacing: -78 * 0.028, lineHeight: 1.02, color: INK }}>
           <div style={{ display: "flex" }}>One link for</div>
           <div style={{ display: "flex" }}>everything</div>
           <div style={{ display: "flex" }}>you make.</div>
         </div>
         <div style={{ display: "flex", flexGrow: 1 }} />
-        <div style={{ display: "flex", alignItems: "center" }}>
-          <BlackPill>Claim your link</BlackPill>
-          <div style={{ display: "flex", marginLeft: 22, fontFamily: MONO, fontSize: 16, color: FOG, letterSpacing: 0.2 }}>
-            8 layouts · 17 themes · 12 cursor trails
-          </div>
+        {/* Claim form */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            width: 470,
+            height: 66,
+            paddingLeft: 26,
+            paddingRight: 5,
+            borderRadius: 9999,
+            backgroundColor: CREAM,
+            border: `1px solid ${DOVE}`,
+          }}
+        >
+          <div style={{ display: "flex", fontFamily: MONO, fontSize: 19, color: FOG }}>linker/</div>
+          <div style={{ display: "flex", fontFamily: MONO, fontSize: 19, color: INK }}>yourname</div>
+          <div style={{ display: "flex", width: 2, height: 22, marginLeft: 2, backgroundColor: INK }} />
+          <div style={{ display: "flex", flexGrow: 1 }} />
+          <BlackPill height={56} size={19}>
+            Claim yours
+          </BlackPill>
+        </div>
+        <div style={{ display: "flex", marginTop: 18, marginLeft: 26, fontFamily: MONO, fontSize: 16, color: FOG, letterSpacing: 0.2 }}>
+          8 layouts · 17 themes · 12 cursor trails
         </div>
       </div>
     </div>
-  );
-  return toPng(node);
+  ));
 }
 
 export async function renderUnclaimedOg(username: string): Promise<Uint8Array> {
-  const handle = clip(username.toLowerCase().replace(/^@/, "").replace(/[^a-z0-9._-]/g, ""), 30) || "yourname";
+  const cleaner = new TextCleaner();
+  const handle =
+    clip(
+      username
+        .toLowerCase()
+        .replace(/^@/, "")
+        .replace(/[^a-z0-9._-]/g, ""),
+      30
+    ) || "yourname";
   const slug = `/${handle}`;
-  // Fit the slug on one line within the copy column.
   let size = 84;
   while (size > 40 && textWidth(slug, size, false, -0.03) > 600) size -= 2;
-  const node = (
+
+  const term = { x: 736, y: 84, w: 400 };
+  const short = clip(handle, 16);
+  const termLines: TermSeg[][] = [
+    [
+      { t: "$ ", c: T.dim },
+      { t: "linker claim ", c: T.fg },
+      { t: short, c: T.str },
+    ],
+    [{ check: true }, { t: "checking availability", c: T.fg }],
+    [{ check: true }, { t: `/${short}`, c: T.str }, { t: " is free", c: T.fg }],
+    [{ t: " ", c: T.fg }],
+    [{ t: "// sign in to make it yours", c: T.dim }],
+    [{ t: "$ ", c: T.dim }],
+  ];
+  const card = { x: 660, y: 268, w: 300, rotate: -4 };
+  const shadows = marketingShadows([
+    { x: term.x, y: term.y, w: term.w, h: terminalHeight(termLines.length), r: 18 },
+    { x: card.x, y: card.y, w: card.w, h: MINI_H(true), r: 22, rotate: card.rotate },
+  ]);
+  const bg = marketingBackdrop({ x: 940, y: 330, r: 460 });
+
+  return render(cleaner, () => (
     <div style={{ display: "flex", position: "relative", width: OG_WIDTH, height: OG_HEIGHT, backgroundColor: PAPER, fontFamily: SANS, color: INK }}>
-      <PaperBackdrop />
-      <Orb x={930} y={330} size={720} />
+      <FullBleed src={bg} />
+      <FullBleed src={shadows} />
+      <Terminal x={term.x} y={term.y} w={term.w} title="~/linker — claim" lines={termLines} />
+      <MiniCard x={card.x} y={card.y} w={card.w} rotate={card.rotate} handle={clip(slug, 22)} ghost />
 
-      <Terminal
-        x={712}
-        y={150}
-        w={420}
-        title="~/linker — claim"
-        lines={[
-          [
-            { t: "$ ", c: T.dim },
-            { t: "linker claim ", c: T.fg },
-            { t: clip(handle, 18), c: T.str },
-          ],
-          [
-            { t: "✓ ", c: T.ok },
-            { t: "checking availability…", c: T.fg },
-          ],
-          [
-            { t: "✓ ", c: T.ok },
-            { t: clip(slug, 18), c: T.str },
-            { t: " is free", c: T.fg },
-          ],
-          [{ t: " ", c: T.fg }],
-          [{ t: "// sign in to make it yours", c: T.dim }],
-          [
-            { t: "$ ", c: T.dim },
-            { t: "_", c: CHARCOAL },
-          ],
-        ]}
-      />
-
-      <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: 72, top: 64, width: 610, height: OG_HEIGHT - 128 }}>
+      <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: 72, top: 62, width: 610, height: OG_HEIGHT - 124 }}>
         <Brand />
-        <div style={{ display: "flex", marginTop: 62 }}>
+        <div style={{ display: "flex", marginTop: 58 }}>
           <Eyebrow dot={SPROUT}>USERNAME AVAILABLE</Eyebrow>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 22, lineHeight: 1.04, fontWeight: 400 }}>
-          <div style={{ display: "flex", fontSize: size, letterSpacing: -size * 0.035, color: INK }}>{slug}</div>
-          <div style={{ display: "flex", fontSize: 76, letterSpacing: -76 * 0.035, color: FOG }}>is still free.</div>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 20, lineHeight: 1.04, fontWeight: 400 }}>
+          <div style={{ display: "flex", fontSize: size, letterSpacing: -size * 0.03, color: INK }}>{slug}</div>
+          <div style={{ display: "flex", fontSize: 78, letterSpacing: -78 * 0.028, color: FOG }}>is still free.</div>
         </div>
         <div style={{ display: "flex", flexGrow: 1 }} />
         <div style={{ display: "flex", alignItems: "center" }}>
@@ -1329,6 +1527,5 @@ export async function renderUnclaimedOg(username: string): Promise<Uint8Array> {
         </div>
       </div>
     </div>
-  );
-  return toPng(node);
+  ));
 }
