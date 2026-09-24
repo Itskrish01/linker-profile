@@ -1,248 +1,149 @@
-import {
-  ActionFunction,
-  json,
-  LoaderFunction,
-  MetaFunction,
-  redirect,
-} from "@remix-run/node";
-import { Link, useActionData, useNavigation } from "@remix-run/react";
-import { useState, useEffect } from "react";
-import { FormField } from "~/components/form-field";
-import { Layout } from "~/components/layout";
-import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
-import { cn } from "~/lib/utils";
-import { getUser, register } from "~/utils/auth.server";
-import {
-  validateEmail,
-  validateName,
-  validatePassword,
-} from "~/utils/validators.server";
+import type { MetaFunction } from "@remix-run/node";
+import { Link, useNavigate, useSearchParams } from "@remix-run/react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { FormError, GoogleButton, OrDivider } from "~/components/auth-bits";
+import { AuthLayout } from "~/components/layout";
+import { UsernameField, type UsernameState } from "~/components/username-field";
+import { useAuth } from "~/lib/auth";
+import { normalizeUsername } from "~/lib/username";
 
-export const loader: LoaderFunction = async ({ request }) => {
-  return (await getUser(request)) ? redirect("/") : null;
-};
+export const meta: MetaFunction = () => [
+  { title: "Claim your link · Linker" },
+  { name: "description", content: "Create a Linker profile card in under a minute." },
+];
 
-export const action: ActionFunction = async ({ request }) => {
-  const form = await request.formData();
-  const email = form.get("email");
-  const password = form.get("password");
-  const firstName = form.get("firstName");
-  const lastName = form.get("lastName");
-  const username = form.get("username");
+export default function Signup() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
 
-  if (
-    typeof email !== "string" ||
-    typeof password !== "string" ||
-    typeof firstName !== "string" ||
-    typeof lastName !== "string" ||
-    typeof username !== "string"
-  ) {
-    return json({ error: `All fields are required!` }, { status: 400 });
-  }
+  const [step, setStep] = useState<1 | 2>(1);
+  const [username, setUsername] = useState(normalizeUsername(params.get("username") ?? ""));
+  const [nameState, setNameState] = useState<UsernameState>("idle");
+  const [displayName, setDisplayName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState<"" | "email" | "google">("");
+  const [error, setError] = useState("");
+  // Set while we're creating the account so the "already signed in" redirect
+  // doesn't race the username claim.
+  const creating = useRef(false);
 
-  const errors = {
-    email: validateEmail(email),
-    password: validatePassword(password),
-    firstName: validateName(firstName as string),
-    lastName: validateName(lastName as string),
-    username: validateName(username as string),
+  useEffect(() => {
+    if (!loading && user && !creating.current) navigate("/dashboard", { replace: true });
+  }, [user, loading, navigate]);
+
+  const finish = async (create: () => Promise<import("firebase/auth").User>) => {
+    setError("");
+    creating.current = true;
+    try {
+      const u = await create();
+      const svc = await import("~/lib/profile-service.client");
+      const existing = await svc.getOwnProfile(u.uid);
+      if (!existing) await svc.claimUsername(u, username, displayName || u.displayName || username, params.get("theme") ?? undefined);
+      navigate("/dashboard?welcome=1", { replace: true });
+    } catch (e) {
+      creating.current = false;
+      const { friendlyError } = await import("~/lib/auth-actions.client");
+      setError(friendlyError(e));
+      setBusy("");
+    }
   };
 
-  if (Object.values(errors).some(Boolean)) {
-    return json(
-      {
-        errors,
-        fields: { email, password, firstName, lastName, username },
-      },
-      { status: 400 }
-    );
-  }
-
-  try {
-    return await register({
-      email,
-      password,
-      firstName,
-      lastName,
-      username,
+  const onEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy("email");
+    finish(async () => {
+      const { signUpWithEmail } = await import("~/lib/auth-actions.client");
+      return signUpWithEmail(email, password, displayName);
     });
-  } catch (error) {
-    return json({ error: error.message }, { status: 500 });
-  }
-};
+  };
 
-export default function ModernSignupForm() {
-  const actionData = useActionData<any>();
-  const navigation = useNavigation();
-  const isSubmitting = navigation.state === "submitting";
-  const [formData, setFormData] = useState({
-    email: actionData?.fields?.email || "",
-    password: actionData?.fields?.password || "",
-    firstName: actionData?.fields?.firstName || "",
-    lastName: actionData?.fields?.lastName || "",
-    username: actionData?.fields?.username || "",
-  });
-  const [errors, setErrors] = useState(actionData?.errors || {});
-  const [formError, setFormError] = useState(actionData?.error || "");
-
-  const handleInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-    field: string
-  ) => {
-    setFormData((form) => ({ ...form, [field]: event.target.value }));
+  const onGoogle = () => {
+    setBusy("google");
+    finish(async () => {
+      const { signInWithGoogle } = await import("~/lib/auth-actions.client");
+      return signInWithGoogle();
+    });
   };
 
   return (
-    <Layout>
-      <div className="max-w-md w-full mx-auto rounded-2xl p-4 md:p-8 shadow-input bg-white dark:bg-black">
-        <h2 className="font-bold text-xl text-neutral-800 dark:text-neutral-200">
-          Create Your Account
-        </h2>
-        <p className="text-neutral-600 text-sm max-w-sm mt-2 dark:text-neutral-300">
-          Join us today and get access to all features
-        </p>
-
-        <form method="POST" className="my-8">
-          <div className="text-xs font-semibold text-center tracking-wide text-red-500 w-full mb-4">
-            {formError}
-          </div>
-
-          <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 mb-4">
-            <LabelInputContainer>
-              <Label htmlFor="firstName">First name</Label>
-              <Input
-                id="firstName"
-                name="firstName"
-                placeholder="John"
-                type="text"
-                value={formData.firstName}
-                onChange={(e) => handleInputChange(e, "firstName")}
-                className={errors?.firstName ? "border-red-500" : ""}
-              />
-              {errors?.firstName && (
-                <span className="text-xs text-red-500">{errors.firstName}</span>
-              )}
-            </LabelInputContainer>
-            <LabelInputContainer>
-              <Label htmlFor="lastName">Last name</Label>
-              <Input
-                id="lastName"
-                name="lastName"
-                placeholder="Doe"
-                type="text"
-                value={formData.lastName}
-                onChange={(e) => handleInputChange(e, "lastName")}
-                className={errors?.lastName ? "border-red-500" : ""}
-              />
-              {errors?.lastName && (
-                <span className="text-xs text-red-500">{errors.lastName}</span>
-              )}
-            </LabelInputContainer>
-          </div>
-
-          <LabelInputContainer className="mb-4">
-            <Label htmlFor="username">Username</Label>
-            <Input
-              id="username"
-              name="username"
-              placeholder="johndoe123"
-              type="text"
-              value={formData.username}
-              onChange={(e) => handleInputChange(e, "username")}
-              className={errors?.username ? "border-red-500" : ""}
-            />
-            {errors?.username && (
-              <span className="text-xs text-red-500">{errors.username}</span>
-            )}
-          </LabelInputContainer>
-
-          <LabelInputContainer className="mb-4">
-            <Label htmlFor="email">Email Address</Label>
-            <Input
-              id="email"
-              name="email"
-              placeholder="john@example.com"
-              type="email"
-              value={formData.email}
-              onChange={(e) => handleInputChange(e, "email")}
-              className={errors?.email ? "border-red-500" : ""}
-            />
-            {errors?.email && (
-              <span className="text-xs text-red-500">{errors.email}</span>
-            )}
-          </LabelInputContainer>
-
-          <LabelInputContainer className="mb-8">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              placeholder="••••••••"
-              type="password"
-              value={formData.password}
-              onChange={(e) => handleInputChange(e, "password")}
-              className={errors?.password ? "border-red-500" : ""}
-            />
-            {errors?.password && (
-              <span className="text-xs text-red-500">{errors.password}</span>
-            )}
-          </LabelInputContainer>
-
-          <button
-            className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] disabled:opacity-50"
-            type="submit"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Creating Account..." : "Sign up →"}
-            <BottomGradient />
-          </button>
-
-          <div className="bg-gradient-to-r from-transparent via-neutral-300 dark:via-neutral-700 to-transparent my-8 h-[1px] w-full" />
-
-          <div className="mt-6 text-center">
-            <p className="text-sm text-neutral-600 dark:text-neutral-300">
-              Already have an account?{" "}
-              <Link
-                to="/login"
-                className="font-medium text-neutral-700 dark:text-neutral-200 hover:text-neutral-900 dark:hover:text-white"
-              >
-                Sign In
+    <AuthLayout>
+      <AnimatePresence mode="wait" initial={false}>
+        {step === 1 ? (
+          <motion.div key="s1" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}>
+            <p className="eyebrow">Step 1 of 2</p>
+            <h1 className="display mt-2 text-[44px] leading-[1.05] sm:text-heading">
+              Claim your link.
+            </h1>
+            <p className="mt-3 text-fog">This is the address you&apos;ll share everywhere. You can change it later.</p>
+            <form
+              className="mt-8 flex flex-col gap-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (nameState === "available") setStep(2);
+              }}
+            >
+              <UsernameField value={username} onChange={setUsername} onStateChange={setNameState} autoFocus />
+              <button type="submit" className="btn-primary w-full" disabled={nameState !== "available"}>
+                Continue
+              </button>
+            </form>
+            <p className="mt-8 text-sm text-fog">
+              Already have a card?{" "}
+              <Link to="/login" className="text-ink underline-offset-4 hover:underline">
+                Log in →
               </Link>
             </p>
-          </div>
-        </form>
-      </div>
-    </Layout>
+          </motion.div>
+        ) : (
+          <motion.div key="s2" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }}>
+            <button type="button" onClick={() => setStep(1)} className="mb-6 inline-flex items-center gap-1.5 text-sm text-fog hover:text-ink">
+              <ArrowLeft className="h-4 w-4" /> {username}
+            </button>
+            <p className="eyebrow">Step 2 of 2</p>
+            <h1 className="display mt-2 text-[44px] leading-[1.05] sm:text-heading">
+              Almost there.
+            </h1>
+            <p className="mt-3 text-fog">
+              Create an account to lock in <span className="text-ink">/{username}</span>.
+            </p>
+
+            <div className="mt-8">
+              <GoogleButton busy={busy === "google"} onClick={onGoogle} label="Sign up with Google" />
+            </div>
+            <OrDivider />
+
+            <form onSubmit={onEmail} className="flex flex-col gap-4">
+              <div>
+                <label htmlFor="displayName" className="label">
+                  Display name
+                </label>
+                <input id="displayName" className="field" placeholder="Ada Moreau" value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" />
+              </div>
+              <div>
+                <label htmlFor="email" className="label">
+                  Email
+                </label>
+                <input id="email" type="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+              </div>
+              <div>
+                <label htmlFor="password" className="label">
+                  Password
+                </label>
+                <input id="password" type="password" className="field" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required minLength={6} />
+              </div>
+              <FormError message={error} />
+              <button type="submit" className="btn-primary mt-2 w-full" disabled={!!busy || !email || password.length < 6}>
+                {busy === "email" && <Loader2 className="h-4 w-4 animate-spin" />}
+                Create my card
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </AuthLayout>
   );
 }
-
-const BottomGradient = () => {
-  return (
-    <>
-      <span className="group-hover/btn:opacity-100 block transition duration-500 opacity-0 absolute h-px w-full -bottom-px inset-x-0 bg-gradient-to-r from-transparent via-white to-transparent" />
-      <span className="group-hover/btn:opacity-100 blur-sm block transition duration-500 opacity-0 absolute h-px w-1/2 mx-auto -bottom-px inset-x-10 bg-gradient-to-r from-transparent via-white to-transparent" />
-    </>
-  );
-};
-
-const LabelInputContainer = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => {
-  return (
-    <div className={cn("flex flex-col space-y-2 w-full", className)}>
-      {children}
-    </div>
-  );
-};
-
-export const meta: MetaFunction = () => {
-  return [
-    { title: "Signup - Linker" },
-    { name: "description", content: "Sign up to your Linker account." },
-  ];
-};

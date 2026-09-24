@@ -1,0 +1,19 @@
+# Linker is a static single-page app (Remix SPA mode) — no functions needed.
+[build]
+  command = "npm run build"
+  publish = "build/client"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Hashed build assets can be cached forever.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Every route (/:username, /dashboard/…) is handled client-side.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
