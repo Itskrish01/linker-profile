@@ -3,6 +3,8 @@ import { ArrowUpRight, Briefcase, Check, Copy, Eye, MapPin, Play, Quote } from "
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   isHeaderContent,
+  luminance,
+  parseHex,
   readableOn,
   resolveBentoTiles,
   tileSpans,
@@ -57,7 +59,29 @@ export function bentoVars(ctx: RenderCtx): CSSProperties {
     "--lpb-r": `${b.radius}px`,
     "--lpb-glass": `${Math.min(ctx.design.card.opacity, 62)}%`,
     "--lp-live": "#10b981",
+    "--lpb-on-text": onTextColor(ctx.design.card.color, ctx.design.text.color),
   } as CSSProperties;
+}
+
+/**
+ * A surface colour that contrasts with the theme's text colour — the card
+ * colour when it already does (most themes), else black/white. Used for
+ * pills, chips and map pins so they stay legible on translucent themes.
+ */
+function onTextColor(card: string, text: string): string {
+  const lt = luminance(text);
+  const lc = luminance(card);
+  if (lt === null || lc === null) return card;
+  const textDark = lt < 0.35;
+  const cardLight = lc > 0.35;
+  return textDark === cardLight ? card : readableOn(text);
+}
+
+/** 0 for greys, up to 1 for fully saturated colours. */
+function chroma(hex: string): number {
+  const rgb = parseHex(hex);
+  if (!rgb) return 0;
+  return (Math.max(...rgb) - Math.min(...rgb)) / 255;
 }
 
 /** The tile stylesheet (global, `.lpb-*` scoped). */
@@ -83,7 +107,7 @@ export function BentoFrame({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("lpb", className)} data-mode={mode} style={bentoVars(ctx)}>
+    <div className={cn("lpb", className)} data-mode={mode} data-glow={chroma(ctx.design.text.accent) > 0.25 || undefined} style={bentoVars(ctx)}>
       <BentoStyles />
       {children}
     </div>
@@ -156,7 +180,10 @@ export function BentoTileView({ ctx, item, edit = false }: { ctx: RenderCtx; ite
   }
 
   const photo = tile.image && failed !== tile.image ? tile.image : "";
-  const surface = surfaceFor(ctx, tile, content, shape, !!photo, edit);
+  // Links, embeds and image blocks lay out their own media; only other tiles
+  // turn into full-bleed photo tiles.
+  const ownMedia = content.kind === "block" && content.block.type !== "text";
+  const surface = surfaceFor(ctx, tile, content, shape, !!photo && !ownMedia, edit);
   const props: TileProps = { ctx, tile, shape, edit, photo, onPhotoError: () => setFailed(tile.image), surface };
 
   switch (content.kind) {
@@ -308,7 +335,7 @@ function ProfileTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: T
           <div className={cn("flex gap-3", shape === "w" ? "items-center" : "flex-col items-start")}>
             <Avatar ctx={ctx} className="lpb-avatar" style={{ ["--lp-avatar" as string]: shape === "s" ? "clamp(34px, 26cqmin, 56px)" : "clamp(44px, 22cqmin, 84px)", ["--lp-ring" as string]: "rgba(255,255,255,0.9)" }} />
             <div className="min-w-0">
-              <Caption text={tile.caption} className="mb-1" />
+              <Caption text={tile.caption} className="lpb-caption-eyebrow" />
               <DisplayName ctx={ctx} as="h2" className="lpb-name" style={{ fontSize: shape === "s" ? "clamp(15px, 11cqmin, 22px)" : "clamp(20px, 10cqmin, 44px)" }} />
               {handle}
             </div>
@@ -373,7 +400,7 @@ function StatusTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: Ti
   const live = profile.available ? (
     <span className="lp-chip lp-chip-live lpb-chip-sm">
       <span className="lp-live-dot" aria-hidden />
-      {shape === "s" ? "Available" : "Available for work"}
+      {shape === "s" || shape === "t" ? "Available" : "Available for work"}
     </span>
   ) : null;
   const glyph = emoji ? (
@@ -997,7 +1024,7 @@ const BENTO_CSS = `
 .lpb-tile{
   position:absolute;inset:0;display:block;overflow:hidden;isolation:isolate;
   container-type:size;border-radius:var(--lpb-r);text-align:left;
-  --t-fg:var(--lp-text);--t-muted:var(--lp-muted);--t-accent:var(--lp-accent);--t-bg:var(--lp-card-solid);
+  --t-fg:var(--lp-text);--t-muted:var(--lp-muted);--t-accent:var(--lp-accent);--t-bg:var(--lpb-on-text,var(--lp-card-solid));
   --t-hair:color-mix(in srgb,var(--t-fg) 11%,transparent);
   --t-wash:color-mix(in srgb,var(--t-fg) 6%,transparent);
   --pad:clamp(12px,9cqmin,24px);
@@ -1031,7 +1058,7 @@ const BENTO_CSS = `
 .lpb-tile[data-photo] .lpb-body{text-shadow:0 1px 14px rgba(0,0,0,.28)}
 
 .lpb-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 60% at 100% 0%,color-mix(in srgb,var(--t-accent) 9%,transparent),transparent 72%)}
-.lpb-tile[data-tint] .lpb-glow{display:none}
+.lpb-tile[data-tint] .lpb-glow,.lpb:not([data-glow]) .lpb-glow,.lpb-tile[data-style="outline"] .lpb-glow{display:none}
 
 .lpb-eyebrow{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--t-muted);line-height:1.2}
 .lpb-title{font-size:clamp(13.5px,8.2cqmin,19px);font-weight:600;line-height:1.22;letter-spacing:-.012em;color:var(--t-fg);text-wrap:balance}
@@ -1042,6 +1069,7 @@ const BENTO_CSS = `
 .lpb-name{color:var(--t-fg);line-height:1.02}
 .lpb-bio{font-size:clamp(12.5px,6.8cqmin,15px);line-height:1.5;color:color-mix(in srgb,var(--t-fg) 72%,var(--t-muted))}
 .lpb-caption{font-family:var(--lp-heading);font-size:clamp(15px,9cqmin,26px);line-height:1.1;letter-spacing:-.015em;color:#fff}
+.lpb-caption-eyebrow{margin-bottom:6px;font-family:inherit;font-size:clamp(11px,5.4cqmin,13px);font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
 .lpb-chip-sm{min-height:24px!important;padding:2px 9px!important;font-size:11.5px!important;gap:6px!important;white-space:nowrap}
 .lpb-tile[data-photo] .lp-chip-live,.lpb-tile[data-tint] .lp-chip-live{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:var(--t-fg)}
 
@@ -1107,7 +1135,6 @@ const BENTO_CSS = `
 .lpb-tile[data-hover]:hover .lpb-pill{transform:scale(1.05)}
 .lpb-tile[data-photo] .lpb-pill{background:#fff;color:#0a0a0a}
 
-.lpb-mapwrap{background:var(--t-bg)}
 .lpb-map{position:absolute;inset:0;width:100%;height:100%}
 .lpb-map-street{fill:none;stroke:color-mix(in srgb,var(--t-fg) 8%,transparent);stroke-width:2.2}
 .lpb-map-park{fill:color-mix(in srgb,#34c759 16%,transparent)}

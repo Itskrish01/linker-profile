@@ -7,6 +7,7 @@ Built with Remix in **SPA mode** (a static React app), Vite, Tailwind, framer-mo
 ## What's inside
 
 - **8 layouts**: Classic, Stack, Split, Bento, Editorial, Minimal, Terminal, Badge
+- **Bento editor** (`/dashboard/bento`): drag tiles around the grid, resize each tile (small, wide, tall, large, banner, hero), add an image, colour and caption per tile, and set 3 or 4 columns, gap, radius, tile style and brand-coloured socials
 - **17 theme presets**, plus a "Surprise me" shuffle and a public gallery at `/themes`
 - **Backgrounds**: solid, gradient, mesh, animated aurora, 7 patterns, or an uploaded image with blur and dim
 - **Card controls**: colour, opacity, backdrop blur, radius, border, 5 shadow styles, width, padding, cover banner, 3D tilt
@@ -20,7 +21,7 @@ Built with Remix in **SPA mode** (a static React app), Vite, Tailwind, framer-mo
   - Scope it to the whole page or just the card
 - **Blocks**: links (emoji or favicon, subtitle, featured, hide/show), headers, text, YouTube, Spotify, images, dividers. Drag to reorder.
 - **70+ social providers** with search and categories
-- **Analytics**: total views, daily views chart, per-link clicks, click-through rate, all updating in real time
+- **Analytics**: 7/30/90-day views chart with hover readout, period-over-period changes, ranked top links, click-through rate and a setup checklist, all updating in real time
 - **Sharing**: QR code, native share and copy link; per-profile share images and link-preview tags (title, description, image) for X, WhatsApp, LinkedIn, Discord and iMessage
 - **Link previews**: each link can show its site's preview image, fetched automatically, as a thumbnail or a large image card
 - **Account**: email/password or Google sign-in, username changes, JSON export, account deletion
