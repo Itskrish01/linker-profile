@@ -394,9 +394,21 @@ function sniff(b: Uint8Array): ImageKind {
 
 const DECODABLE: Partial<Record<ImageKind, string>> = { png: "image/png", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml" };
 
+/** Cheap truncation check: resvg silently drops broken images, leaving a hole. */
+function looksComplete(b: Uint8Array, kind: ImageKind): boolean {
+  let end = b.length;
+  while (end > 0 && b[end - 1] === 0) end--; // tolerate zero padding
+  const tail = (n: number) => b.subarray(Math.max(0, end - n), end);
+  if (kind === "png") return String.fromCharCode(...tail(8).subarray(0, 4)) === "IEND";
+  if (kind === "jpeg") return tail(2)[0] === 0xff && tail(2)[1] === 0xd9;
+  if (kind === "gif") return tail(1)[0] === 0x3b;
+  return true;
+}
+
 function toDataUrl(bytes: Uint8Array): string | null {
-  const mime = DECODABLE[sniff(bytes)];
-  return mime ? `data:${mime};base64,${toBase64(bytes)}` : null;
+  const kind = sniff(bytes);
+  const mime = DECODABLE[kind];
+  return mime && looksComplete(bytes, kind) ? `data:${mime};base64,${toBase64(bytes)}` : null;
 }
 
 function publicHttpUrl(raw: string): URL | null {
@@ -913,7 +925,8 @@ export async function renderProfileOg(profile: ProfileDoc, views: number, opts: 
 
   /* ---- raster layers (background, frosted glass, soft shadow) ----- */
   const bgSvg = backgroundSvg(d, W, H, bgImage);
-  const bg = d.background.type === "aurora" ? rasterize(bgSvg, W / 3) : svgData(bgSvg);
+  const noisy = d.background.type === "pattern" && d.background.pattern === "noise";
+  const bg = d.background.type === "aurora" ? rasterize(bgSvg, W / 3) : noisy ? rasterize(bgSvg, W / 2) : svgData(bgSvg);
   const glassBlur = opacity < 0.98 ? Math.max(0, Number(d.card.blur) || 0) * 1.2 : 0;
   const frosted = glassBlur > 0 ? rasterize(backgroundSvg(d, W, H, bgImage, glassBlur), W / 4) : null;
   const box = { x: cardX, y: cardY, w: cardW, h: cardH, r: radius };
