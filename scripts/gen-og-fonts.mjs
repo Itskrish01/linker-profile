@@ -23,8 +23,8 @@ const FONTS = [
   ["INTER_600", "Inter", 600, "@fontsource/inter/files/inter-latin-600-normal.woff"],
   // Latin Extended (Ł, ř, ş, ő…) so names like "Łukasz Dvořák" render. 500
   // text falls back to the nearest embedded weight for these glyphs.
-  ["INTER_EXT_400", "Inter", 400, "@fontsource/inter/files/inter-latin-ext-400-normal.woff"],
-  ["INTER_EXT_600", "Inter", 600, "@fontsource/inter/files/inter-latin-ext-600-normal.woff"],
+  ["INTER_EXT_400", "Inter Ext", 400, "@fontsource/inter/files/inter-latin-ext-400-normal.woff"],
+  ["INTER_EXT_600", "Inter Ext", 600, "@fontsource/inter/files/inter-latin-ext-600-normal.woff"],
   ["GEIST_MONO_400", "Geist Mono", 400, "@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff"],
   ["GEIST_MONO_500", "Geist Mono", 500, "@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff"],
 ];

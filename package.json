@@ -10,7 +10,10 @@
     "start": "vite preview",
     "typecheck": "tsc",
     "preview": "vite preview",
-    "icons": "node scripts/gen-icons.mjs"
+    "icons": "node scripts/gen-icons.mjs",
+    "og:home": "node scripts/gen-og-home.mjs",
+    "og:fonts": "node scripts/gen-og-fonts.mjs",
+    "og:preview": "node scripts/og-preview.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

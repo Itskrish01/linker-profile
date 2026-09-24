@@ -245,6 +245,19 @@ export function Tags({ ctx, className }: { ctx: RenderCtx; className?: string })
   );
 }
 
+/** Black or white — whichever reads better on the given hex colour. */
+export function readableOn(hex: string): string {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#ffffff";
+  const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.4 ? "#0a0a0a" : "#ffffff";
+}
+
 /* ------------------------------------------------------------------ */
 /*  Views                                                              */
 /* ------------------------------------------------------------------ */
@@ -258,7 +271,7 @@ export const statNumber = (n: number) => (n < 10000 ? fullNumber(n) : formattedN
  * Layouts that render the view counter inside the card themselves, so the
  * footer meta bar leaves it out. Add a layout here if it shows views inline.
  */
-export const INLINE_VIEWS_LAYOUTS: LayoutId[] = ["terminal"];
+export const INLINE_VIEWS_LAYOUTS: LayoutId[] = ["terminal", "bento"];
 
 export function ViewsBadge({ ctx, className }: { ctx: RenderCtx; className?: string }) {
   if (!ctx.design.extras.showViews) return null;

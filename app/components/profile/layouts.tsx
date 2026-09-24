@@ -22,6 +22,7 @@ import {
   MetaRow,
   metaItems,
   PreviewImg,
+  readableOn,
   StatusLine,
   StatusPill,
   Tags,
@@ -362,15 +363,6 @@ function EditorialRow({ block, n, ctx }: { block: Block; n: number; ctx: RenderC
           {title}
         </span>
         {block.subtitle && <span className="mt-1 block text-[13.5px] lp-muted">{block.subtitle}</span>}
-        {variant === "card" && (
-          <span className="mt-3 block aspect-[2.2/1] overflow-hidden" style={{ borderRadius: "max(2px, calc(var(--lp-tile-radius) * 0.4))" }}>
-            <PreviewImg
-              src={block.image}
-              onError={img.onError}
-              className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03] motion-reduce:transition-none"
-            />
-          </span>
-        )}
       </span>
       <span className="flex items-center gap-3 pt-1.5 text-xs lp-muted transition-colors group-hover:text-[color:var(--lp-text)]">
         {variant === "thumb" ? (
@@ -378,7 +370,7 @@ function EditorialRow({ block, n, ctx }: { block: Block; n: number; ctx: RenderC
             <PreviewImg
               src={block.image}
               onError={img.onError}
-              className="h-full w-full object-cover grayscale transition duration-500 group-hover:grayscale-0 motion-reduce:transition-none"
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transition-none"
             />
           </span>
         ) : (
@@ -386,6 +378,15 @@ function EditorialRow({ block, n, ctx }: { block: Block; n: number; ctx: RenderC
         )}
         <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       </span>
+      {variant === "card" && (
+        <span className="col-span-2 col-start-2 mt-3 block aspect-[2.2/1] overflow-hidden" style={{ borderRadius: "max(2px, calc(var(--lp-tile-radius) * 0.4))" }}>
+          <PreviewImg
+            src={block.image}
+            onError={img.onError}
+            className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03] motion-reduce:transition-none"
+          />
+        </span>
+      )}
     </a>
   );
 }
@@ -731,8 +732,8 @@ export function BadgeLayout({ ctx }: LayoutProps) {
         <div
           className="relative flex items-center justify-between px-5 pb-3 pt-5 text-[10px] font-semibold uppercase tracking-[0.22em]"
           style={{
-            background: "linear-gradient(135deg, var(--lp-accent), color-mix(in srgb, var(--lp-accent) 78%, #000))",
-            color: "var(--lp-card-solid)",
+            background: "linear-gradient(135deg, var(--lp-accent), color-mix(in srgb, var(--lp-accent) 82%, #000))",
+            color: readableOn(design.text.accent),
           }}
         >
           <span>Linker Pass</span>

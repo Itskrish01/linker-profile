@@ -4,37 +4,34 @@
  * all theme presets (via the demo profile), edge cases (long name, no bio,
  * emoji, many links…), the homepage and the unclaimed-username image.
  *
- *   node scripts/og-preview.mjs [outDir]      (default: ./.og-preview)
+ *   node scripts/og-preview.mjs [outDir]      (default: $TMPDIR/linker-og-preview)
  *
- * Set OG_AVATAR=/path/to/image to use a local avatar file for the demo profiles.
+ * Env:
+ *   OG_AVATAR=/path/to/image      use a local avatar (png/jpg/webp) for the demo profiles
+ *   OG_TWEMOJI_DIR=/path/to/svgs  serve Twemoji from disk (e.g. an unpacked @twemoji/svg)
+ *                                 instead of the CDN, for offline emoji checks
  */
-import { build } from "esbuild";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join, resolve } from "node:path";
+import { loadOgRenderer } from "./og-bundle.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = resolve(process.argv[2] ?? join(root, ".og-preview"));
+const outDir = resolve(process.argv[2] ?? join(tmpdir(), "linker-og-preview"));
 mkdirSync(outDir, { recursive: true });
+const og = await loadOgRenderer();
 
-const bundle = join(outDir, `.og-render-${process.pid}.mjs`);
-await build({
-  stdin: {
-    contents: `export * from "./netlify/lib/og-render.tsx"; export { demoProfile } from "./app/lib/demo"; export { THEMES } from "./app/lib/design";`,
-    resolveDir: root,
-    loader: "ts",
-  },
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  target: "node20",
-  jsx: "automatic",
-  external: ["@resvg/resvg-js", "satori", "react"],
-  outfile: bundle,
-  logLevel: "error",
-});
-const og = await import(pathToFileURL(bundle).href);
-rmSync(bundle, { force: true });
+if (process.env.OG_TWEMOJI_DIR) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const m = /twemoji@[^/]+\/assets\/svg\/([0-9a-f-]+)\.svg$/.exec(String(url));
+    if (!m) return real(url, init);
+    try {
+      return new Response(readFileSync(join(process.env.OG_TWEMOJI_DIR, `${m[1]}.svg`)), { headers: { "content-type": "image/svg+xml" } });
+    } catch {
+      return new Response("not found", { status: 404 });
+    }
+  };
+}
 
 const mime = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 const avatarUrl = process.env.OG_AVATAR

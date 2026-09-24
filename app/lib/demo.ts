@@ -41,50 +41,50 @@ export function svgPoster(title: string, colors: PosterColors, variant: PosterVa
   let body = "";
   switch (variant) {
     case "type":
+      // Motif centred so a square thumbnail crop still reads.
       body = `
-        <circle cx='905' cy='300' r='250' fill='${accent}'/>
-        <circle cx='905' cy='300' r='250' fill='none' stroke='${ink}' stroke-width='2' stroke-dasharray='2 10' transform='translate(-34 22)'/>
-        <text x='600' y='505' font-family="${SERIF}" font-size='560' font-style='italic' fill='${ink}' letter-spacing='-24'>Aa</text>
-        <line x1='72' y1='92' x2='1128' y2='92' stroke='${ink}' stroke-width='2'/>
-        <text x='72' y='72' font-family="${SANS}" font-size='26' font-weight='600' letter-spacing='6' fill='${ink}'>${t.toUpperCase()}</text>
-        <text x='1128' y='72' text-anchor='end' font-family="${MONO}" font-size='24' fill='${ink}' opacity='.7'>Regular — Black</text>
-        <text x='72' y='258' font-family="${SERIF}" font-size='132' fill='${ink}' letter-spacing='-4'>Hand-set</text>
-        <text x='72' y='388' font-family="${SERIF}" font-size='132' font-style='italic' fill='${ink}' letter-spacing='-4'>&amp; honest.</text>
-        <text x='72' y='566' font-family="${MONO}" font-size='24' fill='${ink}' opacity='.75'>ABCDEFGHIJKLM 0123456789 &amp;?!</text>`;
+        <circle cx='640' cy='318' r='214' fill='${accent}'/>
+        <circle cx='640' cy='318' r='214' fill='none' stroke='${ink}' stroke-width='2' stroke-dasharray='2 10' transform='translate(-40 18)'/>
+        <text x='600' y='470' text-anchor='middle' font-family="${SERIF}" font-size='430' font-style='italic' fill='${ink}' letter-spacing='-18'>Aa</text>
+        <line x1='64' y1='84' x2='1136' y2='84' stroke='${ink}' stroke-width='2'/>
+        <text x='64' y='64' font-family="${SANS}" font-size='24' font-weight='700' letter-spacing='6' fill='${ink}'>${t.toUpperCase()}</text>
+        <text x='1136' y='64' text-anchor='end' font-family="${MONO}" font-size='22' fill='${ink}' opacity='.7'>6 weights · Regular — Black</text>
+        <line x1='64' y1='546' x2='1136' y2='546' stroke='${ink}' stroke-width='2'/>
+        <text x='64' y='590' font-family="${MONO}" font-size='22' fill='${ink}' opacity='.75'>ABCDEFGHIJKLM 0123456789 &amp;?!</text>
+        <text x='1136' y='590' text-anchor='end' font-family="${SERIF}" font-size='30' font-style='italic' fill='${ink}'>Hand-set &amp; honest.</text>`;
       break;
     case "journal":
       body = `
-        <g stroke='${ink}' stroke-opacity='.16' stroke-width='2'>${Array.from({ length: 12 }, (_, i) => `<line x1='0' y1='${70 + i * 48}' x2='1200' y2='${70 + i * 48}'/>`).join("")}</g>
-        <circle cx='930' cy='250' r='150' fill='${accent}'/>
-        <rect x='780' y='250' width='300' height='300' fill='${bg}'/>
-        <path d='M780 250 H1080' stroke='${ink}' stroke-width='3'/>
-        <path d='M820 330 q40 -26 80 0 t80 0 t80 0' fill='none' stroke='${soft}' stroke-width='5' stroke-linecap='round'/>
-        <path d='M820 394 q40 -26 80 0 t80 0 t80 0' fill='none' stroke='${soft}' stroke-width='5' stroke-linecap='round' opacity='.6'/>
-        <text x='80' y='130' font-family="${MONO}" font-size='24' letter-spacing='4' fill='${ink}' opacity='.7'>ENTRY 014 · NOTES FROM THE BENCH</text>
-        <text x='76' y='330' font-family="${SERIF}" font-size='150' font-style='italic' fill='${ink}' letter-spacing='-5'>${t}</text>
-        <text x='80' y='420' font-family="${SANS}" font-size='34' fill='${ink}' opacity='.75'>Process, tools &amp; the odd failed glyph.</text>`;
+        <g stroke='${ink}' stroke-opacity='.14' stroke-width='2'>${Array.from({ length: 12 }, (_, i) => `<line x1='0' y1='${58 + i * 48}' x2='1200' y2='${58 + i * 48}'/>`).join("")}</g>
+        <circle cx='600' cy='300' r='168' fill='${accent}'/>
+        <rect x='380' y='300' width='440' height='200' fill='${bg}'/>
+        <path d='M392 300 H808' stroke='${ink}' stroke-width='3' stroke-linecap='round'/>
+        <path d='M446 356 q38 -24 77 0 t77 0 t77 0 t77 0' fill='none' stroke='${soft}' stroke-width='6' stroke-linecap='round'/>
+        <path d='M486 412 q38 -24 77 0 t77 0 t77 0' fill='none' stroke='${soft}' stroke-width='6' stroke-linecap='round' opacity='.55'/>
+        <text x='64' y='92' font-family="${MONO}" font-size='22' letter-spacing='4' fill='${ink}' opacity='.7'>ENTRY 014</text>
+        <text x='1136' y='92' text-anchor='end' font-family="${MONO}" font-size='22' letter-spacing='4' fill='${ink}' opacity='.7'>NOTES FROM THE BENCH</text>
+        <text x='600' y='580' text-anchor='middle' font-family="${SERIF}" font-size='64' font-style='italic' fill='${ink}' letter-spacing='-1'>${t}</text>`;
       break;
     case "calendar": {
       const dots: string[] = [];
       for (let r = 0; r < 5; r++)
         for (let c = 0; c < 7; c++) {
-          const x = 700 + c * 62;
+          const x = 414 + c * 62;
           const y = 190 + r * 62;
           const hot = r === 2 && c === 4;
           dots.push(
             hot
-              ? `<circle cx='${x}' cy='${y}' r='27' fill='${ink}'/><text x='${x}' y='${y + 9}' text-anchor='middle' font-family="${SANS}" font-size='24' font-weight='700' fill='${bg}'>${r * 7 + c + 1}</text>`
+              ? `<circle cx='${x}' cy='${y}' r='27' fill='${ink}'/><text x='${x}' y='${y + 8}' text-anchor='middle' font-family="${SANS}" font-size='22' font-weight='700' fill='${bg}'>${r * 7 + c + 1}</text>`
               : `<circle cx='${x}' cy='${y}' r='${(r + c) % 3 === 0 ? 6 : 4}' fill='${ink}' opacity='${(r * 7 + c) % 5 === 0 ? 0.55 : 0.22}'/>`
           );
         }
       body = `
-        <circle cx='180' cy='560' r='300' fill='${accent}'/>
-        <circle cx='330' cy='520' r='190' fill='${soft}' opacity='.85'/>
-        <rect x='652' y='132' width='468' height='360' rx='36' fill='none' stroke='${ink}' stroke-opacity='.18' stroke-width='2'/>
+        <circle cx='120' cy='600' r='260' fill='${accent}'/>
+        <circle cx='1110' cy='40' r='200' fill='${soft}' opacity='.9'/>
+        <rect x='366' y='128' width='468' height='372' rx='40' fill='${bg}' stroke='${ink}' stroke-opacity='.16' stroke-width='2'/>
         ${dots.join("")}
-        <text x='80' y='130' font-family="${MONO}" font-size='24' letter-spacing='4' fill='${ink}' opacity='.7'>30 MIN · VIDEO CALL</text>
-        <text x='76' y='250' font-family="${SANS}" font-size='84' font-weight='700' fill='${ink}' letter-spacing='-3'>${t.split(" ").slice(0, 2).join(" ")}</text>
-        <text x='76' y='340' font-family="${SANS}" font-size='84' font-weight='700' fill='${ink}' letter-spacing='-3'>${t.split(" ").slice(2).join(" ")}</text>`;
+        <text x='64' y='92' font-family="${SANS}" font-size='36' font-weight='700' fill='${ink}' letter-spacing='-1'>${t}</text>
+        <text x='1136' y='590' text-anchor='end' font-family="${MONO}" font-size='22' letter-spacing='4' fill='${ink}' opacity='.75'>30 MIN · VIDEO CALL</text>`;
       break;
     }
     case "orbit":
