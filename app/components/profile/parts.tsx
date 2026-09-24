@@ -9,9 +9,9 @@ import {
   Mail,
   MapPin,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { initials, toHref } from "~/lib/profile";
-import type { Block, DesignConfig, ProfileDoc } from "~/lib/types";
+import type { Block, DesignConfig, LayoutId, ProfileDoc } from "~/lib/types";
 import { cn, formattedNumber } from "~/lib/utils";
 
 export interface RenderCtx {
@@ -49,10 +49,20 @@ export function entranceVariants(design: DesignConfig): { container: Variants; i
   };
 }
 
-export function Item({ children, className, design }: { children: ReactNode; className?: string; design: DesignConfig }) {
+export function Item({
+  children,
+  className,
+  design,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  design: DesignConfig;
+  style?: React.CSSProperties;
+}) {
   const { item } = entranceVariants(design);
   return (
-    <motion.div variants={item} className={className}>
+    <motion.div variants={item} className={className} style={style}>
       {children}
     </motion.div>
   );
@@ -64,21 +74,26 @@ export function Item({ children, className, design }: { children: ReactNode; cla
 
 export function Avatar({ ctx, className, style, size }: { ctx: RenderCtx; className?: string; style?: React.CSSProperties; size?: number }) {
   const { profile, design } = ctx;
+  const [failed, setFailed] = useState<string | null>(null);
   if (design.avatar.hidden) return null;
   if (size) style = { ...style, ["--lp-avatar" as string]: `${size}px` };
   const shape = `lp-avatar lp-avatar-${design.avatar.shape}`;
-  if (!profile.avatarUrl) {
+  if (!profile.avatarUrl || failed === profile.avatarUrl) {
     return (
-      <div
-        className={cn(shape, "grid place-items-center select-none", className)}
-        style={{ ...style, fontFamily: "var(--lp-heading)", fontSize: "calc(var(--lp-avatar) * 0.36)", color: "var(--lp-text)" }}
-        aria-hidden
-      >
-        {initials(profile.displayName)}
+      <div className={cn(shape, "lp-avatar-empty grid place-items-center select-none", className)} style={style} aria-hidden>
+        <span>{initials(profile.displayName) || "✦"}</span>
       </div>
     );
   }
-  return <img src={profile.avatarUrl} alt={profile.displayName} className={cn(shape, className)} style={style} />;
+  return (
+    <img
+      src={profile.avatarUrl}
+      alt={profile.displayName}
+      className={cn(shape, className)}
+      style={style}
+      onError={() => setFailed(profile.avatarUrl)}
+    />
+  );
 }
 
 export function DisplayName({
@@ -86,19 +101,21 @@ export function DisplayName({
   className,
   italicLast,
   as: Tag = "h1",
+  style,
 }: {
   ctx: RenderCtx;
   className?: string;
   italicLast?: boolean;
   as?: "h1" | "h2";
+  style?: React.CSSProperties;
 }) {
   const { profile, design } = ctx;
-  const words = profile.displayName.trim().split(/\s+/);
+  const words = (profile.displayName.trim() || `@${profile.username}`).split(/\s+/);
   const last = words.length > 1 && italicLast ? words.pop() : null;
   return (
     <Tag
-      className={cn("lp-heading", className)}
-      style={{ fontSize: "var(--lp-name-size)", fontStyle: design.text.headingItalic ? "italic" : undefined }}
+      className={cn("lp-heading lp-name", className)}
+      style={{ fontSize: "var(--lp-name-size)", fontStyle: design.text.headingItalic ? "italic" : undefined, ...style }}
     >
       {words.join(" ")}
       {last && (
@@ -110,7 +127,7 @@ export function DisplayName({
       {design.extras.verified && (
         <BadgeCheck
           aria-label="Verified"
-          className="ml-2 inline-block h-[0.5em] w-[0.5em] -translate-y-[0.1em] align-middle"
+          className="ml-[0.18em] inline-block h-[0.52em] w-[0.52em] -translate-y-[0.08em] align-middle"
           style={{ color: "var(--lp-accent)" }}
         />
       )}
@@ -118,33 +135,58 @@ export function DisplayName({
   );
 }
 
-export function StatusLine({ ctx, className }: { ctx: RenderCtx; className?: string }) {
+/** "@handle · pronouns" line under the name. */
+export function Handle({ ctx, className }: { ctx: RenderCtx; className?: string }) {
   const { profile } = ctx;
-  if (!profile.status.text && !profile.available) return null;
+  return (
+    <p className={cn("lp-handle", className)}>
+      <span>@{profile.username}</span>
+      {profile.pronouns && (
+        <>
+          <span className="lp-dot" aria-hidden />
+          <span>{profile.pronouns}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+export function AvailablePill({ ctx, className, label = "Available for work" }: { ctx: RenderCtx; className?: string; label?: string }) {
+  if (!ctx.profile.available) return null;
+  return (
+    <span className={cn("lp-chip lp-chip-live", className)}>
+      <span className="lp-live-dot" aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+export function StatusPill({ ctx, className }: { ctx: RenderCtx; className?: string }) {
+  const { status } = ctx.profile;
+  if (!status.text) return null;
+  return (
+    <span className={cn("lp-chip", className)}>
+      {status.emoji && <span aria-hidden>{status.emoji}</span>}
+      <span className="truncate">{status.text}</span>
+    </span>
+  );
+}
+
+export function StatusLine({ ctx, className, hideAvailable }: { ctx: RenderCtx; className?: string; hideAvailable?: boolean }) {
+  const { profile } = ctx;
+  const showAvail = profile.available && !hideAvailable;
+  if (!profile.status.text && !showAvail) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      {profile.available && (
-        <span className="lp-chip">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-          </span>
-          Available for work
-        </span>
-      )}
-      {profile.status.text && (
-        <span className="lp-chip">
-          {profile.status.emoji && <span aria-hidden>{profile.status.emoji}</span>}
-          {profile.status.text}
-        </span>
-      )}
+      {showAvail && <AvailablePill ctx={ctx} />}
+      <StatusPill ctx={ctx} />
     </div>
   );
 }
 
 export function Bio({ ctx, className }: { ctx: RenderCtx; className?: string }) {
   if (!ctx.profile.bio) return null;
-  return <p className={cn("whitespace-pre-line text-[15px] leading-relaxed lp-muted", className)}>{ctx.profile.bio}</p>;
+  return <p className={cn("lp-bio whitespace-pre-line text-balance", className)}>{ctx.profile.bio}</p>;
 }
 
 export function metaItems(profile: ProfileDoc) {
@@ -163,19 +205,20 @@ export function metaItems(profile: ProfileDoc) {
   return items;
 }
 
-export function MetaChips({ ctx, className }: { ctx: RenderCtx; className?: string }) {
+/** Quiet inline row of location / work / website — icons + text, no pills. */
+export function MetaRow({ ctx, className }: { ctx: RenderCtx; className?: string }) {
   const items = metaItems(ctx.profile);
   if (!items.length) return null;
   return (
-    <div className={cn("flex flex-wrap gap-1.5", className)}>
+    <div className={cn("lp-meta", className)}>
       {items.map((m) =>
         m.href ? (
-          <a key={m.key} href={m.href} target="_blank" rel="noopener noreferrer" className="lp-chip hover:opacity-80">
+          <a key={m.key} href={m.href} target="_blank" rel="noopener noreferrer me" className="lp-meta-item lp-meta-link">
             {m.icon}
             <span className="max-w-[16rem] truncate">{m.label}</span>
           </a>
         ) : (
-          <span key={m.key} className="lp-chip">
+          <span key={m.key} className="lp-meta-item">
             {m.icon}
             <span className="max-w-[16rem] truncate">{m.label}</span>
           </span>
@@ -185,29 +228,46 @@ export function MetaChips({ ctx, className }: { ctx: RenderCtx; className?: stri
   );
 }
 
+/** @deprecated kept for compatibility — renders the quieter MetaRow. */
+export const MetaChips = MetaRow;
+
 export function Tags({ ctx, className }: { ctx: RenderCtx; className?: string }) {
   if (!ctx.profile.tags.length) return null;
   return (
     <div className={cn("flex flex-wrap gap-1.5", className)}>
       {ctx.profile.tags.map((t) => (
-        <span
-          key={t}
-          className="rounded-full px-2.5 py-1 text-xs"
-          style={{ boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--lp-text) 16%, transparent)" }}
-        >
-          #{t}
+        <span key={t} className="lp-tag">
+          <span className="opacity-50">#</span>
+          {t}
         </span>
       ))}
     </div>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/*  Views                                                              */
+/* ------------------------------------------------------------------ */
+
+export const viewsLabel = (n: number) => (n === 1 ? "view" : "views");
+export const fullNumber = (n: number) => n.toLocaleString("en-US");
+/** Compact under the hood but keeps precision for small numbers (2,481 not 2.5K). */
+export const statNumber = (n: number) => (n < 10000 ? fullNumber(n) : formattedNumber(n));
+
+/**
+ * Layouts that render the view counter inside the card themselves, so the
+ * footer meta bar leaves it out. Add a layout here if it shows views inline.
+ */
+export const INLINE_VIEWS_LAYOUTS: LayoutId[] = ["terminal"];
+
 export function ViewsBadge({ ctx, className }: { ctx: RenderCtx; className?: string }) {
   if (!ctx.design.extras.showViews) return null;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs lp-muted", className)} title={`${ctx.views} profile views`}>
-      <Eye className="h-3.5 w-3.5" />
-      {formattedNumber(ctx.views)} {ctx.views === 1 ? "view" : "views"}
+    <span className={cn("inline-flex items-center gap-1.5 tabular-nums", className)} title={`${fullNumber(ctx.views)} profile ${viewsLabel(ctx.views)}`}>
+      <Eye className="h-3.5 w-3.5" aria-hidden />
+      <span>
+        <strong className="font-semibold">{formattedNumber(ctx.views)}</strong> {viewsLabel(ctx.views)}
+      </span>
     </span>
   );
 }
@@ -225,41 +285,139 @@ export function hostOf(url: string): string {
 }
 
 export function Favicon({ url, className }: { url: string; className?: string }) {
+  const [failed, setFailed] = useState(false);
   const host = hostOf(url);
   if (!host || host === "#") return null;
+  if (failed) return <Globe className={cn("h-[18px] w-[18px] opacity-70", className)} aria-hidden />;
   return (
     <img
       src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`}
       alt=""
       loading="lazy"
       className={cn("h-5 w-5 rounded-[5px]", className)}
+      onError={() => setFailed(true)}
     />
   );
 }
 
-export function LinkButton({ block, ctx, className }: { block: Block; ctx: RenderCtx; className?: string }) {
+/** Tracks whether a (possibly broken) preview image is usable. */
+export function useImage(src: string | undefined) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const ok = !!src && src.trim() !== "" && failed !== src;
+  return { ok, onError: () => setFailed(src ?? "") };
+}
+
+/** Emoji or favicon fallback for a link. */
+export function LinkGlyph({ block, className }: { block: Block; className?: string }) {
+  return block.emoji ? <span className={className}>{block.emoji}</span> : <Favicon url={block.url} className={className} />;
+}
+
+export function PreviewImg({
+  src,
+  onError,
+  className,
+  alt = "",
+}: {
+  src: string;
+  onError: () => void;
+  className?: string;
+  alt?: string;
+}) {
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      draggable={false}
+      onError={onError}
+      className={className}
+    />
+  );
+}
+
+/** How a link should render given the design's preview style. */
+export function linkVariant(block: Block, design: DesignConfig, hasImage: boolean): "button" | "thumb" | "card" {
+  const mode = design.buttons.preview ?? "thumbnail";
+  if (mode === "icon" || !hasImage) return "button";
+  if (mode === "card") return "card";
+  return block.featured ? "card" : "thumb";
+}
+
+function linkProps(block: Block, ctx: RenderCtx) {
+  return {
+    href: toHref(block.url),
+    target: "_blank",
+    rel: "noopener noreferrer",
+    onClick: () => ctx.onBlockClick(block),
+  } as const;
+}
+
+export function LinkButton({ block, ctx, className, compact }: { block: Block; ctx: RenderCtx; className?: string; compact?: boolean }) {
   const { design } = ctx;
   const b = design.buttons;
+  const img = useImage(block.image);
+  const variant = linkVariant(block, design, img.ok);
+  const title = block.title || hostOf(block.url);
+
+  if (variant === "card") {
+    return (
+      <a
+        {...linkProps(block, ctx)}
+        data-featured={block.featured}
+        data-compact={compact || undefined}
+        className={cn("lp-lcard", `lp-btn-${b.style}`, `lp-hover-${b.hover}`, className)}
+      >
+        <span className="lp-lcard-media">
+          <PreviewImg src={block.image} onError={img.onError} />
+        </span>
+        <span className="lp-lcard-body">
+          <span className="lp-lcard-text">
+            <span className="lp-lcard-title">{title}</span>
+            {block.subtitle && <span className="lp-lcard-sub">{block.subtitle}</span>}
+            <span className="lp-lcard-host">
+              {b.showIcons && <LinkGlyph block={block} className="lp-lcard-glyph" />}
+              <span className="truncate">{hostOf(block.url)}</span>
+            </span>
+          </span>
+          <span className="lp-lcard-go" aria-hidden>
+            <ArrowUpRight className="h-4 w-4" />
+          </span>
+        </span>
+      </a>
+    );
+  }
+
+  const thumb = variant === "thumb";
   return (
     <a
-      href={toHref(block.url)}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={() => ctx.onBlockClick(block)}
+      {...linkProps(block, ctx)}
       data-align={b.align}
       data-featured={block.featured}
+      data-thumb={thumb || undefined}
       className={cn("lp-btn", `lp-btn-${b.style}`, `lp-hover-${b.hover}`, className)}
     >
-      {b.showIcons && (
-        <span className="lp-btn-icon" aria-hidden>
-          {block.emoji ? block.emoji : <Favicon url={block.url} />}
+      {thumb ? (
+        <span className="lp-btn-thumb" aria-hidden>
+          <PreviewImg src={block.image} onError={img.onError} />
         </span>
+      ) : (
+        b.showIcons && (
+          <span className="lp-btn-icon" aria-hidden>
+            <LinkGlyph block={block} />
+          </span>
+        )
       )}
       <span className="lp-btn-label">
-        <span className="block truncate">{block.title || hostOf(block.url)}</span>
-        {block.subtitle && <span className="block truncate text-[12.5px] font-normal opacity-70">{block.subtitle}</span>}
+        <span className="block truncate">{title}</span>
+        {block.subtitle && <span className="lp-btn-sub">{block.subtitle}</span>}
       </span>
-      {b.showIcons && <ArrowUpRight className="lp-btn-end h-4 w-4" aria-hidden />}
+      {(b.showIcons || thumb) && (
+        <span className="lp-btn-end" aria-hidden>
+          {b.showIcons && <ArrowUpRight className="h-4 w-4" />}
+        </span>
+      )}
     </a>
   );
 }
@@ -289,25 +447,20 @@ export function spotifyEmbed(url: string): string | null {
   }
 }
 
-export function BlockView({ block, ctx, className }: { block: Block; ctx: RenderCtx; className?: string }) {
+export function BlockView({ block, ctx, className, compact }: { block: Block; ctx: RenderCtx; className?: string; compact?: boolean }) {
   switch (block.type) {
     case "link":
-      return <LinkButton block={block} ctx={ctx} className={className} />;
+      return <LinkButton block={block} ctx={ctx} className={className} compact={compact} />;
     case "header":
       return (
-        <h2 className={cn("lp-heading pt-3 text-[1.35rem]", className)} style={{ fontStyle: ctx.design.text.headingItalic ? "italic" : undefined }}>
+        <h2 className={cn("lp-section-title", className)} style={{ fontStyle: ctx.design.text.headingItalic ? "italic" : undefined }}>
           {block.title}
         </h2>
       );
     case "text":
-      return <p className={cn("whitespace-pre-line text-[15px] leading-relaxed", className)}>{block.title}</p>;
+      return <p className={cn("lp-bio whitespace-pre-line", className)}>{block.title}</p>;
     case "divider":
-      return (
-        <hr
-          className={cn("my-2 border-0 h-px", className)}
-          style={{ background: "color-mix(in srgb, var(--lp-text) 14%, transparent)" }}
-        />
-      );
+      return <hr className={cn("lp-divider", className)} />;
     case "image":
       if (!block.url) return null;
       return (
@@ -335,13 +488,13 @@ export function BlockView({ block, ctx, className }: { block: Block; ctx: Render
     case "spotify": {
       const src = spotifyEmbed(block.url);
       if (!src) return null;
-      const compact = /\/(track|episode)\//.test(src);
+      const compactEmbed = /\/(track|episode)\//.test(src);
       return (
         <iframe
           src={src}
           title={block.title || "Spotify"}
           className={cn("w-full", className)}
-          style={{ borderRadius: 14, height: compact ? 152 : 352 }}
+          style={{ borderRadius: 14, height: compactEmbed ? 152 : 352 }}
           loading="lazy"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
         />
@@ -352,4 +505,17 @@ export function BlockView({ block, ctx, className }: { block: Block; ctx: Render
 
 export function visibleBlocks(profile: ProfileDoc): Block[] {
   return profile.blocks.filter((b) => b.enabled && (b.type === "divider" || b.title.trim() || b.url.trim()));
+}
+
+/** Placeholder shown in the editor preview when there is nothing to show yet. */
+export function EmptyLinks({ ctx, className }: { ctx: RenderCtx; className?: string }) {
+  if (!ctx.preview) return null;
+  return (
+    <div className={cn("lp-empty", className)}>
+      <span className="lp-empty-icon" aria-hidden>
+        <ArrowUpRight className="h-4 w-4" />
+      </span>
+      <span>Your links will appear here</span>
+    </div>
+  );
 }
