@@ -11,9 +11,9 @@ export function Quote() {
     <section aria-label="What Linker is" className="pt-24 sm:pt-32 lg:pt-36">
       <div className={PAGE}>
         <Reveal>
-          <p className="display max-w-[30ch] text-balance text-[26px] leading-[1.2] text-ink sm:text-subheading lg:text-[40px] lg:leading-[1.12]">
+          <p className="display max-w-[940px] text-balance text-[26px] leading-[1.2] text-ink sm:text-subheading lg:text-[40px] lg:leading-[1.12]">
             A link page should look like the person who made it.{" "}
-            <span className="text-pewter">
+            <span className="text-fog">
               Linker gives you {LAYOUTS.length} layouts, {THEMES.length} themes and {FONTS.length} fonts to
               start from — and every knob underneath, down to the way the cursor moves.
             </span>

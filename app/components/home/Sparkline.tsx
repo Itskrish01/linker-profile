@@ -51,10 +51,9 @@ export function Sparkline({ values, width = 480, height = 120, className = "", e
         d={d}
         fill="none"
         stroke="#0a0a0a"
-        strokeWidth={1.5}
+        strokeWidth={1.3}
         strokeLinecap="round"
         strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
         initial={reduce ? false : { pathLength: 0 }}
         whileInView={{ pathLength: 1 }}
         viewport={{ once: true }}
