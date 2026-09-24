@@ -1,3 +1,4 @@
+import { DEFAULT_BENTO } from "./bento";
 import { applyTheme, DEFAULT_DESIGN } from "./design";
 import { newBlock, newSocial } from "./profile";
 import type { ProfileDoc } from "./types";
@@ -152,6 +153,7 @@ export function demoProfile(themeId = "studio", patch: Partial<ProfileDoc> = {})
       newBlock("link", { title: "Letterforms newsletter", url: "https://example.com/newsletter", emoji: "✉️" }),
     ],
     design: applyTheme(DEFAULT_DESIGN, themeId),
+    bento: DEFAULT_BENTO,
     seo: { title: "", description: "" },
     createdAt: Date.UTC(2024, 0, 1),
     updatedAt: Date.UTC(2024, 0, 1),
