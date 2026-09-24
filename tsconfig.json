@@ -7,6 +7,18 @@
     "**/.client/**/*.ts",
     "**/.client/**/*.tsx"
   ],
+  // Legacy Prisma/uploadthing files from before the Firebase migration — unused
+  // and safe to delete. Remove this list once they're gone.
+  "exclude": [
+    "node_modules",
+    "app/utils",
+    "app/hooks/useUser.ts",
+    "app/components/theme-toggle.tsx",
+    "app/routes/action.set-theme.ts",
+    "app/routes/api.links",
+    "app/routes/api.uploadthing.ts",
+    "app/routes/api.v1.upload-image"
+  ],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "types": ["@remix-run/node", "vite/client"],

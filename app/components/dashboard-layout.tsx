@@ -1,165 +1,191 @@
-import React, { useState } from "react";
+import { NavLink, useLocation } from "@remix-run/react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  LinkIcon,
-  UserCircle,
-  Menu,
-  LogOutIcon,
+  ArrowUpRight,
+  BarChart3,
+  Check,
+  CloudOff,
+  Eye,
+  Link2,
+  Loader2,
+  LogOut,
+  MousePointer2,
   Palette,
-  Copy,
+  Settings,
+  Share2,
+  UserRound,
+  X,
 } from "lucide-react";
-import { Button } from "./ui/button";
-import { Form, useLocation, useNavigate } from "@remix-run/react";
+import { useState } from "react";
+import { LivePreview } from "~/components/dashboard/preview";
+import { Logo } from "~/components/logo";
+import { ShareSheet } from "~/components/profile-card";
+import { useEditor, type SaveState } from "~/lib/editor";
+import { initials } from "~/lib/profile";
 import { cn } from "~/lib/utils";
-import { ModeToggle } from "./theme-toggle";
-import { useTheme } from "remix-themes";
-import { useUser } from "~/hooks/useUser";
 
-const navLinks = [
-  {
-    to: "/dashboard/links",
-    icon: <LinkIcon className="w-4 h-4" />,
-    text: "Links",
-  },
-  {
-    to: "/dashboard/profile",
-    icon: <UserCircle className="w-4 h-4" />,
-    text: "Profile Details",
-  },
-  {
-    to: "/dashboard/decoration",
-    icon: <Palette className="w-4 h-4" />,
-    text: "Decoration",
-  },
+const NAV = [
+  { to: "/dashboard", label: "Overview", icon: BarChart3, end: true },
+  { to: "/dashboard/links", label: "Links", icon: Link2 },
+  { to: "/dashboard/profile", label: "Profile", icon: UserRound },
+  { to: "/dashboard/design", label: "Design", icon: Palette },
+  { to: "/dashboard/cursor", label: "Cursor", icon: MousePointer2 },
+  { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
-const NavButton = ({ to, icon, text, onClick, isActive }) => (
-  <Button
-    variant="ghost"
-    onClick={onClick}
-    className={cn(
-      "text-base font-semibold px-4 sm:px-8 text-dark dark:text-white py-3 sm:py-6 rounded-xl hover:bg-dark/10 dark:hover:bg-darkPrimary dark:hover:text-white w-full sm:w-auto",
-      isActive && "bg-dark/20 dark:bg-dark/30 dark:text-white"
-    )}
-  >
-    <span className="hidden sm:inline-block mr-2">{icon}</span>
-    {text}
-  </Button>
-);
+function SaveIndicator({ state }: { state: SaveState }) {
+  const map = {
+    saved: { icon: <Check className="h-3.5 w-3.5" />, text: "Saved" },
+    pending: { icon: <span className="h-1.5 w-1.5 rounded-full bg-ash" />, text: "Editing" },
+    saving: { icon: <Loader2 className="h-3.5 w-3.5 animate-spin" />, text: "Saving" },
+    error: { icon: <CloudOff className="h-3.5 w-3.5" />, text: "Not saved" },
+  }[state];
+  return (
+    <span className={cn("hidden items-center gap-1.5 text-xs sm:inline-flex", state === "error" ? "text-sienna" : "text-slate")} aria-live="polite">
+      {map.icon}
+      {map.text}
+    </span>
+  );
+}
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { profile, saveState } = useEditor();
+  const [shareOpen, setShareOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
-  const [theme] = useTheme();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { user: userProfile } = useUser();
-
-  const handleNavClick = (to) => {
-    navigate(to);
-    setIsMenuOpen(false);
-  };
+  const showPreview = location.pathname !== "/dashboard/settings";
 
   return (
-    <div className="container mx-auto md:p-4 max-w-7xl">
-      <header className="bg-lightPrimary dark:bg-darkSecondary md:rounded-2xl">
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4">
-          <div className="flex items-center space-x-2">
-            {theme === "dark" ? (
-              <img
-                src="/white-logo.png"
-                className="sm:h-14 h-10"
-                alt="Linker profile"
-              />
-            ) : (
-              <img
-                src="/logo-black.png"
-                className="sm:h-14 h-10"
-                alt="Linker profile"
-              />
-            )}
-          </div>
-          <div className="sm:hidden flex items-center">
-            <ModeToggle />
-            <Button
-              variant="ghost"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-2"
-            >
-              <Menu className="w-6 h-6" />
-            </Button>
-          </div>
-          <div className="hidden sm:flex items-center sm:space-x-2">
-            {navLinks.map((link) => (
-              <NavButton
-                key={link.to}
-                {...link}
-                onClick={() => handleNavClick(link.to)}
-                isActive={location.pathname === link.to}
-              />
-            ))}
-          </div>
-          <nav className="hidden sm:flex items-center space-x-2">
-            <a
-              href={
-                "https://linker-profile.vercel.app/" + userProfile?.username
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Preview"
-              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-6 py-3 rounded-xl"
-            >
-              View card
-            </a>
-
-            <Form action="/logout" method="post">
-              <Button
-                type="submit"
-                size="icon"
-                variant="ghost"
-                onClick={() => navigate("/preview")}
+    <div className="min-h-[100dvh] bg-paper">
+      <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
+          <Logo to="/dashboard" />
+          <nav className="no-scrollbar ml-2 hidden flex-1 items-center gap-1 overflow-x-auto md:flex" aria-label="Dashboard">
+            {NAV.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                prefetch="intent"
+                className={({ isActive }) =>
+                  cn(
+                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-450 transition",
+                    isActive ? "bg-ink text-white" : "text-slate hover:bg-mist hover:text-ink"
+                  )
+                }
               >
-                <LogOutIcon className="w-5 h-5 text-red-500" />
-              </Button>
-            </Form>
-            <ModeToggle />
+                <Icon className="h-4 w-4" />
+                {label}
+              </NavLink>
+            ))}
           </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <SaveIndicator state={saveState} />
+            <button type="button" onClick={() => setShareOpen(true)} className="pill-quiet !h-9 !px-3.5 text-sm" aria-label="Share">
+              <Share2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+            <a href={`/${profile.username}`} target="_blank" rel="noreferrer" className="pill-filled !h-9 !px-4 text-sm">
+              <span className="hidden sm:inline">View card</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((o) => !o)}
+                className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-peach text-[13px] font-480 text-sienna"
+                aria-label="Account menu"
+                aria-expanded={menuOpen}
+              >
+                {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(profile.displayName)}
+              </button>
+              <AnimatePresence>
+                {menuOpen && (
+                  <>
+                    <button type="button" className="fixed inset-0 z-40 cursor-default" aria-hidden tabIndex={-1} onClick={() => setMenuOpen(false)} />
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      className="absolute right-0 top-11 z-50 w-56 rounded-small bg-white p-1.5 shadow-popover"
+                    >
+                      <div className="px-3 py-2">
+                        <p className="truncate text-sm font-480">{profile.displayName}</p>
+                        <p className="truncate text-xs text-slate">/{profile.username}</p>
+                      </div>
+                      <NavLink to="/dashboard/settings" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm hover:bg-mist">
+                        <Settings className="h-4 w-4" /> Settings
+                      </NavLink>
+                      <NavLink to="/logout" className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-sienna hover:bg-peach/60">
+                        <LogOut className="h-4 w-4" /> Log out
+                      </NavLink>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
-        {isMenuOpen && (
-          <nav className="sm:hidden flex flex-col space-y-2 p-4">
-            {navLinks.map((link) => (
-              <NavButton
-                key={link.to}
-                {...link}
-                onClick={() => handleNavClick(link.to)}
-                isActive={location.pathname === link.to}
-              />
-            ))}
-            <a
-              href={
-                "https://linker-profile.vercel.app/" + userProfile?.username
+        {/* Mobile nav */}
+        <nav className="no-scrollbar flex gap-1 overflow-x-auto px-4 pb-3 md:hidden" aria-label="Dashboard sections">
+          {NAV.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-450",
+                  isActive ? "bg-ink text-white" : "bg-mist text-slate"
+                )
               }
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Preview"
-              className="border-dark text-base text-dark font-semibold hover:bg-dark/20 hover:text-darkPrimary dark:border-white/40 dark:text-white dark:hover:bg-dark dark:hover:text-white px-4 py-3 rounded-xl w-full"
             >
-              Preview
-            </a>
-            <Form action="/logout" method="post">
-              <Button
-                type="submit"
-                size="icon"
-                variant="outline"
-                onClick={() => navigate("/dashboard/profile")}
-                className="border-red-600 text-base font-semibold text-red-600 hover:bg-purple-50 hover:text-red-600 dark:border-red-400 dark:text-red-400  dark:hover:text-red-300 px-4 py-3 rounded-xl w-full"
-              >
-                <LogOutIcon className="w-5 h-5 text-red-500" />
-                <span className="ml-2">Logout</span>
-              </Button>
-            </Form>
-          </nav>
-        )}
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
       </header>
-      <main className="flex-grow mt-4">{children}</main>
+
+      <div className={cn("mx-auto max-w-[1440px] px-4 pb-24 pt-8 sm:px-6", showPreview && "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_460px]")}>
+        <main className="min-w-0">{children}</main>
+        {showPreview && (
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 h-[calc(100dvh-7.5rem)]">
+              <LivePreview className="h-full" />
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {showPreview && (
+        <button
+          type="button"
+          onClick={() => setPreviewOpen(true)}
+          className="pill-filled fixed bottom-5 left-1/2 z-40 -translate-x-1/2 shadow-float lg:hidden"
+        >
+          <Eye className="h-4 w-4" /> Preview
+        </button>
+      )}
+      <AnimatePresence>
+        {previewOpen && (
+          <motion.div
+            className="fixed inset-0 z-50 flex flex-col bg-paper p-4 lg:hidden"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", damping: 30, stiffness: 280 }}
+          >
+            <button type="button" onClick={() => setPreviewOpen(false)} className="mb-2 ml-auto grid h-9 w-9 place-items-center rounded-full bg-mist" aria-label="Close preview">
+              <X className="h-4 w-4" />
+            </button>
+            <LivePreview className="flex-1" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} profile={profile} />
     </div>
   );
 }
