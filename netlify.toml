@@ -1,5 +1,9 @@
-# Linker is a static single-page app (Remix SPA mode) plus one Netlify Function
-# (netlify/functions/uploadthing.ts) that signs image uploads.
+# Linker is a static single-page app (Remix SPA mode) plus a few small
+# serverless pieces in netlify/:
+#   functions/uploadthing.ts    signs image uploads          /api/uploadthing
+#   functions/link-preview.ts   reads a link's og:image      /api/link-preview
+#   functions/og.ts             renders share images         /og/:username.png
+#   edge-functions/meta.ts      per-page <meta> for crawlers (all HTML routes)
 [build]
   command = "npm run build"
   publish = "build/client"
@@ -14,6 +18,8 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+  # Native PNG renderer used by the OG image function.
+  external_node_modules = ["@resvg/resvg-js"]
 
 # Hashed build assets can be cached forever.
 [[headers]]
@@ -21,10 +27,20 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
-# Image uploads → the UploadThing function. Must come before the SPA fallback.
+# Serverless routes. These must come before the SPA fallback below.
 [[redirects]]
   from = "/api/uploadthing"
   to = "/.netlify/functions/uploadthing"
+  status = 200
+
+[[redirects]]
+  from = "/api/link-preview"
+  to = "/.netlify/functions/link-preview"
+  status = 200
+
+[[redirects]]
+  from = "/og/*"
+  to = "/.netlify/functions/og/:splat"
   status = 200
 
 # Every other route (/:username, /dashboard/…) is handled client-side.

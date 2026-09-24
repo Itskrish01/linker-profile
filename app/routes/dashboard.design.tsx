@@ -184,6 +184,13 @@ export default function DesignPage() {
           <Row label="Label alignment">
             <Segmented value={d.buttons.align} onChange={(align) => set("buttons", { align })} options={[{ value: "left", label: "Left" }, { value: "center", label: "Center" }]} />
           </Row>
+          <Row label="Link previews" hint="Show each link's preview image as a thumbnail, or as a large image card.">
+            <Segmented
+              value={d.buttons.preview}
+              onChange={(preview) => set("buttons", { preview })}
+              options={[{ value: "icon", label: "Icon" }, { value: "thumbnail", label: "Thumbnail" }, { value: "card", label: "Card" }]}
+            />
+          </Row>
           <Row label="Icons & arrows"><Toggle checked={d.buttons.showIcons} onChange={(showIcons) => set("buttons", { showIcons })} /></Row>
         </div>
       </Section>
