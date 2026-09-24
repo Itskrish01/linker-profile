@@ -12,7 +12,7 @@ export const meta: MetaFunction = () => [{ title: "Profile · Linker" }];
 const STATUS_EMOJI = ["✨", "☕", "🎧", "🚀", "🌱", "🏝️", "💻", "🎨", "📚", "🔥", "🌙", "🤝"];
 
 export default function ProfilePage() {
-  const { profile, update, user } = useEditor();
+  const { profile, update } = useEditor();
   const [uploading, setUploading] = useState(false);
   const [tagDraft, setTagDraft] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -24,7 +24,7 @@ export default function ProfilePage() {
     setUploading(true);
     try {
       const { uploadImage } = await import("~/lib/profile-service.client");
-      const { url, inline } = await uploadImage(user.uid, file, "avatar");
+      const { url, inline } = await uploadImage(file, "avatar");
       update({ avatarUrl: url });
       toast.success(inline ? "Photo saved (compressed inline)" : "Photo updated");
     } catch (e) {

@@ -14,9 +14,10 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { deleteUser, type User } from "firebase/auth";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { genUploader } from "uploadthing/client";
 import imageCompression from "browser-image-compression";
-import { db, storage, track } from "./firebase.client";
+import { auth, db, track } from "./firebase.client";
+import type { UploadRouter } from "../../netlify/functions/uploadthing";
 import { applyTheme } from "./design";
 import { createDefaultProfile, dayKey, normalizeProfile, normalizeStats } from "./profile";
 import type { ProfileDoc, StatsDoc } from "./types";
@@ -210,12 +211,16 @@ export type ImageKind = "avatar" | "cover" | "background";
 
 const IMAGE_LIMITS: Record<ImageKind, number> = { avatar: 640, cover: 1400, background: 1920 };
 
+// Served by netlify/functions/uploadthing.ts (see netlify.toml).
+const { uploadFiles } = genUploader<UploadRouter>({ url: "/api/uploadthing", package: "linker" });
+
 /**
- * Compress an image in the browser and upload it to Firebase Storage.
- * If Storage isn't enabled on the project, fall back to a small inline data
- * URL so the feature keeps working on the free plan.
+ * Compress an image in the browser and upload it to UploadThing through our
+ * Netlify Function (which checks the Firebase login). If uploads aren't
+ * available — e.g. plain `npm run dev` without Netlify — fall back to a small
+ * inline data URL so the feature keeps working.
  */
-export async function uploadImage(uid: string, file: File, kind: ImageKind): Promise<{ url: string; inline: boolean }> {
+export async function uploadImage(file: File, kind: ImageKind): Promise<{ url: string; inline: boolean }> {
   if (!file.type.startsWith("image/")) throw new Error("Please choose an image file.");
   const compressed = await imageCompression(file, {
     maxSizeMB: kind === "avatar" ? 0.35 : 0.9,
@@ -223,13 +228,21 @@ export async function uploadImage(uid: string, file: File, kind: ImageKind): Pro
     useWebWorker: true,
     fileType: "image/webp",
   });
+  const upload = new File([compressed], `${kind}-${Date.now()}.webp`, { type: "image/webp" });
+
   try {
-    const path = `users/${uid}/${kind}-${Date.now()}.webp`;
-    const r = ref(storage(), path);
-    await uploadBytes(r, compressed, { contentType: "image/webp", cacheControl: "public,max-age=31536000" });
-    return { url: await getDownloadURL(r), inline: false };
+    const user = auth().currentUser;
+    if (!user) throw new Error("Sign in to upload images.");
+    const token = await user.getIdToken();
+    const [res] = await uploadFiles(kind, {
+      files: [upload],
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const url = res?.ufsUrl ?? res?.url;
+    if (!url) throw new Error("Upload returned no URL");
+    return { url, inline: false };
   } catch (e) {
-    console.warn("Storage upload failed, using inline image", e);
+    console.warn("UploadThing upload failed, using inline image", e);
     const tiny = await imageCompression(file, {
       maxSizeMB: 0.08,
       maxWidthOrHeight: kind === "avatar" ? 320 : 900,
