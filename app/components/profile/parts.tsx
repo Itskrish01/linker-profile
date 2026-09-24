@@ -10,6 +10,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { MapView } from "~/components/bento/widgets/map-view";
 import { initials, toHref } from "~/lib/profile";
 import type { Block, DesignConfig, LayoutId, ProfileDoc } from "~/lib/types";
 import { cn, formattedNumber } from "~/lib/utils";
@@ -270,8 +271,9 @@ export const statNumber = (n: number) => (n < 10000 ? fullNumber(n) : formattedN
 /**
  * Layouts that render the view counter inside the card themselves, so the
  * footer meta bar leaves it out. Add a layout here if it shows views inline.
+ * (Bento only does so when its optional views tile is on — see ProfileFooter.)
  */
-export const INLINE_VIEWS_LAYOUTS: LayoutId[] = ["terminal", "bento"];
+export const INLINE_VIEWS_LAYOUTS: LayoutId[] = ["terminal"];
 
 export function ViewsBadge({ ctx, className }: { ctx: RenderCtx; className?: string }) {
   if (!ctx.design.extras.showViews) return null;
@@ -478,7 +480,7 @@ export function BlockView({ block, ctx, className, compact }: { block: Block; ct
       if (!block.url) return null;
       return (
         <figure className={cn("overflow-hidden", className)} style={{ borderRadius: "var(--lp-tile-radius)" }}>
-          <img src={toHref(block.url)} alt={block.title || ""} loading="lazy" className="block w-full object-cover" />
+          <img src={/^(data:|blob:)/i.test(block.url.trim()) ? block.url.trim() : toHref(block.url)} alt={block.title || ""} loading="lazy" className="block w-full object-cover" />
           {block.title && <figcaption className="px-1 pt-2 text-xs lp-muted">{block.title}</figcaption>}
         </figure>
       );
@@ -495,6 +497,21 @@ export function BlockView({ block, ctx, className, compact }: { block: Block; ct
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
           />
+        </div>
+      );
+    }
+    case "map": {
+      if (typeof block.lat !== "number" || typeof block.lng !== "number") return null;
+      return (
+        <div className={cn("relative h-40 overflow-hidden", className)} style={{ borderRadius: "var(--lp-tile-radius)", color: "var(--lp-accent)" }}>
+          <MapView lat={block.lat} lng={block.lng} zoom={block.zoom ?? 11}>
+            {block.title && (
+              <span className="absolute bottom-2.5 left-2.5 inline-flex max-w-[calc(100%-20px)] items-center gap-1 truncate rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#111] shadow-sm">
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span className="truncate">{block.title}</span>
+              </span>
+            )}
+          </MapView>
         </div>
       );
     }

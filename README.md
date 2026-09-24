@@ -7,7 +7,7 @@ Built with Remix in **SPA mode** (a static React app), Vite, Tailwind, framer-mo
 ## What's inside
 
 - **8 layouts**: Classic, Stack, Split, Bento, Editorial, Minimal, Terminal, Badge
-- **Bento editor** (`/dashboard/bento`): drag tiles around the grid, resize each tile (small, wide, tall, large, banner, hero), add an image, colour and caption per tile, and set 3 or 4 columns, gap, radius, tile style and brand-coloured socials
+- **Bento page** (`/dashboard/bento`), in the style of bento.me: a sticky profile column beside a tile grid you edit in place. Click text to edit it, drag tiles to rearrange, paste a link or image to add a tile, and pick each tile's size (small, wide, tall, large, bar) separately for desktop and phones. Tiles include links with preview images, pastel notes, section titles, images, maps with place search, GitHub contribution graphs, latest YouTube videos and brand-coloured socials
 - **17 theme presets**, plus a "Surprise me" shuffle and a public gallery at `/themes`
 - **Backgrounds**: solid, gradient, mesh, animated aurora, 7 patterns, or an uploaded image with blur and dim
 - **Card controls**: colour, opacity, backdrop blur, radius, border, 5 shadow styles, width, padding, cover banner, 3D tilt
@@ -62,6 +62,7 @@ Public profiles (`/:username`) are fetched in the browser by a Remix `clientLoad
 | `/og/:username.png` | `netlify/functions/og.ts` | Renders a 1200×630 share image in the profile's own theme (satori + resvg), cached on Netlify's CDN. `/og.png` is the static homepage image (`npm run og:home`). |
 | `/api/link-preview?url=` | `netlify/functions/link-preview.ts` | Reads a link's `og:image`/title for the editor. Signed-in users only; refuses private or internal addresses. |
 | `/api/uploadthing` | `netlify/functions/uploadthing.ts` | Signs image uploads (see below). |
+| `/api/social-widget` | `netlify/functions/social-widget.ts` | Feeds the Bento widgets: a GitHub user's contribution graph and a YouTube channel's latest videos. Cached, no API keys. |
 
 Public reads only need the Firestore rules in this repo; there's no service account or admin key.
 

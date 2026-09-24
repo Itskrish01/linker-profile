@@ -6,6 +6,7 @@ import {
   Heading,
   Image as ImageIcon,
   Link2,
+  MapPin,
   Minus,
   Music2,
   Star,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState, type ComponentType } from "react";
 import { Toggle, TextInput } from "~/components/dashboard/controls";
+import { PlaceSearch } from "~/components/bento/place-search";
 import { LinkPreviewField } from "~/components/dashboard/link-preview-field";
 import { hostOf } from "~/components/profile/parts";
 import type { Block, BlockType } from "~/lib/types";
@@ -27,6 +29,7 @@ export const BLOCK_TYPES: { type: BlockType; label: string; icon: ComponentType<
   { type: "spotify", label: "Spotify", icon: Music2, hint: "Embed a track or playlist" },
   { type: "image", label: "Image", icon: ImageIcon, hint: "Show a picture" },
   { type: "divider", label: "Divider", icon: Minus, hint: "A quiet line" },
+  { type: "map", label: "Map", icon: MapPin, hint: "Show a place on a map" },
 ];
 
 const QUICK_EMOJI = ["🔗", "🚀", "✍️", "🎨", "🎧", "📸", "🛍️", "📅", "💌", "☕", "🎮", "📚", "💼", "🌱", "⭐"];
@@ -170,5 +173,23 @@ function Fields({ block, onChange }: { block: Block; onChange: (patch: Partial<B
       );
     case "divider":
       return <p className="text-sm text-fog">A divider has no settings — drag it where you want a pause.</p>;
+    case "map":
+      return (
+        <div className="flex flex-col gap-4">
+          <TextInput label="Place name" value={block.title} onChange={(title) => onChange({ title })} placeholder="Lisbon, Portugal" maxLength={60} />
+          <div>
+            <p className="label">Pin</p>
+            <PlaceSearch
+              compact
+              onPick={(p) => onChange(p.lat !== undefined && p.lng !== undefined ? { title: p.label, lat: p.lat, lng: p.lng, zoom: block.zoom ?? 11 } : { title: p.label })}
+            />
+            <p className="hint">
+              {typeof block.lat === "number" && typeof block.lng === "number"
+                ? `Pinned at ${block.lat.toFixed(3)}, ${block.lng.toFixed(3)}.`
+                : "No pin yet — the map shows once you pick a place."}
+            </p>
+          </div>
+        </div>
+      );
   }
 }

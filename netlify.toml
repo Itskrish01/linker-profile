@@ -3,6 +3,7 @@
 #   functions/uploadthing.ts    signs image uploads          /api/uploadthing
 #   functions/link-preview.ts   reads a link's og:image      /api/link-preview
 #   functions/og.ts             renders share images         /og/:username.png
+#   functions/social-widget.ts  GitHub graph / YouTube feed  /api/social-widget
 #   edge-functions/meta.ts      per-page <meta> for crawlers (all HTML routes)
 [build]
   command = "npm run build"
@@ -43,6 +44,11 @@
 [[redirects]]
   from = "/api/link-preview"
   to = "/.netlify/functions/link-preview"
+  status = 200
+
+[[redirects]]
+  from = "/api/social-widget"
+  to = "/.netlify/functions/social-widget"
   status = 200
 
 [[redirects]]

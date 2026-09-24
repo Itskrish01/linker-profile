@@ -57,6 +57,7 @@ export function ProfileView({ profile, views = 0, mode = "page", onBlockClick, s
   );
 
   const Layout = LAYOUT_COMPONENTS[design.layout] ?? ClassicLayout;
+  const bento = design.layout === "bento";
   const fontsHref = googleFontsHref([design.text.headingFont, design.text.bodyFont]);
   // Re-run entrance animations when the layout or animation style changes in the editor.
   const animKey = `${design.layout}:${design.motion.entrance}`;
@@ -74,9 +75,16 @@ export function ProfileView({ profile, views = 0, mode = "page", onBlockClick, s
         <main
           className={cn(
             "relative mx-auto flex w-full flex-1 flex-col",
-            preview ? "px-4 py-8" : "px-4 py-10 sm:py-16 md:py-24"
+            bento
+              ? preview
+                ? "px-5 py-8 sm:px-8 sm:py-12"
+                : "px-5 py-8 sm:px-10 sm:py-14 lg:px-16 lg:py-20"
+              : preview
+                ? "px-4 py-8"
+                : "px-4 py-10 sm:py-16 md:py-24"
           )}
-          style={{ maxWidth: "var(--lp-width)" }}
+          // The Bento page is a two-column composition (profile + tile grid) and needs a wide canvas.
+          style={{ maxWidth: bento ? "1400px" : "var(--lp-width)" }}
         >
           <div ref={cardRef} className="relative">
             <motion.div key={animKey} initial={false}>
@@ -143,7 +151,9 @@ function ThemedMark() {
 function ProfileFooter({ profile, preview, views }: { profile: ProfileDoc; preview: boolean; views: number }) {
   const { extras, layout } = profile.design;
   const [shareOpen, setShareOpen] = useState(false);
-  const showViews = extras.showViews && !INLINE_VIEWS_LAYOUTS.includes(layout);
+  // Bento shows views in its own (optional) tile; otherwise the bar carries them.
+  const inlineViews = INLINE_VIEWS_LAYOUTS.includes(layout) || (layout === "bento" && profile.bento.showViews);
+  const showViews = extras.showViews && !inlineViews;
   const segments: JSX.Element[] = [];
 
   if (showViews) {

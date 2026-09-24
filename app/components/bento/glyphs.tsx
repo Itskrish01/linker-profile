@@ -9,38 +9,33 @@ import {
   Music2,
   Smile,
   StickyNote,
-  UserRound,
   Youtube,
   type LucideIcon,
 } from "lucide-react";
-import { sizeInfo, type BentoContent } from "~/lib/bento";
+import type { BentoContent } from "~/lib/bento";
 import type { BentoSize } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
-/**
- * A tiny 4×2 grid with the tile's footprint filled in — used on size buttons.
- */
+const SHAPES: Record<BentoSize, { x: number; y: number; w: number; h: number; r: number }> = {
+  "1x1": { x: 4, y: 4, w: 8, h: 8, r: 2 },
+  "2x1": { x: 1, y: 4.5, w: 14, h: 7, r: 2 },
+  "1x2": { x: 4.5, y: 1, w: 7, h: 14, r: 2 },
+  "2x2": { x: 1.5, y: 1.5, w: 13, h: 13, r: 3 },
+  bar: { x: 1, y: 6, w: 14, h: 4, r: 2 },
+};
+
+/** A mini drawing of a tile footprint — used on the size buttons. */
 export function SizeGlyph({ size, className }: { size: BentoSize; className?: string }) {
-  const s = sizeInfo(size);
-  const cells = [];
-  for (let r = 0; r < 2; r++)
-    for (let c = 0; c < 4; c++) {
-      const on = c < s.cols && r < s.rows;
-      cells.push(<rect key={`${r}${c}`} x={c * 5} y={r * 5} width={4} height={4} rx={1.1} fill="currentColor" opacity={on ? 1 : 0.22} />);
-    }
-  // Merge the footprint into one rounded block so it reads as a single tile.
+  const s = SHAPES[size];
   return (
-    <svg viewBox="0 0 19 9" className={cn("h-[10px] w-[21px]", className)} aria-hidden>
-      {cells}
-      <rect x={0} y={0} width={s.cols * 5 - 1} height={s.rows * 5 - 1} rx={1.4} fill="currentColor" />
+    <svg viewBox="0 0 16 16" className={cn("h-4 w-4", className)} aria-hidden>
+      <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={s.r} fill="currentColor" />
     </svg>
   );
 }
 
 export function contentIcon(c: BentoContent): LucideIcon {
   switch (c.kind) {
-    case "profile":
-      return UserRound;
     case "status":
       return Smile;
     case "location":
@@ -63,15 +58,16 @@ export function contentIcon(c: BentoContent): LucideIcon {
           return Youtube;
         case "spotify":
           return Music2;
+        case "map":
+          return MapPin;
         default:
           return Link2;
       }
   }
 }
 
-/** Curated tile colours that look good as full tile backgrounds. */
+/** Tile colours for status/work tiles (notes use NOTE_COLORS). */
 export const TILE_SWATCHES = [
-  "#0a0a0a", "#ffffff", "#f2ede5", "#fbe1d1", "#ffe14d", "#ffb020",
-  "#ff6b6b", "#ff5fb8", "#c4b5fd", "#7c5cff", "#2563eb", "#0ea5e9",
-  "#a7f3d0", "#10b981", "#1f4d3a", "#3b3b3b",
+  "#ffffff", "#f1efe9", "#fff4c2", "#ffe1d6", "#ffdce8", "#e9e1ff", "#dcecff", "#d9f5e4",
+  "#0a0a0a", "#2563eb", "#7c5cff", "#ff5fb8", "#ff6b6b", "#ffb020", "#10b981", "#1f4d3a",
 ];

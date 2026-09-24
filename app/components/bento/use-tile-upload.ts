@@ -1,37 +1,38 @@
 import { useCallback, useState } from "react";
 import toast from "react-hot-toast";
-import { patchBentoTile } from "~/lib/bento";
-import { useEditor } from "~/lib/editor";
+import type { ImageKind } from "~/lib/profile-service.client";
 
-/** Upload an image and set it as a tile's background. Tracks busy tiles. */
+/**
+ * Upload images for the Bento editor while tracking which tiles are busy.
+ * `upload(key, file, kind, onUrl)` compresses + uploads (UploadThing, with an
+ * inline fallback) and hands the URL to `onUrl`.
+ */
 export function useTileUpload() {
-  const { update } = useEditor();
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
 
-  const upload = useCallback(
-    async (id: string, file: File) => {
-      if (!file.type.startsWith("image/")) {
-        toast.error("That file isn't an image.");
-        return;
-      }
-      setBusy((b) => new Set(b).add(id));
-      try {
-        const { uploadImage } = await import("~/lib/profile-service.client");
-        const { url, inline } = await uploadImage(file, "cover");
-        update((p) => ({ bento: patchBentoTile(p, id, { image: url }) }));
-        toast.success(inline ? "Image added (saved in a lighter size)" : "Image added");
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Upload failed");
-      } finally {
-        setBusy((b) => {
-          const n = new Set(b);
-          n.delete(id);
-          return n;
-        });
-      }
-    },
-    [update]
-  );
+  const upload = useCallback(async (key: string, file: File, kind: ImageKind, onUrl: (url: string) => void) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("That file isn't an image.");
+      return false;
+    }
+    setBusy((b) => new Set(b).add(key));
+    try {
+      const { uploadImage } = await import("~/lib/profile-service.client");
+      const { url, inline } = await uploadImage(file, kind);
+      onUrl(url);
+      if (inline) toast.success("Image added (saved in a lighter size)");
+      return true;
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+      return false;
+    } finally {
+      setBusy((b) => {
+        const n = new Set(b);
+        n.delete(key);
+        return n;
+      });
+    }
+  }, []);
 
   return { upload, busy };
 }
