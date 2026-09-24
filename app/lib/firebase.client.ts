@@ -1,6 +1,5 @@
 import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore, type Firestore } from "firebase/firestore";
-import { connectStorageEmulator, getStorage, type FirebaseStorage } from "firebase/storage";
 import {
   getAnalytics,
   isSupported,
@@ -17,7 +16,6 @@ import { getFirebaseApp, USE_EMULATORS } from "./firebase";
 
 let _auth: Auth | null = null;
 let _db: Firestore | null = null;
-let _storage: FirebaseStorage | null = null;
 let _analytics: Promise<Analytics | null> | null = null;
 
 export function auth(): Auth {
@@ -34,14 +32,6 @@ export function db(): Firestore {
     if (USE_EMULATORS) connectFirestoreEmulator(_db, "127.0.0.1", 8080);
   }
   return _db;
-}
-
-export function storage(): FirebaseStorage {
-  if (!_storage) {
-    _storage = getStorage(getFirebaseApp());
-    if (USE_EMULATORS) connectStorageEmulator(_storage, "127.0.0.1", 9199);
-  }
-  return _storage;
 }
 
 export function analytics(): Promise<Analytics | null> {

@@ -32,7 +32,7 @@ export const meta: MetaFunction = () => [{ title: "Design · Linker" }];
 const ALL_FONTS_HREF = googleFontsHref(FONTS.map((f) => f.id));
 
 export default function DesignPage() {
-  const { profile, updateDesign, user } = useEditor();
+  const { profile, updateDesign } = useEditor();
   const d = profile.design;
   const [params, setParams] = useSearchParams();
 
@@ -99,7 +99,7 @@ export default function DesignPage() {
         </div>
       </Section>
 
-      <BackgroundSection d={d} set={set} uid={user.uid} />
+      <BackgroundSection d={d} set={set} />
 
       <Section title="Card" description="The surface your content sits on.">
         <div className="divide-y divide-dove/80">
@@ -123,7 +123,7 @@ export default function DesignPage() {
           </Row>
           {d.card.cover === "image" && (
             <Row label="Cover image">
-              <ImageInput uid={user.uid} kind="cover" value={d.card.coverImage} onChange={(coverImage) => set("card", { coverImage })} />
+              <ImageInput kind="cover" value={d.card.coverImage} onChange={(coverImage) => set("card", { coverImage })} />
             </Row>
           )}
           <Row label="3D tilt" hint="The card leans toward the pointer."><Toggle checked={d.card.tilt} onChange={(tilt) => set("card", { tilt })} /></Row>
@@ -394,7 +394,7 @@ function FontGrid({ value, onChange, small }: { value: string; onChange: (id: st
   );
 }
 
-function ImageInput({ uid, kind, value, onChange }: { uid: string; kind: "cover" | "background"; value: string; onChange: (url: string) => void }) {
+function ImageInput({ kind, value, onChange }: { kind: "cover" | "background"; value: string; onChange: (url: string) => void }) {
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   const upload = async (file?: File) => {
@@ -402,7 +402,7 @@ function ImageInput({ uid, kind, value, onChange }: { uid: string; kind: "cover"
     setBusy(true);
     try {
       const { uploadImage } = await import("~/lib/profile-service.client");
-      const { url } = await uploadImage(uid, file, kind);
+      const { url } = await uploadImage(file, kind);
       onChange(url);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
@@ -432,11 +432,9 @@ function ImageInput({ uid, kind, value, onChange }: { uid: string; kind: "cover"
 function BackgroundSection({
   d,
   set,
-  uid,
 }: {
   d: DesignConfig;
   set: <K extends Exclude<keyof DesignConfig, "themeId" | "layout">>(key: K, patch: Partial<DesignConfig[K]>) => void;
-  uid: string;
 }) {
   const b = d.background;
   const types: { value: BackgroundType; label: string }[] = [
@@ -509,7 +507,7 @@ function BackgroundSection({
         )}
         {b.type === "image" && (
           <>
-            <Row label="Image"><ImageInput uid={uid} kind="background" value={b.imageUrl} onChange={(imageUrl) => set("background", { imageUrl })} /></Row>
+            <Row label="Image"><ImageInput kind="background" value={b.imageUrl} onChange={(imageUrl) => set("background", { imageUrl })} /></Row>
             <Row label="Blur"><Slider value={b.blur} min={0} max={40} unit="px" onChange={(blur) => set("background", { blur })} /></Row>
           </>
         )}
