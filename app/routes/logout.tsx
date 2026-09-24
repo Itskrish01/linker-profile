@@ -10,8 +10,8 @@ export default function Logout() {
   }, [navigate]);
   return (
     <main className="grid min-h-screen place-items-center bg-paper">
-      <p className="font-display text-heading-sm text-slate">
-        Signing <em>out</em>…
+      <p className="display text-heading-sm text-fog">
+        Signing out…
       </p>
     </main>
   );

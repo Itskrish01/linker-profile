@@ -22,16 +22,16 @@ export default function CursorPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Cursor" title={<>Leave a <em>trail</em>.</>} description="Give visitors something to play with. Mix a trail, a pointer and a click effect — try them in the playground below." />
+      <PageHeader eyebrow="Cursor" title={<>Leave a trail.</>} description="Give visitors something to play with. Mix a trail, a pointer and a click effect — try them in the playground below." />
 
-      <div className="artifact overflow-hidden">
-        <CursorPlayground config={c} className="grid h-56 place-items-center bg-fog">
+      <div className="surface-lift overflow-hidden">
+        <CursorPlayground config={c} className="grid h-56 place-items-center bg-cream">
           <div className="pointer-events-none text-center">
-            <MousePointerClick className="mx-auto h-6 w-6 text-slate" />
-            <p className="font-display mt-2 text-[28px]">
-              Move <em>here</em>. Click, too.
+            <MousePointerClick className="mx-auto h-6 w-6 text-fog" />
+            <p className="display mt-2 text-[28px]">
+              Move here. Click, too.
             </p>
-            <p className="text-sm text-slate">
+            <p className="text-sm text-fog">
               {effect?.name ?? "No trail"} · {pointer?.name ?? "Default pointer"} · {click?.name ?? "No click effect"}
             </p>
           </div>
@@ -58,7 +58,7 @@ export default function CursorPage() {
               <input
                 value={c.pointerEmoji}
                 onChange={(e) => set({ pointerEmoji: Array.from(e.target.value).slice(-1).join("") })}
-                className="h-10 w-16 rounded-[12px] bg-white text-center text-xl shadow-hairline outline-none"
+                className="h-10 w-16 rounded-small bg-white text-center text-xl shadow-hair outline-none"
                 aria-label="Pointer emoji"
               />
             </Row>
@@ -75,7 +75,7 @@ export default function CursorPage() {
       </Section>
 
       <Section title="Tune it">
-        <div className="divide-y divide-line/80">
+        <div className="divide-y divide-dove/80">
           {usesColor && (
             <Row label="Colour">
               <ColorField value={c.color} onChange={(color) => set({ color })} />
@@ -83,14 +83,14 @@ export default function CursorPage() {
           )}
           {usesEmojis && (
             <div className="py-3">
-              <p className="text-sm font-450">Emoji set</p>
+              <p className="text-sm font-medium">Emoji set</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {EMOJI_PRESETS.map((p) => (
                   <button
                     key={p.name}
                     type="button"
                     onClick={() => set({ emojis: p.value })}
-                    className={cn("rounded-full bg-white px-3 py-1.5 text-sm shadow-hairline transition hover:shadow-popover", c.emojis === p.value && "ring-2 ring-ink")}
+                    className={cn("rounded-full bg-white px-3 py-1.5 text-sm shadow-hair transition hover:shadow-lift", c.emojis === p.value && "ring-2 ring-ink")}
                     title={p.name}
                   >
                     {p.value}
@@ -132,12 +132,12 @@ function Choice({ selected, onClick, preview, name, description }: { selected: b
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={cn("flex items-start gap-3 rounded-small bg-white p-3 text-left transition", selected ? "ring-2 ring-ink" : "shadow-hairline hover:-translate-y-0.5 hover:shadow-popover")}
+      className={cn("flex items-start gap-3 rounded-small bg-white p-3 text-left transition", selected ? "ring-2 ring-ink" : "shadow-hair hover:-translate-y-0.5 hover:shadow-lift")}
     >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-mist text-xl">{preview}</span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-small bg-cream text-xl">{preview}</span>
       <span className="min-w-0">
-        <span className="block text-[13.5px] font-480">{name}</span>
-        <span className="line-clamp-2 block text-[11.5px] leading-snug text-slate">{description}</span>
+        <span className="block text-[13.5px] font-medium">{name}</span>
+        <span className="line-clamp-2 block text-[11.5px] leading-snug text-fog">{description}</span>
       </span>
     </button>
   );

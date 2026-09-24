@@ -5,29 +5,29 @@ import { getFont } from "./fonts";
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
 export const DEFAULT_DESIGN: DesignConfig = {
-  themeId: "paper",
+  themeId: "studio",
   layout: "classic",
   background: {
     type: "solid",
-    color: "#f4f2ee",
-    from: "#fbe1d1",
-    via: "#fdf3ec",
-    to: "#efeae4",
+    color: "#ffffff",
+    from: "#f2ede5",
+    via: "#fbe3d6",
+    to: "#ffc9b5",
     angle: 160,
     pattern: "dots",
-    patternColor: "#e2ddd6",
+    patternColor: "#d5d9e2",
     imageUrl: "",
     blur: 0,
     dim: 0,
   },
   card: {
-    color: "#ffffff",
+    color: "#f9f8f6",
     opacity: 100,
     blur: 0,
-    radius: 24,
-    borderWidth: 1,
-    borderColor: "#ebe7e1",
-    shadow: "float",
+    radius: 16,
+    borderWidth: 0,
+    borderColor: "#d5d9e2",
+    shadow: "none",
     width: "normal",
     padding: "comfortable",
     tilt: false,
@@ -35,10 +35,10 @@ export const DEFAULT_DESIGN: DesignConfig = {
     coverImage: "",
   },
   text: {
-    color: "#17191c",
-    muted: "#777b86",
-    accent: "#5d2a1a",
-    headingFont: "instrument-serif",
+    color: "#0a0a0a",
+    muted: "#858585",
+    accent: "#0a0a0a",
+    headingFont: "inter",
     bodyFont: "inter",
     headingItalic: false,
     align: "left",
@@ -47,7 +47,7 @@ export const DEFAULT_DESIGN: DesignConfig = {
   buttons: {
     style: "fill",
     shape: "pill",
-    color: "#17191c",
+    color: "#0a0a0a",
     textColor: "#ffffff",
     hover: "lift",
     showIcons: true,
@@ -64,7 +64,7 @@ export const DEFAULT_DESIGN: DesignConfig = {
   cursor: {
     effect: "none",
     emojis: "✨🌸💫",
-    color: "#5d2a1a",
+    color: "#0a0a0a",
     pointer: "default",
     pointerEmoji: "👆",
     click: "none",
@@ -106,11 +106,25 @@ export interface ThemePreset {
 
 export const THEMES: ThemePreset[] = [
   {
-    id: "paper",
-    name: "Paper",
-    description: "Warm white, ink buttons, quiet serif.",
-    swatch: ["#f4f2ee", "#ffffff", "#17191c"],
+    id: "studio",
+    name: "Studio",
+    description: "White page, cream card, black pills.",
+    swatch: ["#ffffff", "#f9f8f6", "#0a0a0a"],
     patch: {},
+  },
+  {
+    id: "lab",
+    name: "Lab",
+    description: "Warm sand, mono details, hairline card.",
+    swatch: ["#f2ede5", "#ffffff", "#0a0a0a"],
+    patch: {
+      layout: "stack",
+      background: { type: "solid", color: "#f2ede5" },
+      card: { color: "#ffffff", borderWidth: 1, borderColor: "#d5d9e2", cover: "none" },
+      text: { bodyFont: "geist-mono", align: "center" },
+      buttons: { style: "outline", hover: "slide" },
+      cursor: { effect: "ghost", color: "#0a0a0a" },
+    },
   },
   {
     id: "peach",
@@ -121,7 +135,7 @@ export const THEMES: ThemePreset[] = [
       layout: "stack",
       background: { type: "gradient", from: "#fbe1d1", via: "#fdeee4", to: "#f6d2bd", angle: 180 },
       card: { color: "#fffaf6", borderColor: "#f0cdb8", shadow: "soft", cover: "none" },
-      text: { color: "#5d2a1a", muted: "#8a5a48", accent: "#5d2a1a", headingItalic: true, align: "center" },
+      text: { color: "#5d2a1a", muted: "#8a5a48", accent: "#5d2a1a", headingFont: "instrument-serif", headingItalic: true, align: "center" },
       buttons: { color: "#5d2a1a", textColor: "#fbe1d1" },
       avatar: { ringColor: "#fbe1d1" },
     },
@@ -348,6 +362,7 @@ export const LAYOUTS: { id: LayoutId; name: string; description: string }[] = [
 ];
 
 export const GRADIENT_PRESETS: { name: string; from: string; via: string; to: string }[] = [
+  { name: "Studio", from: "#f2ede5", via: "#fbe3d6", to: "#ffc9b5" },
   { name: "Blush", from: "#fbe1d1", via: "#fdf3ec", to: "#efeae4" },
   { name: "Sunset", from: "#ff7e5f", via: "#fd9f6e", to: "#feb47b" },
   { name: "Ocean", from: "#0ea5e9", via: "#3b82f6", to: "#1e3a8a" },
@@ -363,9 +378,9 @@ export const GRADIENT_PRESETS: { name: string; from: string; via: string; to: st
 ];
 
 export const COLOR_SWATCHES = [
-  "#17191c", "#ffffff", "#f4f2ee", "#fbe1d1", "#5d2a1a", "#777b86",
+  "#0a0a0a", "#ffffff", "#f9f8f6", "#f2ede5", "#858585", "#d5d9e2",
   "#ff6b6b", "#ff5fb8", "#7c5cff", "#2563eb", "#0ea5e9", "#10b981",
-  "#39ff14", "#ffe14d", "#f59e0b", "#0a0a0a",
+  "#39ff14", "#ffe14d", "#f59e0b", "#3b3b3b",
 ];
 
 /* ------------------------------------------------------------------ */

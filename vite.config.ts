@@ -5,6 +5,9 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig({
   plugins: [
     remix({
+      // Static single-page app: no server runtime, deployable to any static host
+      // (Netlify, Vercel, Cloudflare Pages…). Data comes from Firebase in the browser.
+      ssr: false,
       future: {
         v3_fetcherPersist: true,
         v3_relativeSplatPath: true,

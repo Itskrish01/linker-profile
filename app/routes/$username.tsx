@@ -1,59 +1,49 @@
-import { json, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/node";
+import type { ClientLoaderFunctionArgs, MetaFunction } from "@remix-run/react";
 import { Link, isRouteErrorResponse, useLoaderData, useParams, useRouteError } from "@remix-run/react";
 import { useCallback, useEffect, useState } from "react";
+import { LogoMark } from "~/components/logo";
 import { ProfileView } from "~/components/profile-card";
 import { SITE_URL } from "~/lib/firebase";
-import { getPublicProfile } from "~/lib/profile.server";
 import type { Block } from "~/lib/types";
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function clientLoader({ params }: ClientLoaderFunctionArgs) {
+  const { getPublicProfile } = await import("~/lib/profile-service.client");
   const data = await getPublicProfile(params.username ?? "");
   if (!data) throw new Response("Not found", { status: 404 });
-  return json(data, {
-    headers: { "Cache-Control": "public, max-age=10, s-maxage=30, stale-while-revalidate=300" },
-  });
+  return data;
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data, params }) => {
-  if (!data) return [{ title: `@${params.username} — not found · Linker` }];
-  const { profile } = data;
+export const meta: MetaFunction<typeof clientLoader> = ({ data, params }) => {
+  if (!data) return [{ title: `@${params.username} · Linker` }];
+  const { profile } = data as Awaited<ReturnType<typeof clientLoader>>;
   const title = profile.seo.title || `${profile.displayName} (@${profile.username}) · Linker`;
-  const description =
-    profile.seo.description || profile.bio || `All of ${profile.displayName}'s links, in one place.`;
-  const url = `${SITE_URL}/${profile.username}`;
-  const image = profile.avatarUrl.startsWith("http")
-    ? profile.avatarUrl
-    : "https://utfs.io/f/UYkMrjQluS0T2LITcvlPTmSCBnfX80wUWo1DGEc9JvdkLHs5";
+  const description = profile.seo.description || profile.bio || `All of ${profile.displayName}'s links, in one place.`;
   return [
     { title },
     { name: "description", content: description },
-    { property: "og:type", content: "profile" },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
-    { property: "og:url", content: url },
-    { property: "og:image", content: image },
-    { name: "twitter:card", content: "summary" },
-    { name: "twitter:title", content: title },
-    { name: "twitter:description", content: description },
-    { name: "twitter:image", content: image },
+    { property: "og:url", content: `${SITE_URL}/${profile.username}` },
     { name: "theme-color", content: profile.design.background.color },
-    { tagName: "link", rel: "canonical", href: url },
   ];
 };
 
 export default function PublicProfile() {
-  const { profile, stats } = useLoaderData<typeof loader>();
-  const [views, setViews] = useState(stats.views);
+  const { profile, views: initialViews } = useLoaderData<typeof clientLoader>();
+  const [views, setViews] = useState(initialViews);
+
+  useEffect(() => {
+    setViews(initialViews);
+  }, [initialViews]);
 
   useEffect(() => {
     let alive = true;
     import("~/lib/profile-service.client").then(async ({ recordView }) => {
-      const key = `lp:viewed:${profile.uid}`;
       let already = false;
       try {
-        already = Boolean(sessionStorage.getItem(key));
+        already = Boolean(sessionStorage.getItem(`lp:viewed:${profile.uid}`));
       } catch {
-        /* ignore */
+        /* storage unavailable */
       }
       await recordView(profile.uid);
       if (alive && !already) setViews((v) => v + 1);
@@ -83,30 +73,29 @@ export function ErrorBoundary() {
   const { username = "" } = useParams();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
-    <main className="grid min-h-screen place-items-center bg-paper px-6">
+    <main className="grid min-h-[100dvh] place-items-center bg-paper px-6">
       <div className="max-w-md text-center">
-        <p className="tag">{missing ? "Unclaimed" : "Error"}</p>
-        <h1 className="font-display mt-3 text-heading">
-          {missing ? (
-            <>
-              This link is <em>still free</em>.
-            </>
-          ) : (
-            <>
-              We couldn&apos;t load <em>this card</em>.
-            </>
-          )}
+        <LogoMark className="mx-auto h-8 w-8" />
+        <p className="eyebrow mt-8">{missing ? "404 · unclaimed" : "error"}</p>
+        <h1 className="display mt-3 text-[40px] leading-[1.05] sm:text-heading">
+          {missing ? `/${username} is still free.` : "This card didn't load."}
         </h1>
-        <p className="mt-4 text-slate">
+        <p className="mt-4 text-body text-fog">
           {missing
             ? "Nobody has claimed this username yet. It could be yours in about thirty seconds."
-            : "Something went wrong fetching this profile. Try refreshing."}
+            : "Something went wrong fetching this profile. Try refreshing the page."}
         </p>
-        <div className="mt-8 flex justify-center gap-3">
-          <Link to={`/signup?username=${encodeURIComponent(username)}`} className="pill-filled">
-            Claim it
-          </Link>
-          <Link to="/" className="pill-ghost">
+        <div className="mt-8 flex justify-center gap-2">
+          {missing ? (
+            <Link to={`/signup?username=${encodeURIComponent(username)}`} className="btn-primary">
+              Claim /{username}
+            </Link>
+          ) : (
+            <button type="button" onClick={() => window.location.reload()} className="btn-primary">
+              Try again
+            </button>
+          )}
+          <Link to="/" className="btn-ghost">
             What is Linker?
           </Link>
         </div>

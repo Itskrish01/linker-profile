@@ -66,15 +66,15 @@ export default function DesignPage() {
   return (
     <div className="flex flex-col gap-6">
       {ALL_FONTS_HREF && <link rel="stylesheet" href={ALL_FONTS_HREF} />}
-      <PageHeader eyebrow="Design" title={<>Make it <em>unmistakably</em> yours.</>} description="Start from a theme, then tune every surface. Changes preview live and save automatically.">
+      <PageHeader eyebrow="Design" title={<>Make it unmistakably yours.</>} description="Start from a theme, then tune every surface. Changes preview live and save automatically.">
         <div className="flex gap-2">
-          <button type="button" onClick={surprise} className="pill-filled !h-10">
+          <button type="button" onClick={surprise} className="btn-primary !h-10">
             <Shuffle className="h-4 w-4" /> Surprise me
           </button>
           <button
             type="button"
             onClick={() => updateDesign((cur) => ({ ...DEFAULT_DESIGN, cursor: cur.cursor, extras: cur.extras }))}
-            className="pill-ghost !h-10"
+            className="btn-ghost !h-10"
           >
             <RotateCcw className="h-4 w-4" /> Reset
           </button>
@@ -102,7 +102,7 @@ export default function DesignPage() {
       <BackgroundSection d={d} set={set} uid={user.uid} />
 
       <Section title="Card" description="The surface your content sits on.">
-        <div className="divide-y divide-line/80">
+        <div className="divide-y divide-dove/80">
           <Row label="Surface colour"><ColorField value={d.card.color} onChange={(color) => set("card", { color })} /></Row>
           <Row label="Opacity" hint="Lower it for glassy cards over busy backgrounds."><Slider value={d.card.opacity} min={0} max={100} unit="%" onChange={(opacity) => set("card", { opacity })} /></Row>
           <Row label="Backdrop blur"><Slider value={d.card.blur} min={0} max={40} unit="px" onChange={(blur) => set("card", { blur })} /></Row>
@@ -130,12 +130,12 @@ export default function DesignPage() {
         </div>
       </Section>
 
-      <Section title="Typography" description="Twenty-one typefaces. Mix a display face with a body face.">
+      <Section title="Typography" description="Twenty-three typefaces. Mix a display face with a body face.">
         <p className="label">Heading font</p>
         <FontGrid value={d.text.headingFont} onChange={(headingFont) => set("text", { headingFont })} />
         <p className="label mt-6">Body font</p>
         <FontGrid value={d.text.bodyFont} onChange={(bodyFont) => set("text", { bodyFont })} small />
-        <div className="mt-6 divide-y divide-line/80">
+        <div className="mt-6 divide-y divide-dove/80">
           <Row label="Italic headings"><Toggle checked={d.text.headingItalic} onChange={(headingItalic) => set("text", { headingItalic })} /></Row>
           <Row label="Name size">
             <Segmented value={d.text.nameSize} onChange={(nameSize) => set("text", { nameSize })} options={[{ value: "sm", label: "S" }, { value: "md", label: "M" }, { value: "lg", label: "L" }, { value: "xl", label: "XL" }]} />
@@ -156,7 +156,7 @@ export default function DesignPage() {
               key={s}
               type="button"
               onClick={() => set("buttons", { style: s })}
-              className={cn("rounded-small p-3 text-left transition", d.buttons.style === s ? "ring-2 ring-ink" : "shadow-hairline hover:shadow-popover")}
+              className={cn("rounded-small p-3 text-left transition", d.buttons.style === s ? "ring-2 ring-ink" : "shadow-hair hover:shadow-lift")}
               style={{ ...backgroundStyle(d), textAlign: "left" }}
             >
               <span className={cn("lp-btn pointer-events-none !min-h-[40px] !text-[13px]", `lp-btn-${s}`)} data-align="center">
@@ -168,7 +168,7 @@ export default function DesignPage() {
             </button>
           ))}
         </div>
-        <div className="mt-5 divide-y divide-line/80">
+        <div className="mt-5 divide-y divide-dove/80">
           <Row label="Shape">
             <Segmented value={d.buttons.shape} onChange={(shape) => set("buttons", { shape })} options={[{ value: "pill", label: "Pill" }, { value: "rounded", label: "Rounded" }, { value: "square", label: "Square" }]} />
           </Row>
@@ -191,13 +191,13 @@ export default function DesignPage() {
       <Section title="Avatar">
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {(["circle", "rounded", "square", "arch", "blob", "hexagon"] as AvatarShape[]).map((s) => (
-            <button key={s} type="button" onClick={() => set("avatar", { shape: s })} className={cn("flex flex-col items-center gap-2 rounded-small bg-white p-3 transition", d.avatar.shape === s ? "ring-2 ring-ink" : "shadow-hairline hover:shadow-popover")}>
+            <button key={s} type="button" onClick={() => set("avatar", { shape: s })} className={cn("flex flex-col items-center gap-2 rounded-small bg-white p-3 transition", d.avatar.shape === s ? "ring-2 ring-ink" : "shadow-hair hover:shadow-lift")}>
               <span className={cn("lp-avatar block !shadow-none", `lp-avatar-${s}`)} style={{ width: 44, height: 44, background: "#fbe1d1" }} />
               <span className="text-xs capitalize">{s}</span>
             </button>
           ))}
         </div>
-        <div className="mt-5 divide-y divide-line/80">
+        <div className="mt-5 divide-y divide-dove/80">
           <Row label="Size">
             <Segmented value={d.avatar.size} onChange={(size) => set("avatar", { size })} options={[{ value: "sm", label: "S" }, { value: "md", label: "M" }, { value: "lg", label: "L" }, { value: "xl", label: "XL" }]} />
           </Row>
@@ -208,7 +208,7 @@ export default function DesignPage() {
       </Section>
 
       <Section title="Motion">
-        <div className="divide-y divide-line/80">
+        <div className="divide-y divide-dove/80">
           <Row label="Entrance" hint="How the card appears when someone lands.">
             <Segmented
               value={d.motion.entrance}
@@ -221,7 +221,7 @@ export default function DesignPage() {
       </Section>
 
       <Section title="Extras">
-        <div className="divide-y divide-line/80">
+        <div className="divide-y divide-dove/80">
           <Row label="Show view count"><Toggle checked={d.extras.showViews} onChange={(showViews) => set("extras", { showViews })} /></Row>
           <Row label="Share button & QR code"><Toggle checked={d.extras.showShare} onChange={(showShare) => set("extras", { showShare })} /></Row>
           <Row label="Verified tick" hint="A small badge next to your name."><Toggle checked={d.extras.verified} onChange={(verified) => set("extras", { verified })} /></Row>
@@ -258,13 +258,13 @@ function ThemeCard({ themeId, selected, onClick }: { themeId: string; selected: 
 function LayoutThumb({ id }: { id: LayoutId }) {
   const bar = "h-1.5 rounded-full bg-ink/80";
   const btn = "h-2.5 rounded-full bg-ink/15";
-  const frame = "relative flex h-28 items-center justify-center bg-mist p-3";
+  const frame = "relative flex h-28 items-center justify-center bg-cream p-3";
   switch (id) {
     case "classic":
       return (
         <div className={frame}>
-          <div className="h-full w-20 overflow-hidden rounded-lg bg-white shadow-hairline">
-            <div className="h-6 bg-peach" />
+          <div className="h-full w-20 overflow-hidden rounded-lg bg-white shadow-hair">
+            <div className="h-6 bg-sand" />
             <div className="-mt-3 ml-2 h-6 w-6 rounded-full border-2 border-white bg-ink/20" />
             <div className="space-y-1 p-2">
               <div className={cn(bar, "w-10")} />
@@ -277,7 +277,7 @@ function LayoutThumb({ id }: { id: LayoutId }) {
     case "stack":
       return (
         <div className={frame}>
-          <div className="flex h-full w-20 flex-col items-center gap-1 rounded-lg bg-white p-2 shadow-hairline">
+          <div className="flex h-full w-20 flex-col items-center gap-1 rounded-lg bg-white p-2 shadow-hair">
             <div className="h-5 w-5 rounded-full bg-ink/20" />
             <div className={cn(bar, "w-10")} />
             <div className={cn(btn, "w-full")} />
@@ -289,11 +289,11 @@ function LayoutThumb({ id }: { id: LayoutId }) {
     case "split":
       return (
         <div className={cn(frame, "gap-1.5")}>
-          <div className="h-full w-12 space-y-1 rounded-lg bg-white p-2 shadow-hairline">
+          <div className="h-full w-12 space-y-1 rounded-lg bg-white p-2 shadow-hair">
             <div className="h-4 w-4 rounded-full bg-ink/20" />
             <div className={cn(bar, "w-8")} />
           </div>
-          <div className="h-full w-16 space-y-1 rounded-lg bg-white p-2 shadow-hairline">
+          <div className="h-full w-16 space-y-1 rounded-lg bg-white p-2 shadow-hair">
             <div className={btn} />
             <div className={btn} />
             <div className={btn} />
@@ -304,21 +304,21 @@ function LayoutThumb({ id }: { id: LayoutId }) {
       return (
         <div className={frame}>
           <div className="grid h-full w-24 grid-cols-3 grid-rows-3 gap-1">
-            <div className="col-span-2 row-span-2 rounded-md bg-white shadow-hairline" />
-            <div className="rounded-md bg-white shadow-hairline" />
-            <div className="rounded-md bg-peach" />
-            <div className="col-span-2 rounded-md bg-white shadow-hairline" />
-            <div className="rounded-md bg-white shadow-hairline" />
+            <div className="col-span-2 row-span-2 rounded-md bg-white shadow-hair" />
+            <div className="rounded-md bg-white shadow-hair" />
+            <div className="rounded-md bg-sand" />
+            <div className="col-span-2 rounded-md bg-white shadow-hair" />
+            <div className="rounded-md bg-white shadow-hair" />
           </div>
         </div>
       );
     case "editorial":
       return (
-        <div className={cn(frame, "flex-col items-start justify-center gap-1.5 bg-fog px-6")}>
-          <span className="font-serif text-[22px] italic leading-none text-ink">Ada M.</span>
+        <div className={cn(frame, "flex-col items-start justify-center gap-1.5 bg-cream px-6")}>
+          <span className="text-[20px] font-medium tracking-[-0.03em] leading-none text-ink">Ada M.</span>
           {[1, 2, 3].map((n) => (
             <div key={n} className="flex w-full items-center gap-2 border-t border-ink/10 pt-1">
-              <span className="font-mono text-[8px] text-slate">0{n}</span>
+              <span className="font-mono text-[8px] text-fog">0{n}</span>
               <div className={cn(bar, "h-1 w-12 bg-ink/50")} />
             </div>
           ))}
@@ -328,9 +328,9 @@ function LayoutThumb({ id }: { id: LayoutId }) {
       return (
         <div className={cn(frame, "flex-col gap-1.5 bg-white")}>
           <div className={cn(bar, "w-12")} />
-          <span className="text-[9px] text-slate">Portfolio →</span>
-          <span className="text-[9px] text-slate">Writing →</span>
-          <span className="text-[9px] text-slate">Contact →</span>
+          <span className="text-[9px] text-fog">Portfolio →</span>
+          <span className="text-[9px] text-fog">Writing →</span>
+          <span className="text-[9px] text-fog">Contact →</span>
         </div>
       );
     case "terminal":
@@ -354,9 +354,9 @@ function LayoutThumb({ id }: { id: LayoutId }) {
     case "badge":
       return (
         <div className={cn(frame, "flex-col gap-0")}>
-          <div className="h-5 w-2.5 bg-sienna/70" />
-          <div className="w-16 overflow-hidden rounded-md bg-white shadow-hairline">
-            <div className="h-2 bg-sienna/70" />
+          <div className="h-5 w-2.5 bg-ink/70" />
+          <div className="w-16 overflow-hidden rounded-md bg-white shadow-hair">
+            <div className="h-2 bg-ink/70" />
             <div className="flex flex-col items-center gap-1 p-1.5">
               <div className="h-5 w-5 rounded bg-ink/20" />
               <div className={cn(bar, "h-1 w-8")} />
@@ -381,12 +381,12 @@ function FontGrid({ value, onChange, small }: { value: string; onChange: (id: st
           type="button"
           onClick={() => onChange(f.id)}
           title={f.label}
-          className={cn("flex flex-col items-start gap-1 rounded-[12px] bg-white px-3 py-2.5 text-left transition", value === f.id ? "ring-2 ring-ink" : "shadow-hairline hover:shadow-popover")}
+          className={cn("flex flex-col items-start gap-1 rounded-small bg-white px-3 py-2.5 text-left transition", value === f.id ? "ring-2 ring-ink" : "shadow-hair hover:shadow-lift")}
         >
           <span className={cn("leading-none text-ink", small ? "text-lg" : "text-2xl")} style={{ fontFamily: f.stack }}>
             Aa
           </span>
-          <span className="w-full truncate text-[11px] text-slate">{f.label}</span>
+          <span className="w-full truncate text-[11px] text-fog">{f.label}</span>
         </button>
       ))}
       <span className="sr-only">Selected: {getFont(value).label}</span>
@@ -414,17 +414,17 @@ function ImageInput({ uid, kind, value, onChange }: { uid: string; kind: "cover"
     <div className="flex w-full flex-col gap-2 sm:w-72">
       <div className="flex gap-2">
         <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
-        <button type="button" onClick={() => ref.current?.click()} className="pill-quiet !h-9 shrink-0 !bg-white text-sm shadow-hairline" disabled={busy}>
+        <button type="button" onClick={() => ref.current?.click()} className="btn-outline !h-9 shrink-0 !bg-white text-sm shadow-hair" disabled={busy}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} Upload
         </button>
         <input
           value={value.startsWith("data:") ? "(uploaded image)" : value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="or paste a URL"
-          className="h-9 min-w-0 flex-1 rounded-full bg-white px-3 text-sm shadow-hairline outline-none"
+          className="h-9 min-w-0 flex-1 rounded-full bg-white px-3 text-sm shadow-hair outline-none"
         />
       </div>
-      {value && <div className="h-16 rounded-[10px] bg-cover bg-center shadow-hairline" style={{ backgroundImage: `url("${value}")` }} />}
+      {value && <div className="h-16 rounded-small bg-cover bg-center shadow-hair" style={{ backgroundImage: `url("${value}")` }} />}
     </div>
   );
 }
@@ -452,7 +452,7 @@ function BackgroundSection({
   return (
     <Section title="Background" description="Behind the card. Aurora animates; mesh and gradient stay still.">
       <Segmented value={b.type} onChange={(type) => set("background", { type })} options={types} />
-      <div className="mt-5 divide-y divide-line/80">
+      <div className="mt-5 divide-y divide-dove/80">
         {b.type !== "gradient" && (
           <Row label={b.type === "solid" ? "Colour" : "Base colour"}>
             <ColorField value={b.color} onChange={(color) => set("background", { color })} />
@@ -461,7 +461,7 @@ function BackgroundSection({
         {usesGradient && (
           <>
             <div className="py-3">
-              <p className="mb-2 text-sm font-450">Presets</p>
+              <p className="mb-2 text-sm font-medium">Presets</p>
               <div className="flex flex-wrap gap-2">
                 {GRADIENT_PRESETS.map((g) => (
                   <button
@@ -469,7 +469,7 @@ function BackgroundSection({
                     type="button"
                     title={g.name}
                     onClick={() => set("background", { from: g.from, via: g.via, to: g.to })}
-                    className="h-9 w-9 rounded-full shadow-hairline transition hover:scale-110"
+                    className="h-9 w-9 rounded-full shadow-hair transition hover:scale-110"
                     style={{ background: `linear-gradient(135deg, ${g.from}, ${g.via}, ${g.to})` }}
                   />
                 ))}
@@ -486,18 +486,18 @@ function BackgroundSection({
         {b.type === "pattern" && (
           <>
             <div className="py-3">
-              <p className="mb-2 text-sm font-450">Pattern</p>
+              <p className="mb-2 text-sm font-medium">Pattern</p>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
                 {patterns.map((p) => {
-                  const img = patternImage(p, "#17191c33");
+                  const img = patternImage(p, "#0a0a0a33");
                   return (
                     <button
                       key={p}
                       type="button"
                       onClick={() => set("background", { pattern: p })}
-                      className={cn("flex flex-col items-center gap-1 rounded-[12px] bg-white p-2", b.pattern === p ? "ring-2 ring-ink" : "shadow-hairline")}
+                      className={cn("flex flex-col items-center gap-1 rounded-small bg-white p-2", b.pattern === p ? "ring-2 ring-ink" : "shadow-hair")}
                     >
-                      <span className="h-10 w-full rounded-md bg-fog" style={{ backgroundImage: img.image, backgroundSize: img.size }} />
+                      <span className="h-10 w-full rounded-md bg-cream" style={{ backgroundImage: img.image, backgroundSize: img.size }} />
                       <span className="text-[11px] capitalize">{p}</span>
                     </button>
                   );

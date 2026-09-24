@@ -38,16 +38,16 @@ function Sparkline({ values, className }: { values: number[]; className?: string
     <svg viewBox={`0 0 ${w} ${h}`} className={cn("w-full overflow-visible", className)} preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#5d2a1a" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#5d2a1a" stopOpacity="0" />
+          <stop offset="0%" stopColor="#0a0a0a" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#0a0a0a" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${d} L ${w} ${h} L 0 ${h} Z`} fill="url(#spark-fill)" />
       <motion.path
         d={d}
         fill="none"
-        stroke="#5d2a1a"
-        strokeWidth={2}
+        stroke="#0a0a0a"
+        strokeWidth={1.5}
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
         initial={{ pathLength: 0 }}
@@ -60,11 +60,11 @@ function Sparkline({ values, className }: { values: number[]; className?: string
 
 function Stat({ label, value, delta, children }: { label: string; value: string; delta?: string; children?: React.ReactNode }) {
   return (
-    <div className="artifact flex flex-col justify-between gap-4 p-5">
-      <p className="text-sm text-slate">{label}</p>
+    <div className="surface flex flex-col justify-between gap-6 p-6">
+      <p className="text-sm text-fog">{label}</p>
       <div>
-        <p className="text-[34px] font-480 leading-none tracking-[-0.02em] text-ink">{value}</p>
-        {delta && <p className="mt-2 text-[13px] text-slate">{delta}</p>}
+        <p className="display text-[40px] leading-none text-ink">{value}</p>
+        {delta && <p className="mt-2 text-[13px] text-fog">{delta}</p>}
       </div>
       {children}
     </div>
@@ -111,7 +111,7 @@ export default function Overview() {
         eyebrow={welcome ? "Welcome to Linker" : "Overview"}
         title={
           <>
-            {welcome ? "Your card is" : `${greeting},`} <em>{welcome ? "live" : first}</em>.
+            {welcome ? "Your card is" : `${greeting},`} {welcome ? "live" : first}.
           </>
         }
         description={welcome ? "Everything saves automatically. Add your links, pick a theme, and share it everywhere." : "Here's how your card is doing."}
@@ -123,13 +123,13 @@ export default function Overview() {
         <Stat label="Click-through" value={`${ctr}%`} delta="clicks per view" />
       </div>
 
-      <div className="artifact p-5">
+      <div className="surface p-6">
         <div className="flex items-baseline justify-between">
           <div>
-            <p className="text-sm text-slate">Views, last 30 days</p>
-            <p className="mt-1 text-[22px] font-480">{formattedNumber(series.reduce((a, b) => a + b.value, 0))}</p>
+            <p className="text-sm text-fog">Views, last 30 days</p>
+            <p className="mt-1 text-[22px] font-medium">{formattedNumber(series.reduce((a, b) => a + b.value, 0))}</p>
           </div>
-          <p className="tag">
+          <p className="eyebrow">
             {series[0]?.key.slice(5)} → {series[series.length - 1]?.key.slice(5)}
           </p>
         </div>
@@ -137,19 +137,19 @@ export default function Overview() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="artifact p-5">
-          <p className="text-sm text-slate">Top links</p>
+        <div className="surface p-6">
+          <p className="text-sm text-fog">Top links</p>
           {rows.length === 0 ? (
-            <p className="mt-6 pb-4 text-sm text-slate">No clicks yet. Share your card and they&apos;ll show up here in real time.</p>
+            <p className="mt-6 pb-4 text-sm text-fog">No clicks yet. Share your card and they&apos;ll show up here in real time.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-line">
+            <ul className="mt-3 divide-y divide-dove">
               {rows.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 py-2.5">
                   <span className="w-6 text-center" aria-hidden>{r.meta.kind}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm">{r.meta.label}</p>
-                    <div className="mt-1.5 h-1 rounded-full bg-mist">
-                      <div className="h-1 rounded-full bg-sienna/70" style={{ width: `${(r.n / maxClicks) * 100}%` }} />
+                    <div className="mt-1.5 h-1 rounded-full bg-cream">
+                      <div className="h-1 rounded-full bg-ink" style={{ width: `${(r.n / maxClicks) * 100}%` }} />
                     </div>
                   </div>
                   <span className="w-10 text-right font-mono text-sm">{r.n}</span>
@@ -160,19 +160,30 @@ export default function Overview() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <div className="rounded-card bg-peach p-6 text-sienna">
-            <p className="text-sm">Your link</p>
-            <p className="font-display mt-1 break-all text-[28px] leading-tight">/{profile.username}</p>
+          <div className="terminal relative overflow-hidden p-5">
+            <div className="flex items-center justify-between">
+              <div className="terminal-dots">
+                <span />
+                <span />
+                <span />
+              </div>
+              <span className="text-caption text-fog">your link</span>
+            </div>
+            <p className="mt-4 break-all">
+              <span className="text-fog">$ open </span>
+              {url.replace(/^https?:\/\//, "")}
+            </p>
+            <p className="text-[#91c17a]">✓ live · {formattedNumber(stats.views)} views</p>
             <div className="mt-5 flex gap-2">
               <button
                 type="button"
                 onClick={() => navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
-                className="pill !h-10 bg-sienna text-peach hover:opacity-90"
+                className="btn btn-sm bg-white font-sans text-ink hover:bg-cream"
               >
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 {copied ? "Copied" : "Copy link"}
               </button>
-              <a href={`/${profile.username}`} target="_blank" rel="noreferrer" className="pill !h-10 border border-sienna text-sienna hover:bg-sienna hover:text-peach">
+              <a href={`/${profile.username}`} target="_blank" rel="noreferrer" className="btn btn-sm font-sans text-white shadow-[0_0_0_1px_rgba(255,255,255,0.2)] hover:bg-white/10">
                 Open <ArrowUpRight className="h-4 w-4" />
               </a>
             </div>
@@ -183,9 +194,9 @@ export default function Overview() {
               { to: "/dashboard/design", label: "Try a theme", icon: Palette },
               { to: "/dashboard/cursor", label: "Pick a cursor", icon: MousePointer2 },
             ].map(({ to, label, icon: Icon }) => (
-              <Link key={to} to={to} className="card-mist flex flex-col gap-6 p-4 transition hover:bg-line/70">
+              <Link key={to} to={to} className="surface flex flex-col gap-6 p-4 transition hover:shadow-hair">
                 <Icon className="h-5 w-5" />
-                <span className="text-sm font-450">{label} →</span>
+                <span className="text-sm font-medium">{label} →</span>
               </Link>
             ))}
           </div>

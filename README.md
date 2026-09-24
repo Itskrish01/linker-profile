@@ -2,15 +2,15 @@
 
 A link-in-bio profile card you can actually design. Pick a layout and a theme, then customise the colours, type, background, buttons, avatar, motion and the cursor itself. Share one link and watch the views and clicks come in live.
 
-Built with Remix (Vite), Tailwind, framer-motion and **Firebase** (Auth, Firestore, Storage, Analytics).
+Built with Remix in **SPA mode** (a static React app, no server), Vite, Tailwind, framer-motion and **Firebase** (Auth, Firestore, Storage, Analytics). All data is read and written from the browser, secured by Firestore rules.
 
 ## What's inside
 
 - **8 layouts**: Classic, Stack, Split, Bento, Editorial, Minimal, Terminal, Badge
-- **16 theme presets**, plus a "Surprise me" shuffle and a public gallery at `/themes`
+- **17 theme presets**, plus a "Surprise me" shuffle and a public gallery at `/themes`
 - **Backgrounds**: solid, gradient, mesh, animated aurora, 7 patterns, or an uploaded image with blur and dim
 - **Card controls**: colour, opacity, backdrop blur, radius, border, 5 shadow styles, width, padding, cover banner, 3D tilt
-- **Typography**: 21 Google fonts for headings and body, italic headings, name size, alignment, text/muted/accent colours
+- **Typography**: 23 Google fonts for headings and body, italic headings, name size, alignment, text/muted/accent colours
 - **Buttons**: fill, outline, soft, glass, brutal and underline styles; pill, rounded or square shape; 7 hover effects
 - **Avatar**: circle, rounded, square, arch, blob or hexagon; 4 sizes; optional ring
 - **Cursor studio**:
@@ -21,7 +21,7 @@ Built with Remix (Vite), Tailwind, framer-motion and **Firebase** (Auth, Firesto
 - **Blocks**: links (emoji or favicon, subtitle, featured, hide/show), headers, text, YouTube, Spotify, images, dividers. Drag to reorder.
 - **70+ social providers** with search and categories
 - **Analytics**: total views, daily views chart, per-link clicks, click-through rate, all updating in real time
-- **Sharing**: QR code, native share and copy link; SEO title/description and Open Graph tags per profile
+- **Sharing**: QR code, native share and copy link; a custom page title and description per profile
 - **Account**: email/password or Google sign-in, username changes, JSON export, account deletion
 
 ## Firebase setup
@@ -29,7 +29,7 @@ Built with Remix (Vite), Tailwind, framer-motion and **Firebase** (Auth, Firesto
 The web config lives in `app/lib/firebase.ts`. Every value can be overridden with a `VITE_FIREBASE_*` environment variable. In the [Firebase console](https://console.firebase.google.com/project/linker-profile-e8109):
 
 1. **Authentication** → Sign-in method: enable **Email/Password** and **Google**.
-2. **Authentication** → Settings → Authorized domains: add your deploy domain, e.g. `linker-profile.vercel.app`.
+2. **Authentication** → Settings → Authorized domains: add your Netlify domain, e.g. `linker-profile.netlify.app` (and any custom domain).
 3. **Firestore Database**: create the database (production mode).
 4. **Storage** (optional, needs the Blaze plan on new projects): create the default bucket. Without it, uploaded images are compressed and stored inline, so uploads still work.
 5. Deploy the security rules from this repo:
@@ -51,7 +51,7 @@ The web config lives in `app/lib/firebase.ts`. Every value can be overridden wit
 | `stats/{uid}/days/{yyyy-mm-dd}` | `{ n }`, views per day | Visitors can only add 1 |
 | `users/{uid}` | Private account metadata | Owner only |
 
-Public profiles are server-rendered through the lightweight Firestore REST client (`firebase/firestore/lite`), so link previews get real meta tags without admin credentials.
+Public profiles (`/:username`) are fetched in the browser by a Remix `clientLoader`.
 
 ## Development
 
@@ -67,11 +67,20 @@ firebase emulators:start --only auth,firestore,storage
 VITE_USE_EMULATORS=true npm run dev
 ```
 
-## Deployment
+## Deploying to Netlify
+
+The build is a fully static site in `build/client` (an `index.html` plus hashed assets). `netlify.toml` already configures everything, including the SPA fallback that serves `index.html` for `/:username` and `/dashboard/*`.
+
+1. In Netlify: **Add new site → Import an existing project**, then pick this GitHub repo and branch.
+2. Netlify reads `netlify.toml` (build `npm run build`, publish `build/client`, Node 20), so click **Deploy**.
+3. Add the Netlify URL to Firebase **Authentication → Authorized domains**.
+4. Optional: set `VITE_SITE_URL` in Netlify's environment variables if you use a custom domain for share links. Otherwise the current origin is used.
+
+Or use the CLI:
 
 ```sh
 npm run build
-npm start
+npx netlify-cli deploy --prod --dir build/client
 ```
 
-Deploy the output of `npm run build` (`build/server` and `build/client`) to any Node host; Vercel works out of the box. Set `VITE_SITE_URL` if you use a domain other than `https://linker-profile.vercel.app`.
+`npm start` previews the production build locally. The same `build/client` folder works on any static host (Vercel, Cloudflare Pages, GitHub Pages with a 404 fallback).

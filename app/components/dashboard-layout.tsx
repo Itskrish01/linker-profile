@@ -41,7 +41,7 @@ function SaveIndicator({ state }: { state: SaveState }) {
     error: { icon: <CloudOff className="h-3.5 w-3.5" />, text: "Not saved" },
   }[state];
   return (
-    <span className={cn("hidden items-center gap-1.5 text-xs sm:inline-flex", state === "error" ? "text-sienna" : "text-slate")} aria-live="polite">
+    <span className={cn("hidden items-center gap-1.5 text-xs sm:inline-flex", state === "error" ? "text-ink" : "text-fog")} aria-live="polite">
       {map.icon}
       {map.text}
     </span>
@@ -58,7 +58,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] bg-paper">
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-dove/70 bg-paper/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
           <Logo to="/dashboard" />
           <nav className="no-scrollbar ml-2 hidden flex-1 items-center gap-1 overflow-x-auto md:flex" aria-label="Dashboard">
@@ -70,8 +70,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 prefetch="intent"
                 className={({ isActive }) =>
                   cn(
-                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-450 transition",
-                    isActive ? "bg-ink text-white" : "text-slate hover:bg-mist hover:text-ink"
+                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium transition",
+                    isActive ? "bg-ink text-white" : "text-fog hover:bg-cream hover:text-ink"
                   )
                 }
               >
@@ -82,11 +82,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <SaveIndicator state={saveState} />
-            <button type="button" onClick={() => setShareOpen(true)} className="pill-quiet !h-9 !px-3.5 text-sm" aria-label="Share">
+            <button type="button" onClick={() => setShareOpen(true)} className="btn-outline !h-9 !px-3.5 text-sm" aria-label="Share">
               <Share2 className="h-4 w-4" />
               <span className="hidden sm:inline">Share</span>
             </button>
-            <a href={`/${profile.username}`} target="_blank" rel="noreferrer" className="pill-filled !h-9 !px-4 text-sm">
+            <a href={`/${profile.username}`} target="_blank" rel="noreferrer" className="btn-primary !h-9 !px-4 text-sm">
               <span className="hidden sm:inline">View card</span>
               <ArrowUpRight className="h-4 w-4" />
             </a>
@@ -94,7 +94,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
-                className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-peach text-[13px] font-480 text-sienna"
+                className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-sand text-[13px] font-medium text-ink"
                 aria-label="Account menu"
                 aria-expanded={menuOpen}
               >
@@ -108,16 +108,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       initial={{ opacity: 0, y: -6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
-                      className="absolute right-0 top-11 z-50 w-56 rounded-small bg-white p-1.5 shadow-popover"
+                      className="absolute right-0 top-11 z-50 w-56 rounded-small bg-white p-1.5 shadow-lift"
                     >
                       <div className="px-3 py-2">
-                        <p className="truncate text-sm font-480">{profile.displayName}</p>
-                        <p className="truncate text-xs text-slate">/{profile.username}</p>
+                        <p className="truncate text-sm font-medium">{profile.displayName}</p>
+                        <p className="truncate text-xs text-fog">/{profile.username}</p>
                       </div>
-                      <NavLink to="/dashboard/settings" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm hover:bg-mist">
+                      <NavLink to="/dashboard/settings" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-small px-3 py-2 text-sm hover:bg-cream">
                         <Settings className="h-4 w-4" /> Settings
                       </NavLink>
-                      <NavLink to="/logout" className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-sienna hover:bg-peach/60">
+                      <NavLink to="/logout" className="flex items-center gap-2 rounded-small px-3 py-2 text-sm text-ink hover:bg-sand">
                         <LogOut className="h-4 w-4" /> Log out
                       </NavLink>
                     </motion.div>
@@ -136,8 +136,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-450",
-                  isActive ? "bg-ink text-white" : "bg-mist text-slate"
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium",
+                  isActive ? "bg-ink text-white" : "bg-cream text-fog"
                 )
               }
             >
@@ -163,7 +163,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => setPreviewOpen(true)}
-          className="pill-filled fixed bottom-5 left-1/2 z-40 -translate-x-1/2 shadow-float lg:hidden"
+          className="btn-primary fixed bottom-5 left-1/2 z-40 -translate-x-1/2 shadow-lift lg:hidden"
         >
           <Eye className="h-4 w-4" /> Preview
         </button>
@@ -177,7 +177,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 280 }}
           >
-            <button type="button" onClick={() => setPreviewOpen(false)} className="mb-2 ml-auto grid h-9 w-9 place-items-center rounded-full bg-mist" aria-label="Close preview">
+            <button type="button" onClick={() => setPreviewOpen(false)} className="mb-2 ml-auto grid h-9 w-9 place-items-center rounded-full bg-cream" aria-label="Close preview">
               <X className="h-4 w-4" />
             </button>
             <LivePreview className="flex-1" />

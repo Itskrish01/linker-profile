@@ -3,57 +3,57 @@ import animate from "tailwindcss-animate";
 import containerQueries from "@tailwindcss/container-queries";
 
 /**
- * "Warm paper" design system — an editorial, near-monochrome palette with a
- * single blush-peach accent. Serif display type stays at weight 400.
+ * "Warm cream laboratory" — a near-monochrome editorial system. White page,
+ * cream surfaces, near-black ink, one black pill CTA, hairline rings instead
+ * of shadows, and Geist Mono for anything technical.
  */
 export default {
   content: ["./app/**/{**,.client,.server}/**/*.{js,jsx,ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: "#17191c", soft: "#2a2c31" },
-        paper: "#fdfcfa",
-        mist: "#f3f1ee",
-        fog: "#f9f8f6",
-        line: "#ebe7e1",
-        slate: "#777b86",
-        ash: "#979799",
-        smoke: "#a3a6af",
-        peach: { DEFAULT: "#fbe1d1", deep: "#f6cdb4" },
-        sienna: "#5d2a1a",
+        ink: "#0a0a0a",
+        charcoal: "#151515",
+        steel: "#545454",
+        slate: "#3b3b3b",
+        fog: "#858585",
+        pewter: "#9d9d9d",
+        dove: "#d5d9e2",
+        cream: "#f9f8f6",
+        sand: "#f2ede5",
+        paper: "#ffffff",
+        ember: "#ff5f57",
+        sunbeam: "#ffbd2e",
+        sprout: "#28c840",
       },
       fontFamily: {
-        serif: ["'Instrument Serif'", "ui-serif", "Georgia", "serif"],
         sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["'JetBrains Mono'", "ui-monospace", "monospace"],
+        display: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["'Geist Mono'", "'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       fontSize: {
-        caption: ["15px", { lineHeight: "1.5" }],
-        body: ["17px", { lineHeight: "1.4" }],
-        "body-lg": ["20px", { lineHeight: "1.4" }],
-        subheading: ["22px", { lineHeight: "1.45" }],
-        "heading-sm": ["26px", { lineHeight: "1.18", letterSpacing: "-0.009em" }],
-        heading: ["44px", { lineHeight: "1.08", letterSpacing: "-0.015em" }],
-        "heading-lg": ["64px", { lineHeight: "1.02", letterSpacing: "-0.015em" }],
-        display: ["92px", { lineHeight: "0.98", letterSpacing: "-0.025em" }],
-      },
-      fontWeight: {
-        430: "430",
-        450: "450",
-        480: "480",
+        micro: ["11px", { lineHeight: "16px" }],
+        caption: ["12px", { lineHeight: "20px", letterSpacing: "-0.01em" }],
+        "body-sm": ["14px", { lineHeight: "20px" }],
+        body: ["16px", { lineHeight: "24px" }],
+        "body-lg": ["18px", { lineHeight: "28px" }],
+        "heading-sm": ["24px", { lineHeight: "32px", letterSpacing: "-0.025em" }],
+        subheading: ["30px", { lineHeight: "36px", letterSpacing: "-0.025em" }],
+        heading: ["48px", { lineHeight: "48px", letterSpacing: "-0.025em" }],
+        "heading-lg": ["60px", { lineHeight: "60px", letterSpacing: "-0.025em" }],
+        display: ["72px", { lineHeight: "72px", letterSpacing: "-0.025em" }],
       },
       borderRadius: {
-        card: "24px",
-        elevated: "20px",
-        small: "16px",
-        image: "12px",
+        card: "16px",
+        mock: "12px",
+        small: "8px",
+        input: "6px",
       },
       boxShadow: {
-        hairline: "0 0 0 1px rgba(23,25,28,0.06)",
-        popover: "0 0 0 1px rgba(0,0,0,0.05), 0 4px 24px 0 rgba(0,0,0,0.08)",
-        modal: "0 0 0 1px rgba(0,0,0,0.05), 0 8px 40px 0 rgba(0,0,0,0.10)",
-        float:
-          "0 0 0 1px rgba(4,23,43,0.05), 0 20px 25px -5px rgba(0,0,0,0.10), 0 8px 10px -6px rgba(0,0,0,0.10)",
+        ring: "0 0 0 1px rgba(10,10,10,0.15)",
+        hair: "0 0 0 1px #d5d9e2",
+        lift: "0 0 0 1px rgba(0,0,0,0.06), 0 18px 40px -24px rgba(15,23,42,0.18)",
+        header: "0 20px 25px -5px rgba(0,0,0,0.06), 0 8px 10px -6px rgba(0,0,0,0.06)",
       },
       maxWidth: { page: "1200px" },
       keyframes: {
@@ -65,10 +65,12 @@ export default {
           from: { transform: "translateX(0)" },
           to: { transform: "translateX(-50%)" },
         },
+        blink: { "50%": { opacity: "0" } },
       },
       animation: {
         "float-y": "float-y 7s ease-in-out infinite",
         marquee: "marquee 40s linear infinite",
+        blink: "blink 1s steps(1) infinite",
       },
     },
   },

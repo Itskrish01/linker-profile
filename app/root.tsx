@@ -14,6 +14,7 @@ import { Toaster } from "react-hot-toast";
 import "./tailwind.css";
 import ProgressBar from "./components/Progressbar";
 import { AuthProvider } from "./lib/auth";
+import { LogoMark } from "./components/logo";
 
 export const links: LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico" },
@@ -21,7 +22,7 @@ export const links: LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&family=Geist+Mono:wght@400;500;700&display=swap",
   },
 ];
 
@@ -31,7 +32,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#fdfcfa" />
+        <meta name="theme-color" content="#ffffff" />
         <Meta />
         <Links />
       </head>
@@ -52,7 +53,7 @@ export default function App() {
         position="bottom-center"
         toastOptions={{
           style: {
-            background: "#17191c",
+            background: "#0a0a0a",
             color: "#fff",
             borderRadius: "9999px",
             fontSize: "14px",
@@ -65,34 +66,36 @@ export default function App() {
   );
 }
 
+/** Rendered into the static index.html while the app boots in the browser. */
+export function HydrateFallback() {
+  return (
+    <main className="grid min-h-[100dvh] place-items-center bg-paper">
+      <LogoMark className="h-8 w-8 animate-pulse" />
+    </main>
+  );
+}
+
 export function ErrorBoundary() {
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   return (
-    <main className="grid min-h-screen place-items-center bg-paper px-6">
+    <main className="grid min-h-[100dvh] place-items-center bg-paper px-6">
       <div className="max-w-md text-center">
-        <p className="tag">{notFound ? "404" : "Something broke"}</p>
-        <h1 className="font-display mt-3 text-heading">
-          {notFound ? (
-            <>
-              Nothing <em>lives</em> here.
-            </>
-          ) : (
-            <>
-              That was <em>unexpected</em>.
-            </>
-          )}
+        <LogoMark className="mx-auto h-8 w-8" />
+        <p className="eyebrow mt-8">{notFound ? "404" : "error"}</p>
+        <h1 className="display mt-3 text-[40px] leading-[1.05] sm:text-heading">
+          {notFound ? "Nothing lives here." : "That was unexpected."}
         </h1>
-        <p className="mt-4 text-slate">
+        <p className="mt-4 text-body text-fog">
           {notFound
-            ? "The page you're after doesn't exist — or it moved to a new link."
+            ? "The page you're after doesn't exist, or it moved."
             : "An error stopped this page from loading. Try again in a moment."}
         </p>
-        <div className="mt-8 flex justify-center gap-3">
-          <Link to="/" className="pill-filled">
+        <div className="mt-8 flex justify-center gap-2">
+          <Link to="/" className="btn-primary">
             Go home
           </Link>
-          <Link to="/signup" className="pill-ghost">
+          <Link to="/signup" className="btn-ghost">
             Claim a link
           </Link>
         </div>
