@@ -135,7 +135,8 @@ export default async (req: Request, context: Context) => {
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500));
     meta = (await Promise.race([metaFor(url), timeout])) ?? genericMeta(url);
   } catch {
-    return res;
+    // Firestore unreachable — never claim a real profile is "still free".
+    meta = genericMeta(url);
   }
 
   const headers = new Headers(res.headers);

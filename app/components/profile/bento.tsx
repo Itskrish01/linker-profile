@@ -48,6 +48,23 @@ export function cellStyle(item: ResolvedTile, columns: 3 | 4): CSSProperties {
 
 export type BentoMode = "auto" | "narrow" | "wide";
 
+/** CSS variables for tile radius/gap/glass — also needed by drag overlays. */
+export function bentoVars(ctx: RenderCtx): CSSProperties {
+  const b = ctx.profile.bento;
+  return {
+    "--lpb-cols-w": b.columns,
+    "--lpb-gap": `${b.gap}px`,
+    "--lpb-r": `${b.radius}px`,
+    "--lpb-glass": `${Math.min(ctx.design.card.opacity, 62)}%`,
+    "--lp-live": "#10b981",
+  } as CSSProperties;
+}
+
+/** The tile stylesheet (global, `.lpb-*` scoped). */
+export function BentoStyles() {
+  return <style dangerouslySetInnerHTML={{ __html: BENTO_CSS }} />;
+}
+
 /**
  * Outer wrapper for the tile grid. Owns the size container that makes the
  * cells square, and injects the tile stylesheet. Render an element with the
@@ -65,17 +82,9 @@ export function BentoFrame({
   className?: string;
   children: ReactNode;
 }) {
-  const b = ctx.profile.bento;
-  const glass = Math.min(ctx.design.card.opacity, 62);
-  const style = {
-    "--lpb-cols-w": b.columns,
-    "--lpb-gap": `${b.gap}px`,
-    "--lpb-r": `${b.radius}px`,
-    "--lpb-glass": `${glass}%`,
-  } as CSSProperties;
   return (
-    <div className={cn("lpb", className)} data-mode={mode} style={style}>
-      <style dangerouslySetInnerHTML={{ __html: BENTO_CSS }} />
+    <div className={cn("lpb", className)} data-mode={mode} style={bentoVars(ctx)}>
+      <BentoStyles />
       {children}
     </div>
   );
@@ -188,10 +197,10 @@ function surfaceFor(ctx: RenderCtx, tile: BentoTile, content: BentoContent, shap
     if (bgImage) style.backgroundImage = bgImage;
     style["--t-bg"] = tint;
     style["--t-fg"] = fg;
-    style["--t-muted"] = `color-mix(in srgb, ${fg} 66%, ${tint})`;
+    style["--t-muted"] = `color-mix(in srgb, ${fg} 74%, transparent)`;
     style["--t-accent"] = fg;
     style["--lp-text"] = fg;
-    style["--lp-muted"] = `color-mix(in srgb, ${fg} 66%, ${tint})`;
+    style["--lp-muted"] = `color-mix(in srgb, ${fg} 74%, transparent)`;
     style["--lp-accent"] = fg;
   }
   if (photo) {
@@ -295,7 +304,7 @@ function ProfileTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: T
     return (
       <Surface surface={surface} edit={edit}>
         <Photo src={photo} onError={onPhotoError} />
-        <div className="lpb-body justify-end">
+        <div className="lpb-body lpb-end">
           <div className={cn("flex gap-3", shape === "w" ? "items-center" : "flex-col items-start")}>
             <Avatar ctx={ctx} className="lpb-avatar" style={{ ["--lp-avatar" as string]: shape === "s" ? "clamp(34px, 26cqmin, 56px)" : "clamp(44px, 22cqmin, 84px)", ["--lp-ring" as string]: "rgba(255,255,255,0.9)" }} />
             <div className="min-w-0">
@@ -312,7 +321,7 @@ function ProfileTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: T
   if (shape === "w") {
     return (
       <Surface surface={surface} edit={edit}>
-        <div className="lpb-body flex-row items-center !justify-start gap-[clamp(12px,9cqmin,24px)]">
+        <div className="lpb-body lpb-row">
           <Avatar ctx={ctx} className="lpb-avatar shrink-0" style={{ ["--lp-avatar" as string]: "clamp(56px, 58cqmin, 132px)" }} />
           <div className="min-w-0 flex-1">
             <DisplayName ctx={ctx} as="h2" className="lpb-name" style={{ fontSize: "clamp(18px, 15cqmin, 34px)" }} />
@@ -381,7 +390,7 @@ function StatusTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: Ti
     return (
       <Surface surface={surface} edit={edit}>
         <Photo src={photo} onError={onPhotoError} />
-        <div className="lpb-body justify-end">
+        <div className="lpb-body lpb-end">
           <Caption text={tile.caption} />
           <p className="lpb-status-text line-clamp-2">
             {emoji && <span className="mr-1.5">{emoji}</span>}
@@ -397,7 +406,7 @@ function StatusTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: Ti
     return (
       <Surface surface={surface} edit={edit}>
         <span className="lpb-glow" aria-hidden />
-        <div className="lpb-body flex-row items-center !justify-start gap-[clamp(12px,9cqmin,26px)]">
+        <div className="lpb-body lpb-row">
           <span className="lpb-emoji-well">{glyph}</span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -441,7 +450,7 @@ function LocationTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: 
     return (
       <Surface surface={surface} edit={edit}>
         <Photo src={photo} onError={onPhotoError} />
-        <div className="lpb-body justify-end">
+        <div className="lpb-body lpb-end">
           <Caption text={tile.caption} className="mb-2" />
           <div>{chip}</div>
         </div>
@@ -455,7 +464,7 @@ function LocationTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: 
       <span className="lpb-pin" aria-hidden>
         <span />
       </span>
-      <div className="lpb-body justify-end">
+      <div className="lpb-body lpb-end">
         {shape !== "s" && <span className="lpb-eyebrow lpb-eyebrow-map mb-1.5">Based in</span>}
         <div className="min-w-0">{chip}</div>
       </div>
@@ -469,7 +478,7 @@ function WorkTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: Tile
     return (
       <Surface surface={surface} edit={edit}>
         <Photo src={photo} onError={onPhotoError} />
-        <div className="lpb-body justify-end">
+        <div className="lpb-body lpb-end">
           <Caption text={tile.caption} className="mb-2" />
           <span className="lpb-place">
             <Briefcase aria-hidden />
@@ -482,7 +491,7 @@ function WorkTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: Tile
   return (
     <Surface surface={surface} edit={edit}>
       <Briefcase className="lpb-watermark" aria-hidden />
-      <div className={cn("lpb-body", shape === "w" && "flex-row items-center !justify-start gap-[clamp(12px,9cqmin,24px)]")}>
+      <div className={cn("lpb-body", shape === "w" && "lpb-row")}>
         <span className="lpb-badge lpb-badge-accent">
           <Briefcase aria-hidden />
         </span>
@@ -503,7 +512,7 @@ function ViewsTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: Til
     return (
       <Surface surface={surface} edit={edit}>
         <Photo src={photo} onError={onPhotoError} />
-        <div className="lpb-body justify-end">
+        <div className="lpb-body lpb-end">
           <Caption text={tile.caption} className="mb-1" />
           <p className="lpb-number">{num}</p>
           <p className="lpb-sub">{label}</p>
@@ -514,7 +523,7 @@ function ViewsTile({ ctx, tile, shape, edit, photo, onPhotoError, surface }: Til
   return (
     <Surface surface={surface} edit={edit}>
       <Sparkline seed={n} className={shape === "w" ? "lpb-spark lpb-spark-w" : "lpb-spark"} />
-      <div className="lpb-body !justify-start">
+      <div className="lpb-body lpb-start">
         <div className="flex items-center gap-2">
           <span className="lpb-badge lpb-badge-sm">
             <Eye aria-hidden />
@@ -724,6 +733,12 @@ function LinkTile({ ctx, tile, shape, edit, surface, block }: TileProps & { bloc
   );
 }
 
+/** Uploaded images may be data:/blob: URLs — never prefix those. */
+function imageSrc(url: string): string {
+  const u = url.trim();
+  return /^(data:|blob:)/i.test(u) ? u : toHref(u);
+}
+
 function withPhotoVars(s: SurfaceProps): SurfaceProps {
   return {
     ...s,
@@ -742,7 +757,7 @@ function NoteTile({ tile, shape, edit, photo, onPhotoError, surface, block }: Ti
   return (
     <Surface surface={surface} edit={edit} extraClass={photo ? undefined : "lpb-note"}>
       {photo && <Photo src={photo} onError={onPhotoError} />}
-      <div className={cn("lpb-body !justify-start", photo && "!justify-end")}>
+      <div className={cn("lpb-body", photo ? "lpb-end" : "lpb-start")}>
         {!photo && <Quote className="lpb-quote" aria-hidden />}
         {photo && <Caption text={tile.caption} className="mb-1" />}
         <p className={cn("lpb-note-text", shape === "s" && "lpb-note-sm")}>{block.title}</p>
@@ -753,7 +768,7 @@ function NoteTile({ tile, shape, edit, photo, onPhotoError, surface, block }: Ti
 
 function ImageTile({ tile, edit, photo, onPhotoError, surface, block }: TileProps & { block: Block }) {
   const [broken, setBroken] = useState(false);
-  const src = photo || (!broken && block.url ? toHref(block.url) : "");
+  const src = photo || (!broken && block.url ? imageSrc(block.url) : "");
   const caption = tile.caption || block.title;
   const s = src ? withPhotoVars(surface) : surface;
   return (
@@ -770,7 +785,7 @@ function ImageTile({ tile, edit, photo, onPhotoError, surface, block }: TileProp
           className="lpb-photo lpb-zoom"
         />
       ) : (
-        <div className="lpb-body items-center !justify-center text-center">
+        <div className="lpb-body lpb-center">
           <span className="lpb-eyebrow">Image</span>
         </div>
       )}
@@ -835,7 +850,7 @@ function YouTubeTile({ ctx, tile, edit, photo, onPhotoError, surface, block }: T
         <Play />
       </span>
       {title && (
-        <div className="lpb-body justify-end">
+        <div className="lpb-body lpb-end">
           <p className="lpb-title line-clamp-2">{title}</p>
           <p className="lpb-host">YouTube</p>
         </div>
@@ -1004,6 +1019,10 @@ const BENTO_CSS = `
 .lpb-tile[data-edit]{cursor:inherit}
 
 .lpb-body{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;padding:var(--pad);min-width:0}
+.lpb-end{justify-content:flex-end}
+.lpb-start{justify-content:flex-start}
+.lpb-center{align-items:center;justify-content:center;text-align:center}
+.lpb-row{flex-direction:row;align-items:center;justify-content:flex-start;gap:clamp(12px,9cqmin,26px)}
 .lpb-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .lpb-zoom{transition:transform 1s cubic-bezier(.2,.8,.2,1)}
 .lpb-tile[data-hover]:hover .lpb-zoom{transform:scale(1.05)}
@@ -1011,7 +1030,7 @@ const BENTO_CSS = `
 .lpb-scrim-soft{background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.55) 100%)}
 .lpb-tile[data-photo] .lpb-body{text-shadow:0 1px 14px rgba(0,0,0,.28)}
 
-.lpb-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 70% at 100% 0%,color-mix(in srgb,var(--t-accent) 14%,transparent),transparent 70%)}
+.lpb-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 60% at 100% 0%,color-mix(in srgb,var(--t-accent) 9%,transparent),transparent 72%)}
 .lpb-tile[data-tint] .lpb-glow{display:none}
 
 .lpb-eyebrow{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--t-muted);line-height:1.2}
