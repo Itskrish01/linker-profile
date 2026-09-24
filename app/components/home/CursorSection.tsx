@@ -39,37 +39,7 @@ export function CursorSection() {
   return (
     <section id="cursors" aria-labelledby="cursors-title" className={`scroll-mt-16 ${SECTION_Y}`}>
       <div className={`${PAGE} grid items-center gap-14 lg:grid-cols-[5fr_7fr] lg:gap-20`}>
-        <Reveal className="lg:order-2">
-          <TrailSurface
-            mode={mode}
-            className="surface grid h-[380px] cursor-crosshair place-items-center overflow-hidden sm:h-[460px]"
-          >
-            <StageCard />
-            <p className="absolute left-5 top-4 font-mono text-[11px] text-pewter">
-              cursor.trail = &quot;{mode}&quot;
-            </p>
-            <p className="absolute bottom-4 right-5 font-mono text-[11px] text-pewter">
-              {reduce ? "Trails pause with reduced motion" : "Move your pointer here"}
-            </p>
-          </TrailSurface>
-
-          <div role="radiogroup" aria-label="Trail effect" className="mt-5 flex flex-wrap justify-center gap-1 sm:justify-start">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={mode === m.id}
-                onClick={() => setMode(m.id)}
-                className={`tab-pill ${mode === m.id ? "tab-pill-active" : ""}`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </Reveal>
-
-        <Reveal delay={0.08} className="lg:order-1">
+        <Reveal>
           <p className="eyebrow">Cursor studio</p>
           <h2 id="cursors-title" className="display mt-4 text-balance text-[36px] leading-[1.04] sm:text-heading">
             Give your cursor something to say.
@@ -99,6 +69,36 @@ export function CursorSection() {
             ))}
           </div>
         </Reveal>
+        <Reveal delay={0.08}>
+          <TrailSurface
+            mode={mode}
+            className="surface grid h-[380px] cursor-crosshair place-items-center overflow-hidden sm:h-[460px]"
+          >
+            <StageCard />
+            <p className="absolute left-5 top-4 font-mono text-[11px] text-pewter">
+              cursor.trail = &quot;{mode}&quot;
+            </p>
+            <p className="absolute bottom-4 right-5 font-mono text-[11px] text-pewter">
+              {reduce ? "Trails pause with reduced motion" : "Move your pointer here"}
+            </p>
+          </TrailSurface>
+
+          <div role="radiogroup" aria-label="Trail effect" className="mt-5 flex flex-wrap justify-center gap-1 sm:justify-start">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={mode === m.id}
+                onClick={() => setMode(m.id)}
+                className={`tab-pill ${mode === m.id ? "tab-pill-active" : ""}`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </Reveal>
+
       </div>
     </section>
   );
