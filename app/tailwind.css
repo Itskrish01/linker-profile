@@ -48,9 +48,6 @@
   .btn {
     @apply inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-body-sm font-medium transition-all duration-150 disabled:pointer-events-none disabled:opacity-40;
   }
-  .btn-sm {
-    @apply h-8 px-3 text-[13px];
-  }
   .btn-primary {
     @apply btn bg-ink text-white hover:bg-charcoal active:scale-[0.98];
   }
@@ -62,6 +59,10 @@
   }
   .btn-danger {
     @apply btn bg-ember/10 text-[#b3261e] hover:bg-ember/20;
+  }
+  /* Size modifier — declared after the variants so it wins. */
+  .btn-sm {
+    @apply h-8 px-3.5 text-[13px];
   }
 
   /* Pills & labels */
