@@ -1,77 +1,82 @@
-import { Github, Linkedin } from "lucide-react";
-import toast from "react-hot-toast";
-import { FaDiscord } from "react-icons/fa";
+import { Link } from "@remix-run/react";
+import { PAGE } from "./Reveal";
+import { Wordmark } from "./Wordmark";
 
-const navigation = [
+type FooterLink = { label: string; href: string; external?: boolean };
+
+const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
-    name: "GitHub",
-    href: "https://github.com/itsKrish01",
-    icon: Github,
+    title: "Product",
+    links: [
+      { label: "Layouts", href: "#layouts" },
+      { label: "Themes", href: "/themes" },
+      { label: "Cursors", href: "#cursors" },
+      { label: "Analytics", href: "#analytics" },
+    ],
   },
   {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/in/krish-t-138400217/",
-    icon: Linkedin,
+    title: "Account",
+    links: [
+      { label: "Log in", href: "/login" },
+      { label: "Sign up", href: "/signup" },
+      { label: "Dashboard", href: "/dashboard" },
+    ],
   },
   {
-    name: "Discord",
-    username: "itsKrish01",
-    icon: FaDiscord,
-    copyable: true,
+    title: "More",
+    links: [
+      { label: "GitHub", href: "https://github.com/Itskrish01/linker-profile", external: true },
+      { label: "Buy me a coffee", href: "https://buymeacoffee.com/itskrish01", external: true },
+    ],
   },
 ];
 
+const linkCls = "text-body-sm text-fog transition-colors hover:text-ink";
+
 export function Footer() {
-  const handleDiscordClick = (username: string) => {
-    navigator.clipboard
-      .writeText(username)
-      .then(() => {
-        toast.success("Discord username copied to clipboard!", {
-          duration: 2000,
-          position: "bottom-center",
-          icon: null,
-        });
-      })
-      .catch(() => {
-        toast.error("Failed to copy username");
-      });
-  };
+  const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-white">
-      <div className="mx-auto max-w-7xl px-6 py-12 md:flex md:items-center md:justify-between lg:px-8">
-        <div className="flex justify-center space-x-6 md:order-2">
-          {navigation.map((item) => (
-            <div key={item.name}>
-              {item.copyable ? (
-                <button
-                  onClick={() => handleDiscordClick(item.username)}
-                  className="text-gray-400 hover:text-gray-500 cursor-pointer"
-                  title={`Copy Discord: ${item.username}`}
-                >
-                  <span className="sr-only">{item.name}</span>
-                  <item.icon className="h-6 w-6" />
-                </button>
-              ) : (
-                <a
-                  href={item.href}
-                  className="text-gray-400 hover:text-gray-500"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span className="sr-only">{item.name}</span>
-                  <item.icon className="h-6 w-6" />
-                </a>
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="mt-8 md:order-1 md:mt-0">
-          <p className="text-center text-xs leading-5 text-gray-500">
-            &copy; {new Date().getFullYear()} Linker Profile, Inc. All rights
-            reserved.
+    <footer className="border-t border-dove">
+      <div className={`${PAGE} grid gap-12 py-16 sm:grid-cols-[1.4fr_repeat(3,1fr)] sm:py-20`}>
+        <div>
+          <Wordmark />
+          <p className="mt-4 max-w-[16rem] text-body-sm text-fog">
+            A link-in-bio you actually design. Free, and built in the open.
           </p>
         </div>
+
+        <div className="grid grid-cols-3 gap-6 sm:contents">
+          {COLUMNS.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <p className="eyebrow">{col.title}</p>
+              <ul className="mt-4 space-y-2.5">
+                {col.links.map((l) => (
+                  <li key={l.label}>
+                    {l.external ? (
+                      <a href={l.href} target="_blank" rel="noreferrer" className={linkCls}>
+                        {l.label}
+                      </a>
+                    ) : l.href.startsWith("#") ? (
+                      <a href={l.href} className={linkCls}>
+                        {l.label}
+                      </a>
+                    ) : (
+                      <Link to={l.href} className={linkCls}>
+                        {l.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+      </div>
+
+      <div className={`${PAGE} flex flex-col gap-2 border-t border-dove py-6 font-mono text-[12px] text-pewter sm:flex-row sm:justify-between`}>
+        <p>© {year} Linker</p>
+        <p>Made with care — and a very particular cursor.</p>
       </div>
     </footer>
   );

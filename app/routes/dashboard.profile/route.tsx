@@ -1,346 +1,155 @@
-import {
-  type LoaderFunction,
-  type MetaFunction,
-  json,
-  redirect,
-} from "@remix-run/node";
-import {
-  useActionData,
-  useLoaderData,
-  Form,
-  useNavigation,
-  useFetcher,
-} from "@remix-run/react";
-import { Loader2 } from "lucide-react";
-
-import { useEffect } from "react";
+import type { MetaFunction } from "@remix-run/node";
+import { Camera, Loader2, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { DashboardLayout } from "~/components/dashboard-layout";
-import { Avatar, AvatarImage } from "~/components/ui/avatar";
-import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
-import { Textarea } from "~/components/ui/textarea";
-import { requireUserId } from "~/utils/auth.server";
-import { prisma } from "~/utils/prisma.server";
-import { UploadButton } from "~/utils/uploadthing";
+import { PageHeader, Row, Section, TextInput, Toggle } from "~/components/dashboard/controls";
+import { useEditor } from "~/lib/editor";
+import { initials } from "~/lib/profile";
+import type { ProfileDoc } from "~/lib/types";
 
-export const loader: LoaderFunction = async ({ request }) => {
-  const userId = await requireUserId(request);
-  if (userId === null) return redirect("/login");
+export const meta: MetaFunction = () => [{ title: "Profile · Linker" }];
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      username: true,
-      profile: true,
-    },
-  });
+const STATUS_EMOJI = ["✨", "☕", "🎧", "🚀", "🌱", "🏝️", "💻", "🎨", "📚", "🔥", "🌙", "🤝"];
 
-  if (!user) {
-    throw new Error("User not found");
-  }
+export default function ProfilePage() {
+  const { profile, update, user } = useEditor();
+  const [uploading, setUploading] = useState(false);
+  const [tagDraft, setTagDraft] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  return json({ user });
-};
+  const set = <K extends keyof ProfileDoc>(key: K) => (value: ProfileDoc[K]) => update({ [key]: value } as Partial<ProfileDoc>);
 
-export const meta: MetaFunction = () => {
-  return [
-    { title: "Profile Details - Linker" },
-    { name: "description", content: "Update your profile details." },
-  ];
-};
-
-export const action: LoaderFunction = async ({ request }) => {
-  const userId = await requireUserId(request);
-  const formData = await request.formData();
-  const username = String(formData.get("username") ?? "").toLowerCase();
-  const firstName = String(formData.get("firstName") ?? "");
-  const lastName = String(formData.get("lastName") ?? "");
-  const email = String(formData.get("email") ?? "");
-  const bio = String(formData.get("bio") ?? "");
-  const location = String(formData.get("location") ?? "");
-  const website = String(formData.get("website") ?? "");
-  const education = String(formData.get("education") ?? "");
-  const pronouns = String(formData.get("pronouns") ?? "");
-  const work = String(formData.get("work") ?? "");
-
-  if (!username || !firstName || !lastName || !email) {
-    return json(
-      { error: "Username, first name, last name, and email are required" },
-      { status: 400 }
-    );
-  }
-
-  const existingUser = await prisma.user.findFirst({
-    where: {
-      username: { equals: username, mode: "insensitive" },
-      NOT: { id: userId },
-    },
-  });
-
-  if (existingUser) {
-    return json(
-      { error: "Username already exists", field: "username" },
-      { status: 400 }
-    );
-  }
-
-  try {
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        username,
-        profile: {
-          update: {
-            firstName,
-            lastName,
-            mockEmail: email,
-            bio,
-            location,
-            website,
-            education,
-            pronouns,
-            work,
-          },
-        },
-      },
-    });
-    return json({ message: "Profile updated successfully", success: true });
-  } catch (error) {
-    console.error("Profile update error:", error);
-    return json(
-      { error: "Failed to update profile", success: false },
-      { status: 500 }
-    );
-  }
-};
-
-export default function Index() {
-  const { user } = useLoaderData<typeof loader>();
-  const actionData = useActionData<typeof action>();
-  const transition = useNavigation();
-  const fetcher = useFetcher();
-
-  const isSubmitting = transition.state === "submitting";
-
-  const handleUploadComplete = async (res: any) => {
-    if (res && res.length > 0) {
-      const file = res[0];
-      const formData = new FormData();
-      formData.append("imageUrl", file.url);
-
-      fetcher.submit(formData, {
-        method: "POST",
-        action: "/api/v1/upload-image",
-      });
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const { uploadImage } = await import("~/lib/profile-service.client");
+      const { url, inline } = await uploadImage(user.uid, file, "avatar");
+      update({ avatarUrl: url });
+      toast.success(inline ? "Photo saved (compressed inline)" : "Photo updated");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
-  useEffect(() => {
-    if (actionData?.success) {
-      toast.success("Profile updated successfully");
-    } else if (actionData?.error) {
-      toast.error(actionData.error);
-    }
-  }, [actionData]);
+  const addTag = () => {
+    const t = tagDraft.trim().replace(/^#/, "").slice(0, 24);
+    if (!t || profile.tags.includes(t) || profile.tags.length >= 8) return setTagDraft("");
+    update({ tags: [...profile.tags, t] });
+    setTagDraft("");
+  };
 
   return (
-    <DashboardLayout>
-      <Form
-        method="POST"
-        className="bg-lightPrimary dark:bg-darkSecondary rounded-xl p-4 md:p-6 lg:p-10 shadow-lg"
-      >
-        <h2 className="text-3xl lg:text-4xl font-bold mb-4 text-dark dark:text-white">
-          Profile Details
-        </h2>
-        <p className="text-sm lg:text-base mb-8 text-dark dark:text-light">
-          Personalize your profile to make it uniquely yours.
-        </p>
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow="Profile" title={<>Who&apos;s behind the card.</>} description="The basics people see first. Every field is optional except your name." />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div className="md:col-span-2 lg:col-span-3">
-            <div className="flex flex-col items-center space-y-4 p-6 bg-gradient-to-r from-lightSecondary to-light dark:from-darkPrimary dark:to-dark rounded-2xl">
-              <h3 className="text-lg font-semibold text-dark dark:text-white mb-2">
-                Profile Picture
-              </h3>
-
-              <div className="relative group">
-                <Avatar className="w-32 h-32 border-4 border-white dark:border-gray-700 shadow-lg">
-                  {user.profile?.imageUrl && (
-                    <AvatarImage
-                      src={user.profile.imageUrl}
-                      className="object-cover w-full h-full"
-                      alt="Profile picture"
-                    />
-                  )}
-                </Avatar>
-              </div>
-
-              <UploadButton
-                endpoint="imageUploader"
-                onClientUploadComplete={handleUploadComplete}
-                onUploadError={(error) => {
-                  if (error.message.includes("FileSize")) {
-                    toast.error(
-                      "Image size exceeds 1MB limit. Please choose a smaller file."
-                    );
-                  } else {
-                    toast.error("Failed to upload image. Please try again.");
-                  }
-                }}
-                appearance={{
-                  button:
-                    "bg-gradient-to-r from-dark to-darkPrimary text-white",
-                  allowedContent: "text-xs text-dark dark:text-white",
-                }}
-              />
-
-              <p className="text-dark dark:text-white text-xs text-center max-w-xs">
-                Image must be below 1024x1024 and less than 1MB. Use PNG or JPG
-                format.
-              </p>
+      <Section title="Photo" description="PNG, JPG or WebP. We compress it for you.">
+        <div className="flex flex-wrap items-center gap-5">
+          <div className="relative">
+            <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-full bg-sand text-[32px] font-medium tracking-[-0.03em] text-ink shadow-hair">
+              {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(profile.displayName)}
             </div>
-          </div>
-
-          <div className="space-y-1 md:col-span-2 lg:col-span-3">
-            <Label htmlFor="username" className="text-base">
-              Slug
-            </Label>
-            <div className="flex w-full">
-              <div className="rounded-l-lg whitespace-nowrap bg-dark h-auto flex items-center px-3 font-medium text-lg text-white">
-                linker-profile.vercel.app/
+            {uploading && (
+              <div className="absolute inset-0 grid place-items-center rounded-full bg-white/70">
+                <Loader2 className="h-5 w-5 animate-spin" />
               </div>
-              <Input
-                id="username"
-                type="text"
-                name="username"
-                className="rounded-l-none text-lg"
-                defaultValue={user?.username || ""}
-                placeholder="username-slug"
-                required
-              />
-            </div>
+            )}
           </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="firstName">First Name</Label>
-            <Input
-              id="firstName"
-              type="text"
-              name="firstName"
-              defaultValue={user.profile?.firstName || ""}
-              placeholder="Your first name"
-              required
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="lastName">Last Name</Label>
-            <Input
-              id="lastName"
-              type="text"
-              name="lastName"
-              defaultValue={user.profile?.lastName || ""}
-              placeholder="Your last name"
-              required
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              name="email"
-              defaultValue={user.profile?.mockEmail || ""}
-              placeholder="your.email@example.com"
-              required
-            />
-          </div>
-
-          <div className="space-y-1 md:col-span-2 lg:col-span-3">
-            <Label htmlFor="bio">Bio</Label>
-            <Textarea
-              id="bio"
-              name="bio"
-              defaultValue={user.profile?.bio || ""}
-              placeholder="Tell us about yourself..."
-              rows={4}
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="location">Location</Label>
-            <Input
-              id="location"
-              type="text"
-              name="location"
-              defaultValue={user.profile?.location || ""}
-              placeholder="Your location"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="website">Website</Label>
-            <Input
-              id="website"
-              type="url"
-              name="website"
-              defaultValue={user.profile?.website || ""}
-              placeholder="https://yourwebsite.com"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="education">Education</Label>
-            <Input
-              id="education"
-              type="text"
-              name="education"
-              defaultValue={user.profile?.education || ""}
-              placeholder="Your educational background"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="pronouns">Pronouns</Label>
-            <Input
-              id="pronouns"
-              type="text"
-              name="pronouns"
-              defaultValue={user.profile?.pronouns || ""}
-              placeholder="Your pronouns"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="work">Work</Label>
-            <Input
-              id="work"
-              type="text"
-              name="work"
-              defaultValue={user.profile?.work || ""}
-              placeholder="Your current work or position"
-            />
+          <div className="flex flex-wrap gap-2">
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+            <button type="button" className="btn-primary !h-10" onClick={() => fileRef.current?.click()} disabled={uploading}>
+              <Camera className="h-4 w-4" /> Upload photo
+            </button>
+            {profile.avatarUrl && (
+              <button type="button" className="btn-ghost !h-10" onClick={() => update({ avatarUrl: "" })}>
+                <Trash2 className="h-4 w-4" /> Remove
+              </button>
+            )}
           </div>
         </div>
+        <div className="mt-5">
+          <TextInput
+            label="…or paste an image URL"
+            value={profile.avatarUrl.startsWith("data:") ? "" : profile.avatarUrl}
+            onChange={set("avatarUrl")}
+            placeholder="https://…/me.jpg"
+          />
+        </div>
+      </Section>
 
-        <Button
-          type="submit"
-          className="bg-gradient-to-r from-lightSecondary to-light dark:from-dark/60 dark:to-darkSecondary/50 text-dark dark:text-white mt-8 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            "Save Profile"
+      <Section title="Basics">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextInput label="Display name" value={profile.displayName} onChange={set("displayName")} maxLength={50} placeholder="Ada Moreau" />
+          <TextInput label="Pronouns" value={profile.pronouns} onChange={set("pronouns")} maxLength={24} placeholder="she/her" />
+          <div className="sm:col-span-2">
+            <TextInput label="Bio" value={profile.bio} onChange={set("bio")} multiline rows={3} maxLength={280} placeholder="A sentence or two about you." />
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Status" description="A little “right now” line — what you're up to this week.">
+        <div className="flex flex-wrap gap-1.5">
+          {STATUS_EMOJI.map((e) => (
+            <button
+              key={e}
+              type="button"
+              onClick={() => update({ status: { ...profile.status, emoji: e } })}
+              className={`grid h-10 w-10 place-items-center rounded-small text-lg transition ${profile.status.emoji === e ? "bg-white ring-2 ring-ink" : "bg-white/60 hover:bg-white"}`}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4">
+          <TextInput label="Status text" value={profile.status.text} onChange={(text) => update({ status: { ...profile.status, text } })} maxLength={60} placeholder="Shipping a new portfolio" />
+        </div>
+        <div className="mt-4">
+          <Row label="Available for work" hint="Shows a pulsing green badge on your card.">
+            <Toggle checked={profile.available} onChange={set("available")} />
+          </Row>
+        </div>
+      </Section>
+
+      <Section title="Details" description="Shown as small chips on most layouts.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextInput label="Location" value={profile.location} onChange={set("location")} maxLength={40} placeholder="Lisbon, Portugal" />
+          <TextInput label="Work" value={profile.work} onChange={set("work")} maxLength={50} placeholder="Designer at Studio" />
+          <TextInput label="Education" value={profile.education} onChange={set("education")} maxLength={50} placeholder="RISD '19" />
+          <TextInput label="Website" value={profile.website} onChange={set("website")} placeholder="https://yoursite.com" type="url" />
+          <TextInput label="Public email" value={profile.email} onChange={set("email")} placeholder="hello@you.com" type="email" hint="Visible to anyone viewing your card." />
+        </div>
+      </Section>
+
+      <Section title="Tags" description="Up to 8 short interests or skills.">
+        <div className="flex flex-wrap items-center gap-2">
+          {profile.tags.map((t) => (
+            <span key={t} className="inline-flex items-center gap-1 rounded-full bg-white py-1 pl-3 pr-1 text-sm shadow-hair">
+              #{t}
+              <button type="button" onClick={() => update({ tags: profile.tags.filter((x) => x !== t) })} className="grid h-6 w-6 place-items-center rounded-full text-fog hover:bg-cream" aria-label={`Remove ${t}`}>
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          {profile.tags.length < 8 && (
+            <input
+              value={tagDraft}
+              onChange={(e) => setTagDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === ",") {
+                  e.preventDefault();
+                  addTag();
+                }
+              }}
+              onBlur={addTag}
+              placeholder="Add a tag…"
+              className="h-9 w-36 rounded-full bg-white px-3 text-sm shadow-hair outline-none placeholder:text-pewter"
+            />
           )}
-        </Button>
-      </Form>
-    </DashboardLayout>
+        </div>
+      </Section>
+    </div>
   );
 }

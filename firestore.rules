@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// Linker — Cloud Firestore security rules
+//
+//   profiles/{uid}     public card content; only the owner can write
+//   usernames/{name}   { uid } — reserves a username; one owner each
+//   stats/{uid}/…      view & click counters — anyone may bump one by 1
+//   users/{uid}        private account metadata
+//
+// Deploy with:  firebase deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validUsername(name) {
+      return name.matches('^[a-z0-9](?:[a-z0-9._-]{1,28}[a-z0-9])?$')
+        && !(name in ['about', 'admin', 'api', 'app', 'assets', 'auth', 'blog', 'build',
+                      'dashboard', 'docs', 'help', 'home', 'index', 'login', 'logout', 'new',
+                      'pricing', 'privacy', 'profile', 'public', 'settings', 'signin', 'signup',
+                      'static', 'support', 'terms', 'themes', 'u', 'user', 'users', 'www', 'linker']);
+    }
+
+    // The username written on a profile must be reserved by the same user
+    // (checked against the state *after* the batch/transaction is applied).
+    function ownsUsername(uid, name) {
+      return getAfter(/databases/$(database)/documents/usernames/$(name)).data.uid == uid;
+    }
+
+    match /profiles/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.username is string
+        && ownsUsername(uid, request.resource.data.username);
+      allow delete: if isOwner(uid);
+    }
+
+    match /usernames/{name} {
+      allow read: if true;
+      allow create: if signedIn()
+        && validUsername(name)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Visitors may bump counters by exactly one — never reset or inflate them.
+    //   stats/{uid}                 { views }
+    //   stats/{uid}/clicks/{id}     { n }  per link / social
+    //   stats/{uid}/days/{date}     { n }  views per UTC day
+    match /stats/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['views'])
+        && request.resource.data.views == 0;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+        && request.resource.data.views == resource.data.views + 1;
+      allow delete: if isOwner(uid);
+
+      match /{bucket}/{key} {
+        allow read: if bucket in ['clicks', 'days'];
+        allow create: if bucket in ['clicks', 'days']
+          && key.size() <= 40
+          && request.resource.data.keys().hasOnly(['n'])
+          && request.resource.data.n == 1;
+        allow update: if bucket in ['clicks', 'days']
+          && request.resource.data.keys().hasOnly(['n'])
+          && request.resource.data.n == resource.data.n + 1;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+  }
+}

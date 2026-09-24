@@ -1,354 +1,215 @@
-import { LoaderFunction, MetaFunction, json, redirect } from "@remix-run/node";
-import { useLoaderData, useFetcher } from "@remix-run/react";
-import { useState, useEffect, useRef, useCallback } from "react";
-import toast from "react-hot-toast";
-import { DashboardLayout } from "~/components/dashboard-layout";
-import LinkCard from "~/components/link-card";
-import { Button } from "~/components/ui/button";
-import { requireUserId } from "~/utils/auth.server";
-import { prisma } from "~/utils/prisma.server";
-import { Loader2, Plus } from "lucide-react";
-import { Link } from "@prisma/client";
-import { providers } from "~/lib/constants";
-import { Label } from "~/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "~/components/ui/dialog";
-import { Input } from "~/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import type { MetaFunction } from "@remix-run/node";
+import { Reorder, AnimatePresence, motion } from "framer-motion";
+import { Plus, Search, Trash2, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { PageHeader, Section, Segmented } from "~/components/dashboard/controls";
+import { BLOCK_TYPES, BlockEditor } from "~/components/link-card";
+import { PROVIDER_CATEGORIES, getProvider, providers, type ProviderCategory } from "~/lib/constants";
+import { useEditor } from "~/lib/editor";
+import { newBlock, newSocial } from "~/lib/profile";
+import type { Block, BlockType, SocialLink } from "~/lib/types";
+import { cn } from "~/lib/utils";
 
-interface UserProfile {
-  firstName: string;
-  lastName: string;
-  mockEmail: string;
-  imageUrl: string;
-}
+export const meta: MetaFunction = () => [{ title: "Links · Linker" }];
 
-interface LoaderData {
-  userProfile: UserProfile;
-  links: Link[];
-}
+export default function LinksPage() {
+  const { profile, stats, update, updateDesign } = useEditor();
+  const [pickerOpen, setPickerOpen] = useState(false);
 
-interface ActionData {
-  error?: string;
-  success?: boolean;
-  message?: string;
-}
+  const setBlocks = (blocks: Block[]) => update({ blocks });
+  const addBlock = (type: BlockType) => update((p) => ({ blocks: [newBlock(type), ...p.blocks] }));
+  const patchBlock = (id: string, patch: Partial<Block>) =>
+    update((p) => ({ blocks: p.blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+  const removeBlock = (id: string) => update((p) => ({ blocks: p.blocks.filter((b) => b.id !== id) }));
 
-export const meta: MetaFunction = () => {
-  return [
-    { title: "Links - Linker" },
-    { name: "description", content: "Add Links to your card" },
-  ];
-};
+  const setSocials = (fn: (s: SocialLink[]) => SocialLink[]) => update((p) => ({ socials: fn(p.socials) }));
 
-export const loader: LoaderFunction = async ({
-  request,
-}): Promise<Response> => {
-  const userId = await requireUserId(request);
-  if (userId === null) return redirect("/login");
-
-  const userData = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      profile: {
-        select: {
-          firstName: true,
-          lastName: true,
-          mockEmail: true,
-          imageUrl: true,
-        },
-      },
-      links: {
-        select: {
-          id: true,
-          provider: true,
-          url: true,
-        },
-      },
-    },
-  });
-
-  if (!userData) {
-    throw new Error("User not found");
-  }
-
-  return json({
-    userProfile: userData.profile,
-    links: userData.links,
-  });
-};
-
-export default function Index() {
-  const { links } = useLoaderData<LoaderData>();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newLink, setNewLink] = useState({
-    id: "",
-    provider: providers[0].value,
-    url: "",
-  });
-  const [customLink, setCustomLink] = useState({
-    provider: "custom",
-    url: "",
-    label: "",
-  });
-  const [activeTab, setActiveTab] = useState("default");
-  const fetcher = useFetcher<ActionData>();
-
-  useEffect(() => {
-    if (fetcher.data?.success) {
-      toast.success(fetcher.data.message || "Link updated successfully");
-      setIsModalOpen(false);
-    } else if (fetcher.data?.error) {
-      toast.error(fetcher.data.error);
-    }
-  }, [fetcher.data]);
-
-  const addLink = () => {
-    fetcher.submit(
-      { action: "add", ...newLink },
-      { method: "POST", action: "/api/links" }
-    );
-  };
-
-  const removeLink = (id: string) => {
-    fetcher.submit(
-      { action: "remove", id },
-      { method: "POST", action: "/api/links" }
-    );
-  };
-
-  const addCustomLink = () => {
-    fetcher.submit(
-      { action: "add", ...customLink },
-      { method: "POST", action: "/api/links" }
-    );
-  };
-
-  const updateLink = useCallback(
-    (id: string, updates: Partial<Link>) => {
-      const formData = new FormData();
-      formData.append("action", "update");
-      formData.append("id", id);
-      if (updates.provider) formData.append("provider", updates.provider);
-      if (updates.url) formData.append("url", updates.url);
-
-      fetcher.submit(formData, { method: "POST", action: "/api/links" });
-    },
-    [fetcher]
-  );
-
-  const isSubmitting = fetcher.state === "submitting";
-
-  const activeProvider = providers.find(
-    (prov) => prov.value === newLink.provider
-  );
+  const byId = useMemo(() => new Map(profile.blocks.map((b) => [b.id, b])), [profile.blocks]);
 
   return (
-    <DashboardLayout>
-      <div className="bg-lightPrimary dark:bg-darkSecondary rounded-xl p-4 md:p-6 lg:p-10 col-span-1 lg:col-span-3 shadow-lg">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-3xl lg:text-4xl font-bold text-dark dark:text-lightPrimary">
-            Customize your Links
-          </h2>
-        </div>
-        <p className="text-dark dark:text-lightPrimary text-sm lg:text-base mb-8">
-          Add, edit, or remove links to share all your profiles with the world
-        </p>
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow="Links" title={<>Everything worth a click.</>} description="Add links, headers, embeds and more. Drag to reorder, star to feature, toggle to hide." />
 
-        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline" className="w-full mb-3 rounded-xl">
-              <Plus className="mr-2 h-4 w-4" />
-              Add new link
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle className="dark:text-light text-dark">
-                Add New Link
-              </DialogTitle>
-            </DialogHeader>
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="default">Default Platforms</TabsTrigger>
-                <TabsTrigger value="custom">Custom Link</TabsTrigger>
-              </TabsList>
-              <TabsContent value="default">
-                <div className="grid gap-4 py-4">
-                  <div className="space-y-1">
-                    <Label htmlFor="platform" className="text-right">
-                      Platform
-                    </Label>
-                    <div className="grid grid-cols-5 gap-2">
-                      {providers.map((provider) => (
-                        <Button
-                          key={provider.value}
-                          variant="outline"
-                          className={`p-2 ${
-                            newLink.provider === provider.value
-                              ? "bg-lightSecondary dark:bg-darkSecondary border-2 border-light dark:border-dark"
-                              : ""
-                          }`}
-                          onClick={() =>
-                            setNewLink({ ...newLink, provider: provider.value })
-                          }
-                        >
-                          {provider.icon}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="url" className="text-right">
-                      {newLink.provider === "discord" ? "Username" : "URL"}
-                    </Label>
-                    <Input
-                      id="url"
-                      value={newLink.url}
-                      onChange={(e) =>
-                        setNewLink({ ...newLink, url: e.target.value })
-                      }
-                      className="col-span-3"
-                      placeholder={activeProvider?.url}
-                    />
-                  </div>
-                </div>
-              </TabsContent>
-              <TabsContent value="custom">
-                <div className="grid gap-4 py-4">
-                  <div className="space-y-1">
-                    <Label htmlFor="customLabel" className="text-right">
-                      Label
-                    </Label>
-                    <Input
-                      id="customLabel"
-                      value={customLink.label}
-                      onChange={(e) =>
-                        setCustomLink({
-                          ...customLink,
-                          label: e.target.value,
-                        })
-                      }
-                      className="col-span-3"
-                      placeholder="My Custom Link"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="customUrl" className="text-right">
-                      URL
-                    </Label>
-                    <Input
-                      id="customUrl"
-                      value={customLink.url}
-                      onChange={(e) =>
-                        setCustomLink({ ...customLink, url: e.target.value })
-                      }
-                      className="col-span-3"
-                      placeholder={"https://example.com/username"}
-                    />
-                  </div>
-                </div>
-              </TabsContent>
-            </Tabs>
-            <Button
-              onClick={activeTab === "default" ? addLink : addCustomLink}
-              className="bg-gradient-to-r from-lightSecondary to-light dark:from-dark/60 dark:to-darkSecondary/50 text-dark dark:text-white mt-1 w-full py-3 text-lg font-semibold rounded-xl transition-all duration-300 ease-in-out transform"
-              disabled={isSubmitting}
+      <Section title="Add a block" description="Pick what to add — it appears at the top of your list.">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+          {BLOCK_TYPES.map(({ type, label, icon: Icon, hint }) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => addBlock(type)}
+              title={hint}
+              className="group flex flex-col items-start gap-5 rounded-small bg-white p-3 text-left shadow-hair transition hover:-translate-y-0.5 hover:shadow-lift"
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Save Link"
-              )}
-            </Button>
-          </DialogContent>
-        </Dialog>
-
-        <div className="space-y-4">
-          {links.map((link, index) => (
-            <EnhancedLinkCard
-              key={link.id}
-              linkNumber={index + 1}
-              selectedPlatform={link.provider}
-              linkValue={link.url}
-              onRemove={() => removeLink(link.id)}
-              onPlatformChange={(platform) =>
-                updateLink(link.id, { provider: platform })
-              }
-              onLinkChange={(url) => updateLink(link.id, { url })}
-            />
+              <Icon className="h-5 w-5 text-ink" />
+              <span className="flex w-full items-center justify-between text-[13px] font-medium">
+                {label} <Plus className="h-3.5 w-3.5 text-fog transition group-hover:rotate-90" />
+              </span>
+            </button>
           ))}
         </div>
-      </div>
-    </DashboardLayout>
+      </Section>
+
+      <Section title="Your blocks" description={`${profile.blocks.length} block${profile.blocks.length === 1 ? "" : "s"} · ${profile.blocks.filter((b) => b.enabled).length} visible`}>
+        {profile.blocks.length === 0 ? (
+          <div className="rounded-small border border-dashed border-dove bg-white/60 px-6 py-10 text-center">
+            <p className="display text-[26px]">
+              A blank page.
+            </p>
+            <p className="mt-1 text-sm text-fog">Add your first link above.</p>
+          </div>
+        ) : (
+          <Reorder.Group
+            axis="y"
+            values={profile.blocks.map((b) => b.id)}
+            onReorder={(ids: string[]) => setBlocks(ids.map((id) => byId.get(id)).filter((b): b is Block => Boolean(b)))}
+            className="flex flex-col gap-2"
+          >
+            {profile.blocks.map((b) => (
+              <BlockEditor key={b.id} block={b} clicks={stats.clicks[b.id] ?? 0} onChange={(patch) => patchBlock(b.id, patch)} onRemove={() => removeBlock(b.id)} />
+            ))}
+          </Reorder.Group>
+        )}
+      </Section>
+
+      <Section
+        title="Social profiles"
+        description="Shown as a row of icons, chips or circles."
+        aside={
+          <button type="button" onClick={() => setPickerOpen(true)} className="btn-primary !h-9 !px-4 text-sm">
+            <Plus className="h-4 w-4" /> Add
+          </button>
+        }
+      >
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <Segmented
+            value={profile.design.socials.position}
+            onChange={(position) => updateDesign((d) => ({ ...d, socials: { ...d.socials, position } }))}
+            options={[
+              { value: "top", label: "Top" },
+              { value: "bottom", label: "Bottom" },
+              { value: "hidden", label: "Hidden" },
+            ]}
+          />
+          <Segmented
+            value={profile.design.socials.style}
+            onChange={(style) => updateDesign((d) => ({ ...d, socials: { ...d.socials, style } }))}
+            options={[
+              { value: "icons", label: "Icons" },
+              { value: "circles", label: "Circles" },
+              { value: "chips", label: "Chips" },
+            ]}
+          />
+        </div>
+        {profile.socials.length === 0 ? (
+          <p className="text-sm text-fog">No socials yet — add Instagram, GitHub, X and 70+ others.</p>
+        ) : (
+          <Reorder.Group
+            axis="y"
+            values={profile.socials.map((s) => s.id)}
+            onReorder={(ids: string[]) => setSocials((all) => ids.map((id) => all.find((s) => s.id === id)).filter((s): s is SocialLink => Boolean(s)))}
+            className="flex flex-col gap-2"
+          >
+            {profile.socials.map((s) => {
+              const p = getProvider(s.provider);
+              return (
+                <Reorder.Item key={s.id} value={s.id} className="flex cursor-grab items-center gap-3 rounded-small bg-white p-2 pr-3 shadow-hair active:cursor-grabbing">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-small bg-cream">
+                    <p.Icon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-fog">{p.label}</p>
+                    <input
+                      value={s.value}
+                      onChange={(e) => setSocials((all) => all.map((x) => (x.id === s.id ? { ...x, value: e.target.value } : x)))}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      placeholder={p.placeholder ?? (p.url ? "username" : "https://…")}
+                      className="w-full bg-transparent text-[14.5px] text-ink outline-none placeholder:text-pewter"
+                      aria-label={`${p.label} handle or URL`}
+                    />
+                  </div>
+                  <span className="hidden font-mono text-xs text-pewter sm:inline">{stats.clicks[s.id] ?? 0} clicks</span>
+                  <button type="button" onClick={() => setSocials((all) => all.filter((x) => x.id !== s.id))} className="grid h-8 w-8 place-items-center rounded-full text-pewter hover:bg-sand hover:text-[#b3261e]" aria-label={`Remove ${p.label}`}>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </Reorder.Item>
+              );
+            })}
+          </Reorder.Group>
+        )}
+      </Section>
+
+      <ProviderPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        existing={profile.socials.map((s) => s.provider)}
+        onPick={(provider) => {
+          setSocials((all) => [...all, newSocial(provider)]);
+          setPickerOpen(false);
+        }}
+      />
+    </div>
   );
 }
 
-function EnhancedLinkCard({
-  linkNumber,
-  selectedPlatform,
-  linkValue,
-  onRemove,
-  onPlatformChange,
-  onLinkChange,
-}: {
-  linkNumber: number;
-  selectedPlatform: string;
-  linkValue: string;
-  onRemove: () => void;
-  onPlatformChange: (platform: string) => void;
-  onLinkChange: (link: string) => void;
-}) {
-  const [localLinkValue, setLocalLinkValue] = useState(linkValue);
-  const [localPlatform, setLocalPlatform] = useState(selectedPlatform);
-  const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    setLocalLinkValue(linkValue);
-    setLocalPlatform(selectedPlatform);
-  }, [linkValue, selectedPlatform]);
-
-  const handleLinkChange = (newValue: string) => {
-    setLocalLinkValue(newValue);
-
-    if (updateTimeoutRef.current) {
-      clearTimeout(updateTimeoutRef.current);
-    }
-
-    updateTimeoutRef.current = setTimeout(() => {
-      onLinkChange(newValue);
-    }, 100);
-  };
-
-  const handlePlatformChange = (value: string) => {
-    setLocalPlatform(value);
-    onPlatformChange(value);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (updateTimeoutRef.current) {
-        clearTimeout(updateTimeoutRef.current);
-      }
-    };
-  }, []);
-
+function ProviderPicker({ open, onClose, onPick, existing }: { open: boolean; onClose: () => void; onPick: (p: string) => void; existing: string[] }) {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState<ProviderCategory | "all">("all");
+  const list = providers.filter(
+    (p) => (cat === "all" || p.category === cat) && (!q || p.label.toLowerCase().includes(q.toLowerCase()))
+  );
   return (
-    <LinkCard
-      linkNumber={linkNumber}
-      selectedPlatform={localPlatform}
-      linkValue={localLinkValue}
-      onRemove={onRemove}
-      onPlatformChange={handlePlatformChange}
-      onLinkChange={handleLinkChange}
-    />
+    <AnimatePresence>
+      {open && (
+        <motion.div className="fixed inset-0 z-50 grid place-items-end bg-ink/20 backdrop-blur-sm sm:place-items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Add a social profile"
+            className="flex max-h-[85dvh] w-full max-w-xl flex-col rounded-t-card bg-white shadow-lift sm:rounded-card"
+            initial={{ y: 40 }}
+            animate={{ y: 0 }}
+            exit={{ y: 40 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 pt-6">
+              <h2 className="display text-[30px]">
+                Add a profile
+              </h2>
+              <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full hover:bg-cream" aria-label="Close">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="px-6 pt-4">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-pewter" />
+                <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search 70+ platforms…" className="field pl-10" />
+              </div>
+              <div className="no-scrollbar mt-3 flex gap-1 overflow-x-auto pb-1">
+                {[{ id: "all" as const, label: "All" }, ...PROVIDER_CATEGORIES].map((c) => (
+                  <button key={c.id} type="button" onClick={() => setCat(c.id)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px]", cat === c.id ? "bg-ink text-white" : "bg-cream text-fog hover:text-ink")}>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 overflow-y-auto p-6 sm:grid-cols-4">
+              {list.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => onPick(p.value)}
+                  className="relative flex flex-col items-center gap-2 rounded-small bg-cream px-2 py-4 text-center transition hover:bg-cream"
+                >
+                  <p.Icon className="h-6 w-6" />
+                  <span className="text-xs">{p.label}</span>
+                  {existing.includes(p.value) && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-ink" title="Already added" />}
+                </button>
+              ))}
+              {list.length === 0 && <p className="col-span-full py-6 text-center text-sm text-fog">Nothing matches — use “Custom link”.</p>}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

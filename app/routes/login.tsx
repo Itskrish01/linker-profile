@@ -1,168 +1,136 @@
-import {
-  ActionFunction,
-  json,
-  LoaderFunction,
-  MetaFunction,
-  redirect,
-} from "@remix-run/node";
-import { Link, useActionData, useNavigation } from "@remix-run/react";
-import { useState } from "react";
-import { Layout } from "~/components/layout";
-import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
-import { cn } from "~/lib/utils";
-import { getUser, login } from "~/utils/auth.server";
-import { validateEmail, validatePassword } from "~/utils/validators.server";
+import type { MetaFunction } from "@remix-run/node";
+import { Link, useNavigate, useSearchParams } from "@remix-run/react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import { FormError, GoogleButton, OrDivider } from "~/components/auth-bits";
+import { AuthLayout } from "~/components/layout";
+import { useAuth } from "~/lib/auth";
 
-export const loader: LoaderFunction = async ({ request }) => {
-  return (await getUser(request)) ? redirect("/") : null;
-};
+export const meta: MetaFunction = () => [
+  { title: "Log in · Linker" },
+  { name: "description", content: "Log in to edit your Linker profile card." },
+];
 
-export const action: ActionFunction = async ({ request }) => {
-  const form = await request.formData();
-  const email = form.get("email");
-  const password = form.get("password");
+export default function Login() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const redirectTo = params.get("redirectTo") || "/dashboard";
 
-  if (typeof email !== "string" || typeof password !== "string") {
-    return json({ error: `Invalid Form Data` }, { status: 400 });
-  }
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState<"" | "email" | "google" | "reset">("");
+  const [error, setError] = useState("");
 
-  const errors = {
-    email: validateEmail(email),
-    password: validatePassword(password),
+  useEffect(() => {
+    if (!loading && user) navigate(redirectTo, { replace: true });
+  }, [user, loading, navigate, redirectTo]);
+
+  const run = async (kind: "email" | "google", fn: () => Promise<unknown>) => {
+    setError("");
+    setBusy(kind);
+    try {
+      await fn();
+      // AuthProvider picks up the session and the effect above redirects.
+    } catch (e) {
+      const { friendlyError } = await import("~/lib/auth-actions.client");
+      setError(friendlyError(e));
+      setBusy("");
+    }
   };
 
-  if (Object.values(errors).some(Boolean))
-    return json(
-      {
-        errors,
-        fields: { email, password },
-      },
-      { status: 400 }
-    );
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    run("email", async () => {
+      const { signInWithEmail } = await import("~/lib/auth-actions.client");
+      await signInWithEmail(email, password);
+    });
+  };
 
-  return await login({ email, password });
-};
-
-export default function ModernLoginForm() {
-  const actionData = useActionData<any>();
-  const navigation = useNavigation();
-  const isSubmitting = navigation.state === "submitting";
-  const [formData, setFormData] = useState({
-    email: actionData?.fields?.email || "",
-    password: actionData?.fields?.password || "",
-  });
-  const [errors, setErrors] = useState(actionData?.errors || {});
-  const [formError, setFormError] = useState(actionData?.error || "");
-
-  const handleInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-    field: string
-  ) => {
-    setFormData((form) => ({ ...form, [field]: event.target.value }));
+  const onReset = async () => {
+    if (!email) {
+      setError("Enter your email above first, then hit “Forgot password”.");
+      return;
+    }
+    setBusy("reset");
+    const { resetPassword, friendlyError } = await import("~/lib/auth-actions.client");
+    try {
+      await resetPassword(email);
+      toast.success("Reset link sent — check your inbox.");
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+    setBusy("");
   };
 
   return (
-    <Layout>
-      <div className="max-w-md w-full mx-auto rounded-2xl p-4 md:p-8 shadow-input bg-white dark:bg-black">
-        <h2 className="font-bold text-xl text-neutral-800 dark:text-neutral-200">
-          Welcome Back
-        </h2>
-        <p className="text-neutral-600 text-sm max-w-sm mt-2 dark:text-neutral-300">
-          Sign in to your account to continue
-        </p>
+    <AuthLayout>
+      <p className="eyebrow">Welcome back</p>
+      <h1 className="display mt-2 text-[44px] leading-[1.05] sm:text-heading">
+        Log in.
+      </h1>
+      <p className="mt-3 text-fog">Pick up right where you left your card.</p>
 
-        <form method="POST" className="my-8">
-          <div className="text-xs font-semibold text-center tracking-wide text-red-500 w-full mb-4">
-            {formError}
-          </div>
-
-          <LabelInputContainer className="mb-4">
-            <Label htmlFor="email">Email Address</Label>
-            <Input
-              id="email"
-              name="email"
-              placeholder="you@example.com"
-              type="email"
-              value={formData.email}
-              onChange={(e) => handleInputChange(e, "email")}
-              className={errors?.email ? "border-red-500" : ""}
-            />
-            {errors?.email && (
-              <span className="text-xs text-red-500">{errors.email}</span>
-            )}
-          </LabelInputContainer>
-
-          <LabelInputContainer className="mb-8">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              placeholder="••••••••"
-              type="password"
-              value={formData.password}
-              onChange={(e) => handleInputChange(e, "password")}
-              className={errors?.password ? "border-red-500" : ""}
-            />
-            {errors?.password && (
-              <span className="text-xs text-red-500">{errors.password}</span>
-            )}
-          </LabelInputContainer>
-
-          <button
-            className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] disabled:opacity-50"
-            type="submit"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Signing In..." : "Sign In →"}
-            <BottomGradient />
-          </button>
-
-          <div className="bg-gradient-to-r from-transparent via-neutral-300 dark:via-neutral-700 to-transparent my-8 h-[1px] w-full" />
-
-          <div className="mt-6 text-center">
-            <p className="text-sm text-neutral-600 dark:text-neutral-300">
-              Don't have an account?{" "}
-              <Link
-                to="/signup"
-                className="font-medium text-neutral-700 dark:text-neutral-200 hover:text-neutral-900 dark:hover:text-white"
-              >
-                Sign Up
-              </Link>
-            </p>
-          </div>
-        </form>
+      <div className="mt-8">
+        <GoogleButton
+          busy={busy === "google"}
+          onClick={() =>
+            run("google", async () => {
+              const { signInWithGoogle } = await import("~/lib/auth-actions.client");
+              await signInWithGoogle();
+            })
+          }
+        />
       </div>
-    </Layout>
+      <OrDivider />
+
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <div>
+          <label htmlFor="email" className="label">
+            Email
+          </label>
+          <input id="email" type="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </div>
+        <div>
+          <div className="flex items-center justify-between">
+            <label htmlFor="password" className="label">
+              Password
+            </label>
+            <button type="button" onClick={onReset} className="mb-1.5 text-[13px] text-fog hover:text-ink" disabled={busy === "reset"}>
+              {busy === "reset" ? "Sending…" : "Forgot password?"}
+            </button>
+          </div>
+          <div className="relative">
+            <input
+              id="password"
+              type={show ? "text" : "password"}
+              autoComplete="current-password"
+              className="field pr-12"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-fog hover:bg-cream" aria-label={show ? "Hide password" : "Show password"}>
+              {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+        <FormError message={error} />
+        <button type="submit" className="btn-primary mt-2 w-full" disabled={!!busy || !email || !password}>
+          {busy === "email" && <Loader2 className="h-4 w-4 animate-spin" />}
+          Log in
+        </button>
+      </form>
+
+      <p className="mt-8 text-sm text-fog">
+        New here?{" "}
+        <Link to="/signup" className="text-ink underline-offset-4 hover:underline">
+          Claim your link →
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }
-
-const BottomGradient = () => {
-  return (
-    <>
-      <span className="group-hover/btn:opacity-100 block transition duration-500 opacity-0 absolute h-px w-full -bottom-px inset-x-0 bg-gradient-to-r from-transparent via-white to-transparent" />
-      <span className="group-hover/btn:opacity-100 blur-sm block transition duration-500 opacity-0 absolute h-px w-1/2 mx-auto -bottom-px inset-x-10 bg-gradient-to-r from-transparent via-white to-transparent" />
-    </>
-  );
-};
-
-const LabelInputContainer = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => {
-  return (
-    <div className={cn("flex flex-col space-y-2 w-full", className)}>
-      {children}
-    </div>
-  );
-};
-
-export const meta: MetaFunction = () => {
-  return [
-    { title: "Login - Linker" },
-    { name: "description", content: "Login to your Linker Profile account." },
-  ];
-};
