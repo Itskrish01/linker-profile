@@ -119,7 +119,7 @@ const CONFIG_LINES: ReactNode[] = [
     <span className="text-sprout">✓</span> cursor: sparkle · click: ripple
   </>,
   <>&nbsp;</>,
-  <C>{"// design.json — every profile is a small config"}</C>,
+  <C>{"// every profile is a small config"}</C>,
   <P>{"{"}</P>,
   <>
     {"  "}
@@ -151,10 +151,6 @@ const CONFIG_LINES: ReactNode[] = [
     <K>"style"</K>
     <P>: </P>
     <S>"pill"</S>
-    <P>, </P>
-    <K>"hover"</K>
-    <P>: </P>
-    <S>"lift"</S>
     <P>{" },"}</P>
   </>,
   <>

@@ -213,7 +213,7 @@ export function Layouts() {
             id="layout-panel"
             role="tabpanel"
             aria-label={`${nameOf(active)} layout preview`}
-            className="surface relative grid h-[400px] place-items-center overflow-hidden px-4 sm:h-[460px] sm:px-8"
+            className="surface relative grid h-[420px] place-items-center overflow-hidden px-4 sm:h-[460px] sm:px-8"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -228,7 +228,7 @@ export function Layouts() {
                 <Mock />
               </motion.div>
             </AnimatePresence>
-            <p className="absolute bottom-4 left-5 font-mono text-[11px] text-pewter" aria-live="polite">
+            <p className="absolute bottom-4 left-5 hidden font-mono text-[11px] text-pewter sm:block" aria-live="polite">
               {nameOf(active)} — {descOf(active)}
             </p>
           </div>
