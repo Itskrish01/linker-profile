@@ -1,7 +1,7 @@
-import { useId } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
 /** Smooth (Catmull-Rom → cubic Bézier) path through evenly spaced points. */
-function smoothPath(values: number[], w: number, h: number, pad = 4) {
+function smoothPath(values: number[], w: number, h: number, pad = 6) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
@@ -29,24 +29,16 @@ interface SparklineProps {
   width?: number;
   height?: number;
   className?: string;
-  /** Faint area wash under the line. */
-  area?: boolean;
   /** Dot on the most recent value. */
   endDot?: boolean;
-  strokeWidth?: number;
 }
 
-/** Gestural sienna line chart — no axes, no grid. Decorative. */
-export function Sparkline({
-  values,
-  width = 220,
-  height = 64,
-  className = "",
-  area = true,
-  endDot = true,
-  strokeWidth = 2,
-}: SparklineProps) {
-  const id = useId().replace(/:/g, "");
+/**
+ * Minimal line chart: a single 1.5px ink stroke, no axes, no grid, no fill.
+ * Draws itself in the first time it scrolls into view. Decorative.
+ */
+export function Sparkline({ values, width = 480, height = 120, className = "", endDot = true }: SparklineProps) {
+  const reduce = useReducedMotion();
   const { d, last } = smoothPath(values, width, height);
 
   return (
@@ -55,28 +47,30 @@ export function Sparkline({
       className={`block w-full overflow-visible ${className}`}
       aria-hidden="true"
     >
-      {area ? (
-        <>
-          <defs>
-            <linearGradient id={`g${id}`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#5d2a1a" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#5d2a1a" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={`${d} L${width},${height} L0,${height} Z`} fill={`url(#g${id})`} />
-        </>
-      ) : null}
-      <path
+      <motion.path
         d={d}
         fill="none"
-        stroke="#5d2a1a"
-        strokeWidth={strokeWidth}
+        stroke="#0a0a0a"
+        strokeWidth={1.5}
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
+        initial={reduce ? false : { pathLength: 0 }}
+        whileInView={{ pathLength: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1] }}
       />
       {endDot ? (
-        <circle cx={last[0]} cy={last[1]} r={3.5} fill="#5d2a1a" stroke="#fff" strokeWidth={2} />
+        <motion.circle
+          cx={last[0]}
+          cy={last[1]}
+          r={3}
+          fill="#0a0a0a"
+          initial={reduce ? false : { opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ delay: 1.4, duration: 0.3 }}
+        />
       ) : null}
     </svg>
   );

@@ -8,13 +8,15 @@ import { Hero } from "~/components/home/Hero";
 import { Layouts } from "~/components/home/Layouts";
 import { Marquee } from "~/components/home/Marquee";
 import { Nav } from "~/components/home/Nav";
+import { Pricing } from "~/components/home/Pricing";
 import { Quote } from "~/components/home/Quote";
+import { ThemeIndex } from "~/components/home/ThemeIndex";
+import { LAYOUTS, THEMES } from "~/lib/design";
+import { SITE_URL } from "~/lib/firebase";
 
-const SITE_URL = "https://linker-profile.vercel.app";
 const OG_IMAGE = "https://utfs.io/f/UYkMrjQluS0T2LITcvlPTmSCBnfX80wUWo1DGEc9JvdkLHs5";
-const TITLE = "Linker — Your corner of the internet";
-const DESCRIPTION =
-  "A link-in-bio you can actually design: 8 layouts, 16 themes, custom cursors, animated backgrounds, embeds and per-link analytics — all on one shareable card.";
+const TITLE = "Linker — One link for everything you make";
+const DESCRIPTION = `A link-in-bio you actually design: ${LAYOUTS.length} layouts, ${THEMES.length} themes, custom cursor trails, animated backgrounds, embeds and per-link click analytics — free, on one shareable card.`;
 
 export const meta: MetaFunction = () => [
   { title: TITLE },
@@ -31,27 +33,29 @@ export const meta: MetaFunction = () => [
   { name: "twitter:description", content: DESCRIPTION },
   { name: "twitter:url", content: `${SITE_URL}/` },
   { name: "twitter:image", content: OG_IMAGE },
-  { name: "theme-color", content: "#fdfcfa" },
+  { name: "theme-color", content: "#ffffff" },
 ];
 
 export default function Index() {
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="min-h-screen overflow-x-clip bg-paper text-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-body-sm focus:text-white"
       >
         Skip to content
       </a>
       <Nav />
       <main id="main">
         <Hero />
-        <Marquee />
-        <Layouts />
         <Features />
+        <Marquee />
+        <Quote />
+        <Layouts />
         <CursorSection />
         <Analytics />
-        <Quote />
+        <ThemeIndex />
+        <Pricing />
         <Cta />
       </main>
       <Footer />
