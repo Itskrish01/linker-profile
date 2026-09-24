@@ -1,4 +1,4 @@
-# Linker is a static single-page app (Remix SPA mode) plus a few small
+# Linker Profile is a static single-page app (Remix SPA mode) plus a few small
 # serverless pieces in netlify/:
 #   functions/uploadthing.ts    signs image uploads          /api/uploadthing
 #   functions/link-preview.ts   reads a link's og:image      /api/link-preview

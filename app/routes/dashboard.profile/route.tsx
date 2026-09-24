@@ -7,7 +7,7 @@ import { useEditor } from "~/lib/editor";
 import { initials } from "~/lib/profile";
 import type { ProfileDoc } from "~/lib/types";
 
-export const meta: MetaFunction = () => [{ title: "Profile · Linker" }];
+export const meta: MetaFunction = () => [{ title: "Profile · Linker Profile" }];
 
 const STATUS_EMOJI = ["✨", "☕", "🎧", "🚀", "🌱", "🏝️", "💻", "🎨", "📚", "🔥", "🌙", "🤝"];
 

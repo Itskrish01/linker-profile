@@ -8,8 +8,8 @@ import { AuthLayout } from "~/components/layout";
 import { useAuth } from "~/lib/auth";
 
 export const meta: MetaFunction = () => [
-  { title: "Log in · Linker" },
-  { name: "description", content: "Log in to edit your Linker profile card." },
+  { title: "Log in · Linker Profile" },
+  { name: "description", content: "Log in to edit your Linker Profile profile card." },
 ];
 
 export default function Login() {

@@ -1,5 +1,5 @@
 /*
- * Open Graph image renderer (1200×630 PNG) for Linker share previews.
+ * Open Graph image renderer (1200×630 PNG) for Linker Profile share previews.
  *
  *   JSX ──satori──▶ SVG ──resvg──▶ PNG
  *
@@ -16,7 +16,7 @@
  * - Avoid negative box-shadow spreads in satori markup: satori turns them into
  *   negative stroke widths and resvg 2.6 *panics* (aborting the process).
  * - Images: resvg 2.6 decodes PNG, JPEG and GIF but NOT WebP (which is what
- *   Linker uploads). Remote images are routed through Netlify Image CDN
+ *   Linker Profile uploads). Remote images are routed through Netlify Image CDN
  *   (`/.netlify/images?…&fm=png`) when the caller passes the site origin;
  *   anything still undecodable falls back to an initials avatar / the plain
  *   background, so an image never breaks rendering.
@@ -1237,7 +1237,7 @@ export async function renderProfileOg(profile: ProfileDoc, views: number, opts: 
             {/* Footer */}
             <div style={{ display: "flex", alignItems: "center", paddingTop: 20, borderTop: `1.5px solid ${s.hairline}` }}>
               <img src={logoSvg(logoDisc, logoStroke)} width={30} height={30} />
-              <div style={{ display: "flex", marginLeft: 12, fontSize: 21, fontWeight: 600, letterSpacing: -0.4, color: s.text }}>linker</div>
+              <div style={{ display: "flex", marginLeft: 12, fontSize: 21, fontWeight: 600, letterSpacing: -0.4, color: s.text }}>Linker Profile</div>
               <div style={{ display: "flex", marginLeft: 10, fontFamily: MONO, fontSize: 19, color: s.muted }}>{`/${username}`}</div>
               <div style={{ display: "flex", flexGrow: 1 }} />
               {stats.map((st, i) => (
@@ -1278,7 +1278,7 @@ function Brand({ size = 34 }: { size?: number }) {
   return (
     <div style={{ display: "flex", alignItems: "center" }}>
       <img src={logoSvg(INK, "#ffffff")} width={size} height={size} />
-      <div style={{ display: "flex", marginLeft: 12, fontSize: size * 0.7, fontWeight: 500, letterSpacing: -size * 0.7 * 0.02, color: INK }}>Linker</div>
+      <div style={{ display: "flex", marginLeft: 12, fontSize: size * 0.7, fontWeight: 500, letterSpacing: -size * 0.7 * 0.02, color: INK }}>Linker Profile</div>
     </div>
   );
 }
@@ -1563,8 +1563,8 @@ export async function renderHomeOg(): Promise<Uint8Array> {
             border: `1px solid ${DOVE}`,
           }}
         >
-          <div style={{ display: "flex", fontFamily: MONO, fontSize: 19, color: FOG }}>linker/</div>
-          <div style={{ display: "flex", fontFamily: MONO, fontSize: 19, color: INK }}>yourname</div>
+          <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: 17, color: FOG }}>linker-profile/</div>
+          <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: 17, color: INK }}>yourname</div>
           <div style={{ display: "flex", width: 2, height: 22, marginLeft: 2, backgroundColor: INK }} />
           <div style={{ display: "flex", flexGrow: 1 }} />
           <BlackPill height={56} size={19}>
@@ -1632,7 +1632,7 @@ export async function renderUnclaimedOg(username: string): Promise<Uint8Array> {
         </div>
         <div style={{ display: "flex", flexGrow: 1 }} />
         <div style={{ display: "flex", alignItems: "center" }}>
-          <BlackPill>Claim it on Linker</BlackPill>
+          <BlackPill>Claim it on Linker Profile</BlackPill>
           <div style={{ display: "flex", marginLeft: 22, fontFamily: MONO, fontSize: 16, color: FOG }}>free · takes 30 seconds</div>
         </div>
       </div>

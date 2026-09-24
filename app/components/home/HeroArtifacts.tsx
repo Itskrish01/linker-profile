@@ -25,7 +25,7 @@ export function ClaimForm({ id, className = "" }: { id: string; className?: stri
   const host = siteHost();
 
   return (
-    <Form method="get" action="/signup" className={className} aria-label="Claim your Linker URL">
+    <Form method="get" action="/signup" className={className} aria-label="Claim your Linker Profile URL">
       <label htmlFor={id} className="sr-only">
         Choose your username
       </label>

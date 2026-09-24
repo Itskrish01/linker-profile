@@ -11,8 +11,8 @@ import type { LayoutId } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
 export const meta: MetaFunction = () => [
-  { title: "Themes · Linker" },
-  { name: "description", content: `${THEMES.length} hand-tuned themes and eight layouts for your Linker card. Pick one and make it yours.` },
+  { title: "Themes · Linker Profile" },
+  { name: "description", content: `${THEMES.length} hand-tuned themes and eight layouts for your Linker Profile card. Pick one and make it yours.` },
 ];
 
 export default function ThemesGallery() {

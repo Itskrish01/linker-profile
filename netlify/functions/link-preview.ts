@@ -87,7 +87,7 @@ async function fetchHtml(start: URL): Promise<{ html: string; finalUrl: URL }> {
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
         // Many sites only serve OG tags to recognisable link-preview bots.
-        "user-agent": "Mozilla/5.0 (compatible; LinkerPreviewBot/1.0; +https://linker-profile.netlify.app) facebookexternalhit/1.1",
+        "user-agent": "Mozilla/5.0 (compatible; LinkerProfilePreviewBot/1.0; +https://linker-profile.netlify.app) facebookexternalhit/1.1",
         accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
         "accept-language": "en",
       },

@@ -58,7 +58,7 @@ export function Pricing() {
             <p className="mt-2 text-body-sm text-fog">Built in the open, on GitHub.</p>
             <div className="mt-8 space-y-4 border-t border-dove pt-8 text-body text-steel">
               <p>
-                Linker is a side project, and the whole thing — editor, renderer, cursor engine — is
+                Linker Profile is a side project, and the whole thing — editor, renderer, cursor engine — is
                 public on GitHub. Read how it works, open an issue, or send a fix.
               </p>
               <p>

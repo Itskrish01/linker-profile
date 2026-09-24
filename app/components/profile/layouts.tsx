@@ -736,7 +736,7 @@ export function BadgeLayout({ ctx }: LayoutProps) {
             color: readableOn(design.text.accent),
           }}
         >
-          <span>Linker Pass</span>
+          <span>Linker Profile Pass</span>
           <span
             className="absolute left-1/2 top-2 h-2.5 w-14 -translate-x-1/2 rounded-full"
             style={{ background: "var(--lp-card-solid)", boxShadow: "inset 0 1px 2px rgba(0,0,0,.35)" }}
