@@ -38,6 +38,8 @@ export type ButtonStyle =
   | "brutal"
   | "underline";
 export type ButtonShape = "pill" | "rounded" | "square";
+/** How link buttons use their preview image: icon only, a thumbnail, or a large image card. */
+export type LinkPreviewStyle = "icon" | "thumbnail" | "card";
 export type HoverEffect = "none" | "lift" | "grow" | "shine" | "wobble" | "glow" | "slide";
 export type AvatarShape = "circle" | "rounded" | "square" | "blob" | "hexagon" | "arch";
 export type SizeStep = "sm" | "md" | "lg" | "xl";
@@ -137,6 +139,7 @@ export interface DesignConfig {
     hover: HoverEffect;
     showIcons: boolean;
     align: "left" | "center";
+    preview: LinkPreviewStyle;
   };
   avatar: {
     shape: AvatarShape;
@@ -178,6 +181,8 @@ export interface Block {
   url: string;
   subtitle: string;
   emoji: string;
+  /** Preview image for links (usually the target page's og:image). */
+  image: string;
   enabled: boolean;
   featured: boolean;
 }
@@ -187,6 +192,45 @@ export interface SocialLink {
   provider: string;
   /** Username / handle or full URL depending on the provider. */
   value: string;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Bento layout — a free-form tile grid used only by the Bento layout  */
+/* ------------------------------------------------------------------ */
+
+/** Tile footprint in grid cells: columns × rows. "4x1" spans the full width. */
+export type BentoSize = "1x1" | "2x1" | "1x2" | "2x2" | "4x1" | "4x2";
+
+/**
+ * Layout/visual settings for one tile. `id` points at the tile's content:
+ *   "profile" | "status" | "location" | "work" | "views"   built-in tiles
+ *   "b:<blockId>"                                           a link/text/image/embed block
+ *   "s:<socialId>"                                          a social profile
+ */
+export interface BentoTile {
+  id: string;
+  size: BentoSize;
+  /** Optional background image (uploaded or pasted URL). */
+  image: string;
+  /** Optional background colour override (#rrggbb); empty = theme card colour. */
+  color: string;
+  /** Short caption shown over image tiles. */
+  caption: string;
+  hidden: boolean;
+}
+
+export interface BentoConfig {
+  /** Columns on wide screens (phones always use 2). */
+  columns: 3 | 4;
+  /** Gap between tiles in px. */
+  gap: number;
+  /** Tile corner radius in px. */
+  radius: number;
+  tileStyle: "solid" | "glass" | "outline";
+  /** Tint social tiles with each platform's brand colour. */
+  brandColors: boolean;
+  /** Ordered tiles. Content missing here is appended automatically. */
+  tiles: BentoTile[];
 }
 
 export interface ProfileDoc {
@@ -207,6 +251,7 @@ export interface ProfileDoc {
   socials: SocialLink[];
   blocks: Block[];
   design: DesignConfig;
+  bento: BentoConfig;
   seo: { title: string; description: string };
   createdAt: number;
   updatedAt: number;

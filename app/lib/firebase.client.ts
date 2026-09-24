@@ -14,6 +14,10 @@ import { getFirebaseApp, USE_EMULATORS } from "./firebase";
  * or event handlers.
  */
 
+// Local emulator ports (overridable so several emulator suites can run side by side).
+const AUTH_EMULATOR_PORT = import.meta.env.VITE_EMULATOR_AUTH_PORT ?? "9099";
+const FIRESTORE_EMULATOR_PORT = Number(import.meta.env.VITE_EMULATOR_FIRESTORE_PORT ?? 8080);
+
 let _auth: Auth | null = null;
 let _db: Firestore | null = null;
 let _analytics: Promise<Analytics | null> | null = null;
@@ -21,7 +25,7 @@ let _analytics: Promise<Analytics | null> | null = null;
 export function auth(): Auth {
   if (!_auth) {
     _auth = getAuth(getFirebaseApp());
-    if (USE_EMULATORS) connectAuthEmulator(_auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    if (USE_EMULATORS) connectAuthEmulator(_auth, `http://127.0.0.1:${AUTH_EMULATOR_PORT}`, { disableWarnings: true });
   }
   return _auth;
 }
@@ -29,7 +33,7 @@ export function auth(): Auth {
 export function db(): Firestore {
   if (!_db) {
     _db = getFirestore(getFirebaseApp());
-    if (USE_EMULATORS) connectFirestoreEmulator(_db, "127.0.0.1", 8080);
+    if (USE_EMULATORS) connectFirestoreEmulator(_db, "127.0.0.1", FIRESTORE_EMULATOR_PORT);
   }
   return _db;
 }

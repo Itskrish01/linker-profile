@@ -252,3 +252,33 @@ export async function uploadImage(file: File, kind: ImageKind): Promise<{ url: s
     return { url: await imageCompression.getDataUrlFromFile(tiny), inline: true };
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Link previews                                                      */
+/* ------------------------------------------------------------------ */
+
+export interface LinkPreview {
+  url: string;
+  title: string;
+  description: string;
+  image: string;
+  icon: string;
+  siteName: string;
+}
+
+/**
+ * Read a link's Open Graph metadata through netlify/functions/link-preview.ts.
+ * Throws with a readable message when the page can't be previewed.
+ */
+export async function fetchLinkPreview(url: string): Promise<LinkPreview> {
+  const user = auth().currentUser;
+  if (!user) throw new Error("Sign in first.");
+  const res = await fetch(`/api/link-preview?url=${encodeURIComponent(url)}`, {
+    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+  });
+  const type = res.headers.get("content-type") ?? "";
+  if (!type.includes("json")) throw new Error("Link previews aren't available here (run with Netlify).");
+  const body = (await res.json()) as LinkPreview & { error?: string };
+  if (!res.ok || body.error) throw new Error(body.error ?? "Couldn't read that page.");
+  return body;
+}

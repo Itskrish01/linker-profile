@@ -23,7 +23,8 @@ export function LivePreview({ className, height }: { className?: string; height?
   }, []);
 
   const width = WIDTH[device];
-  const scale = Math.min(1, box.w / width);
+  // The panel can be hidden (0px wide) on small screens — avoid a 0 scale / NaN height.
+  const scale = box.w > 0 ? Math.min(1, box.w / width) : 1;
 
   return (
     <div className={cn("flex flex-col", className)}>
