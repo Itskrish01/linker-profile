@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useState, type ComponentType } from "react";
 import { Toggle, TextInput } from "~/components/dashboard/controls";
+import { LinkPreviewField } from "~/components/dashboard/link-preview-field";
 import { hostOf } from "~/components/profile/parts";
 import type { Block, BlockType } from "~/lib/types";
 import { cn } from "~/lib/utils";
@@ -68,7 +69,13 @@ export function BlockEditor({
           <GripVertical className="h-4 w-4" />
         </button>
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-small bg-cream text-base">
-          {block.type === "link" && block.emoji ? block.emoji : <Icon className="h-4 w-4 text-fog" />}
+          {block.type === "link" && block.image ? (
+            <img src={block.image} alt="" className="h-full w-full rounded-small object-cover" />
+          ) : block.type === "link" && block.emoji ? (
+            block.emoji
+          ) : (
+            <Icon className="h-4 w-4 text-fog" />
+          )}
         </span>
         <button type="button" onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 text-left">
           <p className="truncate text-[14.5px] font-medium text-ink">{summary}</p>
@@ -123,6 +130,7 @@ function Fields({ block, onChange }: { block: Block; onChange: (patch: Partial<B
             <TextInput label="URL" value={block.url} onChange={(url) => onChange({ url })} placeholder="https://…" type="url" />
           </div>
           <TextInput label="Subtitle" value={block.subtitle} onChange={(subtitle) => onChange({ subtitle })} placeholder="Optional second line" maxLength={80} />
+          <LinkPreviewField block={block} onChange={onChange} />
           <div>
             <p className="label">Icon</p>
             <div className="flex flex-wrap items-center gap-1.5">

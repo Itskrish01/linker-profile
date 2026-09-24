@@ -52,6 +52,7 @@ export const DEFAULT_DESIGN: DesignConfig = {
     hover: "lift",
     showIcons: true,
     align: "center",
+    preview: "thumbnail",
   },
   avatar: {
     shape: "circle",

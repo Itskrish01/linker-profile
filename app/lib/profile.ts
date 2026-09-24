@@ -10,6 +10,7 @@ export function newBlock(type: BlockType, patch: Partial<Block> = {}): Block {
     url: "",
     subtitle: "",
     emoji: "",
+    image: "",
     enabled: true,
     featured: false,
     ...patch,

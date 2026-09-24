@@ -101,7 +101,7 @@ function Socials({ ctx, where, className }: { ctx: RenderCtx; where: "top" | "bo
         socials={profile.socials}
         variant={design.socials.style}
         className={cn(design.text.align === "center" && "justify-center", className)}
-        onOpen={(s) => ctx.onBlockClick({ id: s.id, type: "link", title: s.provider, url: s.value, subtitle: "", emoji: "", enabled: true, featured: false })}
+        onOpen={(s) => ctx.onBlockClick({ id: s.id, type: "link", title: s.provider, url: s.value, subtitle: "", emoji: "", image: "", enabled: true, featured: false })}
       />
     </Item>
   );

@@ -38,6 +38,8 @@ export type ButtonStyle =
   | "brutal"
   | "underline";
 export type ButtonShape = "pill" | "rounded" | "square";
+/** How link buttons use their preview image: icon only, a thumbnail, or a large image card. */
+export type LinkPreviewStyle = "icon" | "thumbnail" | "card";
 export type HoverEffect = "none" | "lift" | "grow" | "shine" | "wobble" | "glow" | "slide";
 export type AvatarShape = "circle" | "rounded" | "square" | "blob" | "hexagon" | "arch";
 export type SizeStep = "sm" | "md" | "lg" | "xl";
@@ -137,6 +139,7 @@ export interface DesignConfig {
     hover: HoverEffect;
     showIcons: boolean;
     align: "left" | "center";
+    preview: LinkPreviewStyle;
   };
   avatar: {
     shape: AvatarShape;
@@ -178,6 +181,8 @@ export interface Block {
   url: string;
   subtitle: string;
   emoji: string;
+  /** Preview image for links (usually the target page's og:image). */
+  image: string;
   enabled: boolean;
   featured: boolean;
 }
