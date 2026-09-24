@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Linker — Cloud Firestore security rules
+// Linker Profile — Cloud Firestore security rules
 //
 //   profiles/{uid}     public card content; only the owner can write
 //   usernames/{name}   { uid } — reserves a username; one owner each
@@ -25,7 +25,7 @@ service cloud.firestore {
         && !(name in ['about', 'admin', 'api', 'app', 'assets', 'auth', 'blog', 'build',
                       'dashboard', 'docs', 'help', 'home', 'index', 'login', 'logout', 'new',
                       'pricing', 'privacy', 'profile', 'public', 'settings', 'signin', 'signup',
-                      'static', 'support', 'terms', 'themes', 'u', 'user', 'users', 'www', 'linker']);
+                      'static', 'support', 'terms', 'themes', 'u', 'user', 'users', 'www', 'linker', 'linker-profile', 'linkerprofile']);
     }
 
     // The username written on a profile must be reserved by the same user

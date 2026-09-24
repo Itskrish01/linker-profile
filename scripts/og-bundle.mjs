@@ -14,7 +14,7 @@ export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export async function loadOgRenderer() {
   // Keep the temporary bundle inside the repo so its external imports
   // (satori, resvg, react) resolve from ./node_modules.
-  const dir = join(root, "node_modules/.cache/linker-og");
+  const dir = join(root, "node_modules/.cache/linker-profile-og");
   mkdirSync(dir, { recursive: true });
   const outfile = join(dir, `og-render-${process.pid}-${Date.now()}.mjs`);
   await build({

@@ -571,7 +571,7 @@ export function TerminalLayout({ ctx }: LayoutProps) {
   const { design, profile } = ctx;
   const prompt = (cmd: string) => (
     <p>
-      <span className="lp-accent">{profile.username}@linker</span>
+      <span className="lp-accent">{profile.username}@linker-profile</span>
       <span className="lp-muted">:~$ </span>
       {cmd}
     </p>
@@ -587,7 +587,7 @@ export function TerminalLayout({ ctx }: LayoutProps) {
         <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
         <span className="h-3 w-3 rounded-full bg-[#28c840]" />
         <span className="pointer-events-none absolute inset-x-16 truncate text-center text-xs lp-muted">
-          {profile.username}@linker: ~ — zsh
+          {profile.username}@linker-profile: ~ — zsh
         </span>
       </div>
       <Stagger ctx={ctx} className="flex flex-col gap-4 text-[13.5px] leading-relaxed" style={{ padding: "var(--lp-pad)" }}>
@@ -696,7 +696,7 @@ export function TerminalLayout({ ctx }: LayoutProps) {
         )}
         <Item design={design}>
           <p className="lp-caret">
-            <span className="lp-accent">{profile.username}@linker</span>
+            <span className="lp-accent">{profile.username}@linker-profile</span>
             <span className="lp-muted">:~$</span>
           </p>
         </Item>
@@ -736,7 +736,7 @@ export function BadgeLayout({ ctx }: LayoutProps) {
             color: readableOn(design.text.accent),
           }}
         >
-          <span>Linker Pass</span>
+          <span>Linker Profile Pass</span>
           <span
             className="absolute left-1/2 top-2 h-2.5 w-14 -translate-x-1/2 rounded-full"
             style={{ background: "var(--lp-card-solid)", boxShadow: "inset 0 1px 2px rgba(0,0,0,.35)" }}

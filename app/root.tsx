@@ -35,15 +35,15 @@ export const links: LinksFunction = () => [
  * absolute URLs and per-profile share images.
  */
 export const meta: MetaFunction = () => [
-  { title: "Linker — One link for everything you make." },
+  { title: "Linker Profile — One link for everything you make." },
   {
     name: "description",
     content:
       "A link-in-bio you can actually design — 8 layouts, 17 themes, custom cursors and live click analytics.",
   },
   { property: "og:type", content: "website" },
-  { property: "og:site_name", content: "Linker" },
-  { property: "og:title", content: "Linker — One link for everything you make." },
+  { property: "og:site_name", content: "Linker Profile" },
+  { property: "og:title", content: "Linker Profile — One link for everything you make." },
   { property: "og:image", content: "/og.png" },
   { name: "twitter:card", content: "summary_large_image" },
 ];

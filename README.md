@@ -1,4 +1,4 @@
-# Linker
+# Linker Profile
 
 A link-in-bio profile card you can actually design. Pick a layout and a theme, then customise the colours, type, background, buttons, avatar, motion and the cursor itself. Share one link and watch the views and clicks come in live.
 

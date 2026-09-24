@@ -22,7 +22,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
       <div className="flex flex-col px-6 py-5 sm:px-10">
         <Logo />
         <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-12">{children}</div>
-        <p className="font-mono text-caption text-pewter">© {new Date().getFullYear()} Linker</p>
+        <p className="font-mono text-caption text-pewter">© {new Date().getFullYear()} Linker Profile</p>
       </div>
 
       <aside className="relative hidden p-3 lg:block">
@@ -56,7 +56,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
                 <span />
               </div>
               <p>
-                <span className="text-fog">$</span> linker theme apply
+                <span className="text-fog">$</span> linker-profile theme apply
               </p>
               <p className="text-[#91c17a]">✓ {theme?.name.toLowerCase()} applied</p>
             </div>

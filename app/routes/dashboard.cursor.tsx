@@ -7,7 +7,7 @@ import { useEditor } from "~/lib/editor";
 import type { CursorConfig } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
-export const meta: MetaFunction = () => [{ title: "Cursor · Linker" }];
+export const meta: MetaFunction = () => [{ title: "Cursor · Linker Profile" }];
 
 export default function CursorPage() {
   const { profile, updateDesign } = useEditor();

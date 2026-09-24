@@ -1,5 +1,5 @@
 /*
- * Open Graph image renderer (1200×630 PNG) for Linker share previews.
+ * Open Graph image renderer (1200×630 PNG) for Linker Profile share previews.
  *
  *   JSX ──satori──▶ SVG ──resvg──▶ PNG
  *
@@ -16,7 +16,7 @@
  * - Avoid negative box-shadow spreads in satori markup: satori turns them into
  *   negative stroke widths and resvg 2.6 *panics* (aborting the process).
  * - Images: resvg 2.6 decodes PNG, JPEG and GIF but NOT WebP (which is what
- *   Linker uploads). Remote images are routed through Netlify Image CDN
+ *   Linker Profile uploads). Remote images are routed through Netlify Image CDN
  *   (`/.netlify/images?…&fm=png`) when the caller passes the site origin;
  *   anything still undecodable falls back to an initials avatar / the plain
  *   background, so an image never breaks rendering.
@@ -38,7 +38,7 @@ export const OG_HEIGHT = 630;
 
 export interface OgRenderOptions {
   /**
-   * Site origin (e.g. "https://linker.example"). When set, remote images are
+   * Site origin (e.g. "https://linker-profile.example"). When set, remote images are
    * resized and transcoded to PNG/JPEG by Netlify Image CDN, which is what
    * makes WebP avatars render.
    */
@@ -1237,7 +1237,7 @@ export async function renderProfileOg(profile: ProfileDoc, views: number, opts: 
             {/* Footer */}
             <div style={{ display: "flex", alignItems: "center", paddingTop: 20, borderTop: `1.5px solid ${s.hairline}` }}>
               <img src={logoSvg(logoDisc, logoStroke)} width={30} height={30} />
-              <div style={{ display: "flex", marginLeft: 12, fontSize: 21, fontWeight: 600, letterSpacing: -0.4, color: s.text }}>linker</div>
+              <div style={{ display: "flex", marginLeft: 12, fontSize: 21, fontWeight: 600, letterSpacing: -0.4, color: s.text }}>Linker Profile</div>
               <div style={{ display: "flex", marginLeft: 10, fontFamily: MONO, fontSize: 19, color: s.muted }}>{`/${username}`}</div>
               <div style={{ display: "flex", flexGrow: 1 }} />
               {stats.map((st, i) => (
@@ -1278,7 +1278,7 @@ function Brand({ size = 34 }: { size?: number }) {
   return (
     <div style={{ display: "flex", alignItems: "center" }}>
       <img src={logoSvg(INK, "#ffffff")} width={size} height={size} />
-      <div style={{ display: "flex", marginLeft: 12, fontSize: size * 0.7, fontWeight: 500, letterSpacing: -size * 0.7 * 0.02, color: INK }}>Linker</div>
+      <div style={{ display: "flex", marginLeft: 12, fontSize: size * 0.7, fontWeight: 500, letterSpacing: -size * 0.7 * 0.02, color: INK }}>Linker Profile</div>
     </div>
   );
 }
@@ -1497,7 +1497,7 @@ export async function renderHomeOg(): Promise<Uint8Array> {
   const termLines: TermSeg[][] = [
     [
       { t: "$ ", c: T.dim },
-      { t: "linker theme apply ", c: T.fg },
+      { t: "linker-profile theme apply ", c: T.fg },
       { t: "midnight", c: T.str },
     ],
     [{ check: true }, { t: "layout: bento", c: T.fg }],
@@ -1535,7 +1535,7 @@ export async function renderHomeOg(): Promise<Uint8Array> {
     <div style={{ display: "flex", position: "relative", width: OG_WIDTH, height: OG_HEIGHT, backgroundColor: PAPER, fontFamily: SANS, color: INK }}>
       <FullBleed src={bg} />
       <FullBleed src={shadows} />
-      <Terminal x={term.x} y={term.y} w={term.w} title="~/linker — design.json" lines={termLines} />
+      <Terminal x={term.x} y={term.y} w={term.w} title="~/linker-profile — design.json" lines={termLines} />
       <MiniCard x={card.x} y={card.y} w={card.w} rotate={card.rotate} handle="@ada" />
 
       <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: 72, top: 62, width: 590, height: OG_HEIGHT - 124 }}>
@@ -1563,8 +1563,8 @@ export async function renderHomeOg(): Promise<Uint8Array> {
             border: `1px solid ${DOVE}`,
           }}
         >
-          <div style={{ display: "flex", fontFamily: MONO, fontSize: 19, color: FOG }}>linker/</div>
-          <div style={{ display: "flex", fontFamily: MONO, fontSize: 19, color: INK }}>yourname</div>
+          <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: 17, color: FOG }}>linker-profile/</div>
+          <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: 17, color: INK }}>yourname</div>
           <div style={{ display: "flex", width: 2, height: 22, marginLeft: 2, backgroundColor: INK }} />
           <div style={{ display: "flex", flexGrow: 1 }} />
           <BlackPill height={56} size={19}>
@@ -1598,7 +1598,7 @@ export async function renderUnclaimedOg(username: string): Promise<Uint8Array> {
   const termLines: TermSeg[][] = [
     [
       { t: "$ ", c: T.dim },
-      { t: "linker claim ", c: T.fg },
+      { t: "linker-profile claim ", c: T.fg },
       { t: short, c: T.str },
     ],
     [{ check: true }, { t: "checking availability", c: T.fg }],
@@ -1618,7 +1618,7 @@ export async function renderUnclaimedOg(username: string): Promise<Uint8Array> {
     <div style={{ display: "flex", position: "relative", width: OG_WIDTH, height: OG_HEIGHT, backgroundColor: PAPER, fontFamily: SANS, color: INK }}>
       <FullBleed src={bg} />
       <FullBleed src={shadows} />
-      <Terminal x={term.x} y={term.y} w={term.w} title="~/linker — claim" lines={termLines} />
+      <Terminal x={term.x} y={term.y} w={term.w} title="~/linker-profile — claim" lines={termLines} />
       <MiniCard x={card.x} y={card.y} w={card.w} rotate={card.rotate} handle={clip(slug, 22)} ghost />
 
       <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: 72, top: 62, width: 610, height: OG_HEIGHT - 124 }}>
@@ -1632,7 +1632,7 @@ export async function renderUnclaimedOg(username: string): Promise<Uint8Array> {
         </div>
         <div style={{ display: "flex", flexGrow: 1 }} />
         <div style={{ display: "flex", alignItems: "center" }}>
-          <BlackPill>Claim it on Linker</BlackPill>
+          <BlackPill>Claim it on Linker Profile</BlackPill>
           <div style={{ display: "flex", marginLeft: 22, fontFamily: MONO, fontSize: 16, color: FOG }}>free · takes 30 seconds</div>
         </div>
       </div>

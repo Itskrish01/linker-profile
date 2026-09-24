@@ -15,7 +15,7 @@ import { LAYOUTS, THEMES } from "~/lib/design";
 import { SITE_URL } from "~/lib/firebase";
 
 const OG_IMAGE = `${SITE_URL}/og.png`;
-const TITLE = "Linker — One link for everything you make";
+const TITLE = "Linker Profile — One link for everything you make";
 const DESCRIPTION = `A link-in-bio you actually design: ${LAYOUTS.length} layouts, ${THEMES.length} themes, custom cursor trails, animated backgrounds, embeds and per-link click analytics — free, on one shareable card.`;
 
 export const meta: MetaFunction = () => [
@@ -23,7 +23,7 @@ export const meta: MetaFunction = () => [
   { name: "description", content: DESCRIPTION },
   { tagName: "link", rel: "canonical", href: `${SITE_URL}/` },
   { property: "og:type", content: "website" },
-  { property: "og:site_name", content: "Linker" },
+  { property: "og:site_name", content: "Linker Profile" },
   { property: "og:title", content: TITLE },
   { property: "og:description", content: DESCRIPTION },
   { property: "og:url", content: `${SITE_URL}/` },

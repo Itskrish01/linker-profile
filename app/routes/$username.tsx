@@ -14,9 +14,9 @@ export async function clientLoader({ params }: ClientLoaderFunctionArgs) {
 }
 
 export const meta: MetaFunction<typeof clientLoader> = ({ data, params }) => {
-  if (!data) return [{ title: `@${params.username} · Linker` }];
+  if (!data) return [{ title: `@${params.username} · Linker Profile` }];
   const { profile } = data as Awaited<ReturnType<typeof clientLoader>>;
-  const title = profile.seo.title || `${profile.displayName} (@${profile.username}) · Linker`;
+  const title = profile.seo.title || `${profile.displayName} (@${profile.username}) · Linker Profile`;
   const description = profile.seo.description || profile.bio || `All of ${profile.displayName}'s links, in one place.`;
   return [
     { title },
@@ -96,7 +96,7 @@ export function ErrorBoundary() {
             </button>
           )}
           <Link to="/" className="btn-ghost">
-            What is Linker?
+            What is Linker Profile?
           </Link>
         </div>
       </div>
