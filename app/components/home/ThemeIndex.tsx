@@ -12,7 +12,10 @@ const PICKS: { theme: ThemePreset; n: number }[] = (() => {
     if (chosen.length >= 8) break;
     if (!chosen.includes(t)) chosen.push(t);
   }
-  return chosen.slice(0, 8).map((theme) => ({ theme, n: THEMES.indexOf(theme) + 1 }));
+  return chosen
+    .slice(0, 8)
+    .map((theme) => ({ theme, n: THEMES.indexOf(theme) + 1 }))
+    .sort((a, b) => a.n - b.n);
 })();
 
 /** A miniature profile painted from the theme's three swatch colours. */
