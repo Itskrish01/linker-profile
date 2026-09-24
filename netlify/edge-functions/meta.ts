@@ -1,7 +1,7 @@
 import { fetchPublicProfile } from "../lib/firestore-rest.ts";
 
 /*
- * Linker is a static single-page app, so link-preview crawlers (X, WhatsApp,
+ * Linker Profile is a static single-page app, so link-preview crawlers (X, WhatsApp,
  * LinkedIn, Discord, iMessage…) would only ever see the generic index.html.
  * This edge function rewrites the <head> of every HTML response with the
  * right title/description/og:image — per profile for /:username.
@@ -20,15 +20,15 @@ interface PageMeta {
   themeColor?: string;
 }
 
-const SITE_NAME = "Linker";
+const SITE_NAME = "Linker Profile";
 const DEFAULT_DESCRIPTION =
   "A link-in-bio you can actually design — 8 layouts, 17 themes, custom cursors and live click analytics. One link for everything you make.";
 
 const STATIC_PAGES: Record<string, { title: string; description?: string }> = {
-  "/": { title: "Linker — One link for everything you make." },
-  "/themes": { title: "Themes · Linker", description: "Seventeen hand-tuned themes and eight layouts for your Linker card." },
-  "/login": { title: "Log in · Linker" },
-  "/signup": { title: "Claim your link · Linker", description: "Create a Linker profile card in under a minute." },
+  "/": { title: "Linker Profile — One link for everything you make." },
+  "/themes": { title: "Themes · Linker Profile", description: "Seventeen hand-tuned themes and eight layouts for your Linker Profile card." },
+  "/login": { title: "Log in · Linker Profile" },
+  "/signup": { title: "Claim your link · Linker Profile", description: "Create a Linker Profile profile card in under a minute." },
 };
 
 const APP_PREFIXES = ["/dashboard", "/logout", "/api", "/og", "/assets"];
@@ -68,8 +68,8 @@ async function metaFor(url: URL): Promise<PageMeta> {
   if (!data) {
     return {
       ...fallback,
-      title: `/${username} is still free · Linker`,
-      description: `Nobody has claimed /${username} yet. Make it yours on Linker.`,
+      title: `/${username} is still free · Linker Profile`,
+      description: `Nobody has claimed /${username} yet. Make it yours on Linker Profile.`,
       image: `${origin}/og/${username}.png`,
     };
   }
@@ -80,7 +80,7 @@ async function metaFor(url: URL): Promise<PageMeta> {
   const name = str(p.displayName) || username;
   const version = typeof p.updatedAt === "number" ? p.updatedAt : Date.now();
   return {
-    title: clip(str(seo.title) || `${name} (@${username}) · Linker`, 90),
+    title: clip(str(seo.title) || `${name} (@${username}) · Linker Profile`, 90),
     description: clip(str(seo.description) || str(p.bio) || `All of ${name}'s links, in one place.`, 200),
     image: `${origin}/og/${username}.png?v=${version}`,
     url: `${origin}/${username}`,

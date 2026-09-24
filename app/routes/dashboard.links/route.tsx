@@ -10,7 +10,7 @@ import { newBlock, newSocial } from "~/lib/profile";
 import type { Block, BlockType, SocialLink } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
-export const meta: MetaFunction = () => [{ title: "Links · Linker" }];
+export const meta: MetaFunction = () => [{ title: "Links · Linker Profile" }];
 
 export default function LinksPage() {
   const { profile, stats, update, updateDesign } = useEditor();

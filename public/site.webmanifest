@@ -1,6 +1,6 @@
 {
-  "name": "Linker",
-  "short_name": "Linker",
+  "name": "Linker Profile",
+  "short_name": "Linker Profile",
   "description": "One link for everything you make.",
   "start_url": "/dashboard",
   "display": "standalone",

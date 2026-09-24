@@ -118,7 +118,7 @@ function Backdrop({ profile, fixed }: { profile: ProfileDoc; fixed: boolean }) {
   );
 }
 
-/** The Linker mark, drawn in the theme's colours. */
+/** The Linker Profile mark, drawn in the theme's colours. */
 function ThemedMark() {
   return (
     <svg viewBox="0 0 24 24" className="lp-mark" aria-hidden>
@@ -136,7 +136,7 @@ function ThemedMark() {
 }
 
 /**
- * One refined meta bar under the card: views · Share · Made with Linker.
+ * One refined meta bar under the card: views · Share · Made with Linker Profile.
  * Layouts that show views inside the card (see INLINE_VIEWS_LAYOUTS) drop the
  * views segment here so the number never appears twice.
  */
@@ -170,12 +170,12 @@ function ProfileFooter({ profile, preview, views }: { profile: ProfileDoc; previ
         key="badge"
         href={preview ? undefined : "/"}
         className={cn("lp-metabar-item lp-metabar-muted", segments.length > 0 && "lp-metabar-madewith")}
-        title="Made with Linker"
+        title="Made with Linker Profile"
       >
         <ThemedMark />
         <span>
           {segments.length > 0 ? "" : "Made with "}
-          <span className="font-semibold tracking-[-0.02em]">Linker</span>
+          <span className="font-semibold tracking-[-0.02em]">Linker Profile</span>
         </span>
       </a>
     );
@@ -266,7 +266,7 @@ export function ShareSheet({ open, onClose, profile }: { open: boolean; onClose:
                 Share link
               </button>
               {qr && (
-                <a href={qr} download={`${profile.username}-linker-qr.png`} className="btn-outline flex-1">
+                <a href={qr} download={`${profile.username}-linker-profile-qr.png`} className="btn-outline flex-1">
                   Save QR
                 </a>
               )}

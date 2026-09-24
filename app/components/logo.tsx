@@ -20,9 +20,9 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ className, to = "/" }: { className?: string; to?: string }) {
   return (
-    <Link to={to} className={cn("inline-flex items-center gap-2 text-ink", className)} aria-label="Linker home">
+    <Link to={to} className={cn("inline-flex items-center gap-2 text-ink", className)} aria-label="Linker Profile home">
       <LogoMark />
-      <span className="text-[17px] font-medium tracking-[-0.02em]">Linker</span>
+      <span className="text-[17px] font-medium tracking-[-0.02em]">Linker Profile</span>
     </Link>
   );
 }

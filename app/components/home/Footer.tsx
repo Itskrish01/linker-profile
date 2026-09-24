@@ -75,7 +75,7 @@ export function Footer() {
       </div>
 
       <div className={`${PAGE} flex flex-col gap-2 border-t border-dove py-6 font-mono text-[12px] text-pewter sm:flex-row sm:justify-between`}>
-        <p>© {year} Linker</p>
+        <p>© {year} Linker Profile</p>
         <p>Made with care — and a very particular cursor.</p>
       </div>
     </footer>
