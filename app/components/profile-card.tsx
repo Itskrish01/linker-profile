@@ -1,12 +1,12 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { Check, Copy, QrCode, Share2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { Check, Copy, Eye, QrCode, Share2, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useCursorEffect } from "~/components/cursor-layer";
 import { backgroundStyle, designVars } from "~/lib/design";
 import { SITE_URL } from "~/lib/firebase";
 import { googleFontsHref } from "~/lib/fonts";
 import type { Block, LayoutId, ProfileDoc } from "~/lib/types";
-import { cn } from "~/lib/utils";
+import { cn, formattedNumber } from "~/lib/utils";
 import {
   BadgeLayout,
   BentoLayout,
@@ -18,7 +18,7 @@ import {
   TerminalLayout,
   type LayoutProps,
 } from "./profile/layouts";
-import type { RenderCtx } from "./profile/parts";
+import { fullNumber, INLINE_VIEWS_LAYOUTS, viewsLabel, type RenderCtx } from "./profile/parts";
 
 const LAYOUT_COMPONENTS: Record<LayoutId, (p: LayoutProps) => JSX.Element> = {
   classic: ClassicLayout,
@@ -62,29 +62,31 @@ export function ProfileView({ profile, views = 0, mode = "page", onBlockClick, s
   const animKey = `${design.layout}:${design.motion.entrance}`;
 
   return (
-    <div
-      ref={rootRef}
-      className={cn("lp-root flex flex-col", preview ? "min-h-full" : "min-h-[100dvh]", className)}
-      style={designVars(design)}
-    >
-      {fontsHref && <link rel="stylesheet" href={fontsHref} />}
-      <Backdrop profile={profile} fixed={!preview} />
-
-      <main
-        className={cn(
-          "relative mx-auto flex w-full flex-1 flex-col",
-          preview ? "px-4 py-8" : "px-4 py-10 sm:py-16 md:py-24"
-        )}
-        style={{ maxWidth: "var(--lp-width)" }}
+    <MotionConfig reducedMotion="user">
+      <div
+        ref={rootRef}
+        className={cn("lp-root flex flex-col", preview ? "min-h-full" : "min-h-[100dvh]", className)}
+        style={designVars(design)}
       >
-        <div ref={cardRef} className="relative">
-          <motion.div key={animKey} initial={false}>
-            <Layout ctx={ctx} />
-          </motion.div>
-        </div>
-        <ProfileFooter profile={profile} preview={preview} />
-      </main>
-    </div>
+        {fontsHref && <link rel="stylesheet" href={fontsHref} />}
+        <Backdrop profile={profile} fixed={!preview} />
+
+        <main
+          className={cn(
+            "relative mx-auto flex w-full flex-1 flex-col",
+            preview ? "px-4 py-8" : "px-4 py-10 sm:py-16 md:py-24"
+          )}
+          style={{ maxWidth: "var(--lp-width)" }}
+        >
+          <div ref={cardRef} className="relative">
+            <motion.div key={animKey} initial={false}>
+              <Layout ctx={ctx} />
+            </motion.div>
+          </div>
+          <ProfileFooter profile={profile} preview={preview} views={views} />
+        </main>
+      </div>
+    </MotionConfig>
   );
 }
 
@@ -116,31 +118,80 @@ function Backdrop({ profile, fixed }: { profile: ProfileDoc; fixed: boolean }) {
   );
 }
 
-function ProfileFooter({ profile, preview }: { profile: ProfileDoc; preview: boolean }) {
-  const { extras } = profile.design;
-  const [shareOpen, setShareOpen] = useState(false);
-  if (!extras.showShare && !extras.showBadge) return null;
+/** The Linker mark, drawn in the theme's colours. */
+function ThemedMark() {
   return (
-    <div className="mt-8 flex flex-col items-center gap-3">
-      {extras.showShare && (
-        <button
-          type="button"
-          onClick={() => setShareOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-450 transition hover:opacity-80"
-          style={{ background: "color-mix(in srgb, var(--lp-card-solid) 70%, transparent)", color: "var(--lp-text)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--lp-text) 12%, transparent)", backdropFilter: "blur(8px)" }}
-        >
-          <Share2 className="h-3.5 w-3.5" /> Share
-        </button>
-      )}
-      {extras.showBadge && (
-        <a
-          href={preview ? undefined : "/"}
-          className="text-xs opacity-60 transition hover:opacity-100"
-          style={{ color: "var(--lp-text)" }}
-        >
-          Made with <span style={{ fontWeight: 600, letterSpacing: "-0.02em" }}>Linker</span>
-        </a>
-      )}
+    <svg viewBox="0 0 24 24" className="lp-mark" aria-hidden>
+      <circle cx="12" cy="12" r="12" fill="currentColor" />
+      <path d="M8.2 13.9 13.9 8.2" stroke="var(--lp-card-solid)" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M10.6 7.4 11.5 6.5a3 3 0 0 1 4.2 4.2l-.9.9M13.4 16.6l-.9.9a3 3 0 0 1-4.2-4.2l.9-.9"
+        stroke="var(--lp-card-solid)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </svg>
+  );
+}
+
+/**
+ * One refined meta bar under the card: views · Share · Made with Linker.
+ * Layouts that show views inside the card (see INLINE_VIEWS_LAYOUTS) drop the
+ * views segment here so the number never appears twice.
+ */
+function ProfileFooter({ profile, preview, views }: { profile: ProfileDoc; preview: boolean; views: number }) {
+  const { extras, layout } = profile.design;
+  const [shareOpen, setShareOpen] = useState(false);
+  const showViews = extras.showViews && !INLINE_VIEWS_LAYOUTS.includes(layout);
+  const segments: JSX.Element[] = [];
+
+  if (showViews) {
+    segments.push(
+      <span key="views" className="lp-metabar-item" title={`${fullNumber(views)} profile ${viewsLabel(views)}`}>
+        <Eye className="h-3.5 w-3.5" />
+        <span>
+          <strong>{formattedNumber(views)}</strong> <span className="opacity-70">{viewsLabel(views)}</span>
+        </span>
+      </span>
+    );
+  }
+  if (extras.showShare) {
+    segments.push(
+      <button key="share" type="button" onClick={() => setShareOpen(true)} className="lp-metabar-item font-medium" aria-haspopup="dialog">
+        <Share2 className="h-3.5 w-3.5" />
+        Share
+      </button>
+    );
+  }
+  if (extras.showBadge) {
+    segments.push(
+      <a
+        key="badge"
+        href={preview ? undefined : "/"}
+        className={cn("lp-metabar-item lp-metabar-muted", segments.length > 0 && "lp-metabar-madewith")}
+        title="Made with Linker"
+      >
+        <ThemedMark />
+        <span>
+          {segments.length > 0 ? "" : "Made with "}
+          <span className="font-semibold tracking-[-0.02em]">Linker</span>
+        </span>
+      </a>
+    );
+  }
+  if (!segments.length) return null;
+
+  return (
+    <div className="mt-8 flex justify-center">
+      <nav className="lp-metabar" aria-label="Profile actions">
+        {segments.map((seg, i) => (
+          <Fragment key={seg.key}>
+            {i > 0 && <span className="lp-metabar-sep" aria-hidden />}
+            {seg}
+          </Fragment>
+        ))}
+      </nav>
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} profile={profile} />
     </div>
   );
