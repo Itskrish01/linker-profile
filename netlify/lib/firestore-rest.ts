@@ -40,17 +40,20 @@ function baseUrl(): string {
   return `${root}/v1/projects/${FIREBASE_PROJECT_ID()}/databases/(default)/documents`;
 }
 
-/** Fetch one document; returns null when it doesn't exist or can't be read. */
+/**
+ * Fetch one document. Returns null only when it doesn't exist (404); network
+ * errors, timeouts and other statuses throw, so callers can tell "no such
+ * profile" apart from "Firestore is unreachable".
+ */
 export async function getDocument(path: string, timeoutMs = 4000): Promise<Record<string, unknown> | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(`${baseUrl()}/${path}`, { signal: ctrl.signal });
-    if (!res.ok) return null;
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Firestore responded ${res.status} for ${path}`);
     const body = (await res.json()) as { fields?: Record<string, FsValue> };
     return decodeFields(body.fields ?? {});
-  } catch {
-    return null;
   } finally {
     clearTimeout(timer);
   }
@@ -62,14 +65,20 @@ export interface PublicProfileRaw {
   views: number;
 }
 
-/** Resolve a username to its public profile document plus view count. */
+/**
+ * Resolve a username to its public profile document plus view count.
+ * Returns null when the username is unclaimed; throws if Firestore can't be reached.
+ */
 export async function fetchPublicProfile(rawUsername: string): Promise<PublicProfileRaw | null> {
   const username = rawUsername.trim().toLowerCase().replace(/^@/, "");
   if (!/^[a-z0-9._-]{1,30}$/.test(username)) return null;
   const mapping = await getDocument(`usernames/${encodeURIComponent(username)}`);
   const uid = typeof mapping?.uid === "string" ? mapping.uid : "";
   if (!uid) return null;
-  const [profile, stats] = await Promise.all([getDocument(`profiles/${uid}`), getDocument(`stats/${uid}`)]);
+  const [profile, stats] = await Promise.all([
+    getDocument(`profiles/${uid}`),
+    getDocument(`stats/${uid}`).catch(() => null), // views are optional
+  ]);
   if (!profile) return null;
   return { uid, profile, views: typeof stats?.views === "number" ? stats.views : 0 };
 }

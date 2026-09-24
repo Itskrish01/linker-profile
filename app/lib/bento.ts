@@ -243,3 +243,17 @@ export function tileLabel(content: BentoContent, profile: ProfileDoc): { kind: s
     }
   }
 }
+
+/**
+ * Apply a new order for the *visible* tiles, keeping hidden tiles in their
+ * slots of the full list (so restoring one puts it back where it was).
+ */
+export function reorderVisible(profile: ProfileDoc, visibleOrder: string[]): BentoConfig {
+  const tiles = fullTileList(profile);
+  const byId = new Map(tiles.map((t) => [t.id, t]));
+  const queue = visibleOrder.filter((id) => byId.has(id) && !byId.get(id)!.hidden);
+  const queued = new Set(queue);
+  let i = 0;
+  const next = tiles.map((t) => (!t.hidden && queued.has(t.id) ? byId.get(queue[i++])! : t));
+  return { ...profile.bento, tiles: next };
+}

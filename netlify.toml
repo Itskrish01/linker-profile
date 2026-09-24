@@ -18,8 +18,15 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
-  # Native PNG renderer used by the OG image function.
-  external_node_modules = ["@resvg/resvg-js"]
+  # The OG image function needs these unbundled: resvg is a native module and
+  # harfbuzzjs (used by satori) loads hb.wasm from its own folder at runtime.
+  external_node_modules = ["@resvg/resvg-js", "harfbuzzjs"]
+  included_files = ["node_modules/harfbuzzjs/hb.wasm"]
+
+# Let Netlify's image service convert UploadThing avatars (WebP) to PNG for
+# the OG renderer, which can't decode WebP itself.
+[images]
+  remote_images = ["https://utfs\\.io/.*", "https://.*\\.ufs\\.sh/.*"]
 
 # Hashed build assets can be cached forever.
 [[headers]]

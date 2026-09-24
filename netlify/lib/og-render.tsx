@@ -27,6 +27,7 @@
  */
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
+import { deflateSync } from "node:zlib";
 import type { ReactNode } from "react";
 import { ogFonts } from "./og-fonts.ts";
 import { getFont } from "../../app/lib/fonts";
@@ -702,16 +703,112 @@ async function render(cleaner: TextCleaner, build: () => ReactNode): Promise<Uin
   const opts = { width: OG_WIDTH, height: OG_HEIGHT, fonts: ogFonts(), loadAdditionalAsset: cleaner.loadAdditionalAsset };
   let svg = await satori(build(), opts);
   if (cleaner.missing.size) svg = await satori(build(), opts);
-  const png = new Resvg(svg, {
+  const image = new Resvg(svg, {
     fitTo: { mode: "width", value: OG_WIDTH },
     font: { loadSystemFonts: false },
     imageRendering: 0,
     shapeRendering: 2,
     textRendering: 1,
-  })
-    .render()
-    .asPng();
-  return new Uint8Array(png.buffer, png.byteOffset, png.byteLength);
+  }).render();
+  return encodePng(image.pixels, image.width, image.height);
+}
+
+/* ------------------------------------------------------------------ */
+/*  PNG encoding                                                        */
+/* ------------------------------------------------------------------ */
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Uint8Array): Uint8Array {
+  const out = new Uint8Array(12 + data.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+  return out;
+}
+
+/**
+ * Opaque RGB PNG with per-row adaptive filtering. The images are fully opaque,
+ * so dropping alpha plus proper filtering makes them ~35% smaller than resvg's
+ * own RGBA output, keeping gradient-heavy themes under WhatsApp's ~300 KB
+ * preview limit.
+ */
+function encodePng(rgba: Uint8Array, width: number, height: number): Uint8Array {
+  const bpp = 3;
+  const stride = width * bpp;
+  const raw = new Uint8Array((stride + 1) * height);
+  let prev = new Uint8Array(stride);
+  let cur = new Uint8Array(stride);
+  const cands = [0, 1, 2, 3, 4].map(() => new Uint8Array(stride));
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const a = rgba[i + 3];
+      // Composite any stray transparency over white.
+      for (let ch = 0; ch < 3; ch++) cur[x * 3 + ch] = a === 255 ? rgba[i + ch] : Math.round((rgba[i + ch] * a + 255 * (255 - a)) / 255);
+    }
+    let best = 0;
+    let bestScore = Infinity;
+    for (let f = 0; f < 5; f++) {
+      const out = cands[f];
+      let score = 0;
+      for (let i = 0; i < stride; i++) {
+        const left = i >= bpp ? cur[i - bpp] : 0;
+        const up = prev[i];
+        const ul = i >= bpp ? prev[i - bpp] : 0;
+        let p = 0;
+        if (f === 1) p = left;
+        else if (f === 2) p = up;
+        else if (f === 3) p = (left + up) >> 1;
+        else if (f === 4) {
+          const pa = Math.abs(up - ul);
+          const pb = Math.abs(left - ul);
+          const pc = Math.abs(left + up - 2 * ul);
+          p = pa <= pb && pa <= pc ? left : pb <= pc ? up : ul;
+        }
+        const v = (cur[i] - p) & 0xff;
+        out[i] = v;
+        score += v < 128 ? v : 256 - v;
+      }
+      if (score < bestScore) {
+        bestScore = score;
+        best = f;
+      }
+    }
+    raw[y * (stride + 1)] = best;
+    raw.set(cands[best], y * (stride + 1) + 1);
+    [prev, cur] = [cur, prev];
+  }
+  const ihdr = new Uint8Array(13);
+  const v = new DataView(ihdr.buffer);
+  v.setUint32(0, width);
+  v.setUint32(4, height);
+  ihdr.set([8, 2, 0, 0, 0], 8); // 8-bit, truecolour RGB, deflate, adaptive filter, no interlace
+  const idat = deflateSync(raw, { level: 6, memLevel: 9 });
+  const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk("IHDR", ihdr), pngChunk("IDAT", idat), pngChunk("IEND", new Uint8Array())];
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let off = 0;
+  for (const p of parts) {
+    out.set(p, off);
+    off += p.length;
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1446,7 +1543,7 @@ export async function renderHomeOg(): Promise<Uint8Array> {
         <div style={{ display: "flex", marginTop: 58 }}>
           <Eyebrow>LINK-IN-BIO · PROFILE CARDS</Eyebrow>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 20, fontSize: 78, fontWeight: 400, letterSpacing: -78 * 0.028, lineHeight: 1.02, color: INK }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 20, fontSize: 78, fontWeight: 400, letterSpacing: -78 * 0.025, lineHeight: 1.02, color: INK }}>
           <div style={{ display: "flex" }}>One link for</div>
           <div style={{ display: "flex" }}>everything</div>
           <div style={{ display: "flex" }}>you make.</div>
@@ -1531,7 +1628,7 @@ export async function renderUnclaimedOg(username: string): Promise<Uint8Array> {
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 20, lineHeight: 1.04, fontWeight: 400 }}>
           <div style={{ display: "flex", fontSize: size, letterSpacing: -size * 0.03, color: INK }}>{slug}</div>
-          <div style={{ display: "flex", fontSize: 78, letterSpacing: -78 * 0.028, color: FOG }}>is still free.</div>
+          <div style={{ display: "flex", fontSize: 78, letterSpacing: -78 * 0.025, color: FOG }}>is still free.</div>
         </div>
         <div style={{ display: "flex", flexGrow: 1 }} />
         <div style={{ display: "flex", alignItems: "center" }}>
