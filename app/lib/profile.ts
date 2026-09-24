@@ -1,3 +1,4 @@
+import { DEFAULT_BENTO, normalizeBento } from "./bento";
 import { DEFAULT_DESIGN, normalizeDesign } from "./design";
 import { uid } from "./id";
 import type { Block, BlockType, ProfileDoc, SocialLink, StatsDoc } from "./types";
@@ -10,6 +11,7 @@ export function newBlock(type: BlockType, patch: Partial<Block> = {}): Block {
     url: "",
     subtitle: "",
     emoji: "",
+    image: "",
     enabled: true,
     featured: false,
     ...patch,
@@ -48,6 +50,7 @@ export function createDefaultProfile(
       newBlock("link", { title: "Read my writing", url: "https://example.com/blog", emoji: "✍️" }),
     ],
     design: DEFAULT_DESIGN,
+    bento: DEFAULT_BENTO,
     seo: { title: "", description: "" },
     createdAt: now,
     updatedAt: now,
@@ -80,6 +83,7 @@ export function normalizeProfile(raw: Record<string, unknown>): ProfileDoc {
     socials: socials.map((s) => ({ id: str(s.id) || uid("s_"), provider: str(s.provider, "custom"), value: str(s.value) })),
     blocks: blocks.map((b) => ({ ...newBlock((b.type as BlockType) ?? "link"), ...b }) as Block),
     design: normalizeDesign(raw.design),
+    bento: normalizeBento(raw.bento),
     seo: { title: str(seo.title), description: str(seo.description) },
     createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now(),
     updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now(),

@@ -2,11 +2,12 @@
 
 A link-in-bio profile card you can actually design. Pick a layout and a theme, then customise the colours, type, background, buttons, avatar, motion and the cursor itself. Share one link and watch the views and clicks come in live.
 
-Built with Remix in **SPA mode** (a static React app), Vite, Tailwind, framer-motion, **Firebase** (Auth, Firestore, Analytics) and **UploadThing** for images. All data is read and written from the browser, secured by Firestore rules; the only server code is one Netlify Function that signs image uploads.
+Built with Remix in **SPA mode** (a static React app), Vite, Tailwind, framer-motion, **Firebase** (Auth, Firestore, Analytics) and **UploadThing** for images. All data is read and written from the browser, secured by Firestore rules. A few small serverless pieces run on Netlify (see below).
 
 ## What's inside
 
 - **8 layouts**: Classic, Stack, Split, Bento, Editorial, Minimal, Terminal, Badge
+- **Bento editor** (`/dashboard/bento`): drag tiles around the grid, resize each tile (small, wide, tall, large, banner, hero), add an image, colour and caption per tile, and set 3 or 4 columns, gap, radius, tile style and brand-coloured socials
 - **17 theme presets**, plus a "Surprise me" shuffle and a public gallery at `/themes`
 - **Backgrounds**: solid, gradient, mesh, animated aurora, 7 patterns, or an uploaded image with blur and dim
 - **Card controls**: colour, opacity, backdrop blur, radius, border, 5 shadow styles, width, padding, cover banner, 3D tilt
@@ -20,8 +21,9 @@ Built with Remix in **SPA mode** (a static React app), Vite, Tailwind, framer-mo
   - Scope it to the whole page or just the card
 - **Blocks**: links (emoji or favicon, subtitle, featured, hide/show), headers, text, YouTube, Spotify, images, dividers. Drag to reorder.
 - **70+ social providers** with search and categories
-- **Analytics**: total views, daily views chart, per-link clicks, click-through rate, all updating in real time
-- **Sharing**: QR code, native share and copy link; a custom page title and description per profile
+- **Analytics**: 7/30/90-day views chart with hover readout, period-over-period changes, ranked top links, click-through rate and a setup checklist, all updating in real time
+- **Sharing**: QR code, native share and copy link; per-profile share images and link-preview tags (title, description, image) for X, WhatsApp, LinkedIn, Discord and iMessage
+- **Link previews**: each link can show its site's preview image, fetched automatically, as a thumbnail or a large image card
 - **Account**: email/password or Google sign-in, username changes, JSON export, account deletion
 
 ## Firebase setup
@@ -51,6 +53,19 @@ The web config lives in `app/lib/firebase.ts`. Every value can be overridden wit
 | `users/{uid}` | Private account metadata | Owner only |
 
 Public profiles (`/:username`) are fetched in the browser by a Remix `clientLoader`.
+
+## Serverless pieces (Netlify)
+
+| Path | File | What it does |
+| --- | --- | --- |
+| every HTML page | `netlify/edge-functions/meta.ts` | Rewrites `<head>` with the right title, description and `og:image`. For `/:username` it reads the profile from Firestore's REST API, so link previews show that person's card. |
+| `/og/:username.png` | `netlify/functions/og.ts` | Renders a 1200×630 share image in the profile's own theme (satori + resvg), cached on Netlify's CDN. `/og.png` is the static homepage image (`npm run og:home`). |
+| `/api/link-preview?url=` | `netlify/functions/link-preview.ts` | Reads a link's `og:image`/title for the editor. Signed-in users only; refuses private or internal addresses. |
+| `/api/uploadthing` | `netlify/functions/uploadthing.ts` | Signs image uploads (see below). |
+
+Public reads only need the Firestore rules in this repo; there's no service account or admin key.
+
+`npm run icons` regenerates the favicon set in `public/` from the logo mark.
 
 ## Image uploads (UploadThing)
 

@@ -1,31 +1,17 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
 import { createRouteHandler, createUploadthing, UploadThingError, type FileRouter } from "uploadthing/server";
+import { requireFirebaseUser } from "../lib/firebase-auth.ts";
 
 /*
  * UploadThing file router, served as a Netlify Function at /api/uploadthing.
- * It is the only server-side code in Linker: it keeps UPLOADTHING_TOKEN secret
- * and only signs uploads for users holding a valid Firebase ID token.
+ * It keeps UPLOADTHING_TOKEN secret and only signs uploads for users holding
+ * a valid Firebase ID token.
  */
 
-const PROJECT_ID = process.env.FIREBASE_PROJECT_ID ?? "linker-profile-e8109";
-
-// Google's public keys for Firebase Auth ID tokens — no service account needed.
-const firebaseKeys = createRemoteJWKSet(
-  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
-);
-
 async function requireUser(req: Request): Promise<string> {
-  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) throw new UploadThingError({ code: "FORBIDDEN", message: "Sign in to upload images." });
   try {
-    const { payload } = await jwtVerify(token, firebaseKeys, {
-      issuer: `https://securetoken.google.com/${PROJECT_ID}`,
-      audience: PROJECT_ID,
-    });
-    if (!payload.sub) throw new Error("missing subject");
-    return payload.sub;
-  } catch {
-    throw new UploadThingError({ code: "FORBIDDEN", message: "Your session expired — sign in again." });
+    return await requireFirebaseUser(req);
+  } catch (e) {
+    throw new UploadThingError({ code: "FORBIDDEN", message: e instanceof Error ? e.message : "Sign in to upload images." });
   }
 }
 

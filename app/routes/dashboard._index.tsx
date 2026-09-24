@@ -1,207 +1,209 @@
-import { Link, useSearchParams } from "@remix-run/react";
-import { motion } from "framer-motion";
-import { ArrowUpRight, Check, Copy, MousePointer2, Palette, Plus } from "lucide-react";
-import { useMemo, useState } from "react";
-import { PageHeader } from "~/components/dashboard/controls";
+import type { MetaFunction } from "@remix-run/node";
+import { useSearchParams } from "@remix-run/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { SetupChecklist, buildSteps } from "~/components/overview/checklist";
+import { RANGES, daySeries, fmt, pctChange, shortDate, sum, type RangeDays } from "~/components/overview/data";
+import { Delta, Kpi, Meter, ShareBar, Sparkline, WeekColumns } from "~/components/overview/kpis";
+import { SharePanel } from "~/components/overview/share-panel";
+import { Shortcuts } from "~/components/overview/shortcuts";
+import { TopLinks } from "~/components/overview/top-links";
+import { ViewsChart } from "~/components/overview/views-chart";
+import { ShareSheet } from "~/components/profile-card";
 import { getProvider } from "~/lib/constants";
 import { useEditor } from "~/lib/editor";
 import { SITE_URL } from "~/lib/firebase";
-import { dayKey } from "~/lib/profile";
-import { cn, formattedNumber } from "~/lib/utils";
+import { cn } from "~/lib/utils";
 
-function lastNDays(days: Record<string, number>, n: number) {
-  const out: { key: string; value: number }[] = [];
-  const now = new Date();
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setUTCDate(d.getUTCDate() - i);
-    const key = dayKey(d);
-    out.push({ key, value: days[key] ?? 0 });
-  }
-  return out;
-}
+export const meta: MetaFunction = () => [{ title: "Overview · Linker" }];
 
-function Sparkline({ values, className }: { values: number[]; className?: string }) {
-  const w = 600;
-  const h = 160;
-  const max = Math.max(1, ...values);
-  const step = w / Math.max(1, values.length - 1);
-  const pts = values.map((v, i) => [i * step, h - 12 - (v / max) * (h - 28)] as const);
-  // Smooth the line with simple cubic segments.
-  const d = pts.reduce((acc, [x, y], i) => {
-    if (i === 0) return `M ${x} ${y}`;
-    const [px, py] = pts[i - 1];
-    const cx = (px + x) / 2;
-    return `${acc} C ${cx} ${py}, ${cx} ${y}, ${x} ${y}`;
-  }, "");
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={cn("w-full overflow-visible", className)} preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#0a0a0a" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#0a0a0a" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${d} L ${w} ${h} L 0 ${h} Z`} fill="url(#spark-fill)" />
-      <motion.path
-        d={d}
-        fill="none"
-        stroke="#0a0a0a"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 1.2, ease: "easeOut" }}
-      />
-    </svg>
-  );
-}
+const RANGE_KEY = "linker.overview.range";
 
-function Stat({ label, value, delta, children }: { label: string; value: string; delta?: string; children?: React.ReactNode }) {
-  return (
-    <div className="surface flex flex-col justify-between gap-6 p-6">
-      <p className="text-sm text-fog">{label}</p>
-      <div>
-        <p className="display text-[40px] leading-none text-ink">{value}</p>
-        {delta && <p className="mt-2 text-[13px] text-fog">{delta}</p>}
-      </div>
-      {children}
-    </div>
-  );
+function useRange() {
+  const [range, setRange] = useState<RangeDays>(30);
+  useEffect(() => {
+    try {
+      const v = Number(localStorage.getItem(RANGE_KEY));
+      if (RANGES.includes(v as RangeDays)) setRange(v as RangeDays);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  const set = useCallback((r: RangeDays) => {
+    setRange(r);
+    try {
+      localStorage.setItem(RANGE_KEY, String(r));
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  return [range, set] as const;
 }
 
 export default function Overview() {
   const { profile, stats } = useEditor();
   const [params] = useSearchParams();
   const welcome = params.get("welcome") === "1";
+  const [range, setRange] = useRange();
   const [copied, setCopied] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const url = `${SITE_URL}/${profile.username}`;
 
-  const series = useMemo(() => lastNDays(stats.days, 30), [stats.days]);
-  const last7 = series.slice(-7).reduce((a, b) => a + b.value, 0);
-  const prev7 = series.slice(-14, -7).reduce((a, b) => a + b.value, 0);
-  const change = prev7 ? Math.round(((last7 - prev7) / prev7) * 100) : null;
-  const totalClicks = Object.values(stats.clicks).reduce((a, b) => a + b, 0);
-  const ctr = stats.views ? Math.round((totalClicks / stats.views) * 100) : 0;
+  const copy = useCallback(() => {
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1600);
+      })
+      .catch(() => setQrOpen(true));
+  }, [url]);
 
-  const rows = useMemo(() => {
-    const labelFor = (id: string) => {
+  /* ---- views ---------------------------------------------------- */
+  const series = useMemo(() => daySeries(stats.days, range), [stats.days, range]);
+  const prevSeries = useMemo(() => (range < 90 ? daySeries(stats.days, range, range) : null), [stats.days, range]);
+  const week = useMemo(() => daySeries(stats.days, 7), [stats.days]);
+  const rangeViews = sum(series);
+  const viewsDelta = prevSeries ? pctChange(rangeViews, sum(prevSeries)) : null;
+  const today = week[6]?.value ?? 0;
+  const yesterday = week[5]?.value ?? 0;
+  const peak = series.reduce((best, p) => (p.value > best.value ? p : best), { key: "", value: 0 });
+  const avg = rangeViews / range;
+
+  /* ---- clicks --------------------------------------------------- */
+  const clickParts = useMemo(() => {
+    const label = (id: string) => {
       const b = profile.blocks.find((x) => x.id === id);
-      if (b) return { label: b.title || b.url, kind: b.emoji || "🔗" };
+      if (b) return b.title || b.url || "Link";
       const s = profile.socials.find((x) => x.id === id);
-      if (s) return { label: getProvider(s.provider).label, kind: "↗" };
-      return null;
+      return s ? getProvider(s.provider).label : null;
     };
-    return Object.entries(stats.clicks)
-      .map(([id, n]) => ({ id, n, meta: labelFor(id) }))
-      .filter((r): r is { id: string; n: number; meta: { label: string; kind: string } } => r.meta !== null)
-      .sort((a, b) => b.n - a.n)
-      .slice(0, 8);
+    const known = Object.entries(stats.clicks)
+      .map(([id, n]) => ({ id, n, label: label(id) }))
+      .filter((p): p is { id: string; n: number; label: string } => p.label !== null && p.n > 0)
+      .sort((a, b) => b.n - a.n);
+    const top = known.slice(0, 4);
+    const rest = known.slice(4).reduce((a, p) => a + p.n, 0);
+    return { total: known.reduce((a, p) => a + p.n, 0), count: known.length, parts: rest ? [...top, { id: "rest", n: rest, label: "Other" }] : top };
   }, [stats.clicks, profile.blocks, profile.socials]);
-  const maxClicks = Math.max(1, ...rows.map((r) => r.n));
+  const ctr = stats.views ? (clickParts.total / stats.views) * 100 : 0;
+
+  /* ---- setup ---------------------------------------------------- */
+  const steps = useMemo(() => buildSteps(profile, stats.views, () => setQrOpen(true)), [profile, stats.views]);
 
   const hour = new Date().getHours();
   const greeting = hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const first = profile.displayName.split(" ")[0] || profile.username;
+  const summary =
+    stats.views === 0
+      ? "Your card is live. Share it and the numbers start here."
+      : rangeViews === 0
+        ? `No visits in the last ${range} days — a good moment to share your link again.`
+        : `${fmt(rangeViews)} ${rangeViews === 1 ? "person" : "people"} stopped by in the last ${range} days${
+            viewsDelta !== null && viewsDelta !== 0 ? `, ${Math.abs(viewsDelta)}% ${viewsDelta > 0 ? "more" : "fewer"} than before` : ""
+          }.`;
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow={welcome ? "Welcome to Linker" : "Overview"}
-        title={
-          <>
-            {welcome ? "Your card is" : `${greeting},`} {welcome ? "live" : first}.
-          </>
-        }
-        description={welcome ? "Everything saves automatically. Add your links, pick a theme, and share it everywhere." : "Here's how your card is doing."}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Profile views" value={formattedNumber(stats.views)} delta={change === null ? `${last7} in the last 7 days` : `${change >= 0 ? "↑" : "↓"} ${Math.abs(change)}% vs previous week`} />
-        <Stat label="Link clicks" value={formattedNumber(totalClicks)} delta={`${rows.length} link${rows.length === 1 ? "" : "s"} clicked`} />
-        <Stat label="Click-through" value={`${ctr}%`} delta="clicks per view" />
-      </div>
-
-      <div className="surface p-6">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <p className="text-sm text-fog">Views, last 30 days</p>
-            <p className="mt-1 text-[22px] font-medium">{formattedNumber(series.reduce((a, b) => a + b.value, 0))}</p>
-          </div>
-          <p className="eyebrow">
-            {series[0]?.key.slice(5)} → {series[series.length - 1]?.key.slice(5)}
+    <div className="@container flex flex-col gap-5">
+      {/* ---- header ---- */}
+      <header className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <p className="eyebrow flex items-center gap-2">
+            {welcome ? "Welcome to Linker" : "Overview"}
+            <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-steel">
+              <span className="relative flex h-1.5 w-1.5" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22a55b] opacity-50" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#22a55b]" />
+              </span>
+              live
+            </span>
           </p>
+          <h1 className="display mt-1 text-[40px] leading-[1.04] @xl:text-heading">{welcome ? "Your card is live." : `${greeting}, ${first}.`}</h1>
+          <p className="mt-2 max-w-xl text-[15px] text-fog">{welcome ? "Everything saves automatically. Finish the steps below, then share it everywhere." : summary}</p>
         </div>
-        <Sparkline values={series.map((s) => s.value)} className="mt-4 h-40" />
-      </div>
+        <div className="inline-flex shrink-0 gap-0.5 rounded-full bg-white p-1 shadow-hair" role="radiogroup" aria-label="Time range">
+          {RANGES.map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={range === r} onClick={() => setRange(r)} className={cn("tab-pill", range === r && "tab-pill-active")}>
+              {r}d
+            </button>
+          ))}
+        </div>
+      </header>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="surface p-6">
-          <p className="text-sm text-fog">Top links</p>
-          {rows.length === 0 ? (
-            <p className="mt-6 pb-4 text-sm text-fog">No clicks yet. Share your card and they&apos;ll show up here in real time.</p>
-          ) : (
-            <ul className="mt-3 divide-y divide-dove">
-              {rows.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 py-2.5">
-                  <span className="w-6 text-center" aria-hidden>{r.meta.kind}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{r.meta.label}</p>
-                    <div className="mt-1.5 h-1 rounded-full bg-cream">
-                      <div className="h-1 rounded-full bg-ink" style={{ width: `${(r.n / maxClicks) * 100}%` }} />
-                    </div>
-                  </div>
-                  <span className="w-10 text-right font-mono text-sm">{r.n}</span>
-                </li>
-              ))}
-            </ul>
+      {/* ---- KPI strip ---- */}
+      <section className="surface grid grid-cols-2 overflow-hidden @3xl:grid-cols-4" aria-label="Key numbers">
+        <Kpi
+          className="border-b border-r border-dove/80 @3xl:border-b-0"
+          label={`Views · ${range}d`}
+          value={fmt(rangeViews)}
+          meta={
+            <Delta
+              value={viewsDelta}
+              label={!prevSeries ? "the full 90-day window" : viewsDelta !== null ? `vs prior ${range}d` : rangeViews ? "all new this period" : "no visits yet"}
+            />
+          }
+          visual={<Sparkline values={series.map((p) => p.value)} />}
+        />
+        <Kpi
+          className="border-b border-dove/80 @3xl:border-b-0 @3xl:border-r"
+          label="Today"
+          value={fmt(today)}
+          meta={<Delta value={pctChange(today, yesterday)} label={`${fmt(yesterday)} yesterday`} />}
+          visual={<WeekColumns days={week} />}
+        />
+        <Kpi
+          className="border-r border-dove/80"
+          label="Link clicks"
+          value={fmt(clickParts.total)}
+          meta={<span className="text-[12px] text-fog">all time · {clickParts.count} {clickParts.count === 1 ? "link" : "links"}</span>}
+          visual={<ShareBar parts={clickParts.parts} />}
+        />
+        <Kpi
+          label="Click-through"
+          value={ctr >= 10 || ctr === 0 ? String(Math.round(ctr)) : ctr.toFixed(1)}
+          unit="%"
+          meta={<span className="text-[12px] text-fog">clicks per view, all time</span>}
+          visual={<Meter pct={ctr} note={stats.views ? `${fmt(clickParts.total)} of ${fmt(stats.views)} views` : "waiting for visitors"} />}
+        />
+      </section>
+
+      {/* ---- views chart ---- */}
+      <section className="surface p-5 @md:p-6" aria-labelledby="views-title">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div>
+            <h2 id="views-title" className="text-[17px] font-medium text-ink">
+              Profile views
+            </h2>
+            <p className="mt-0.5 text-[13.5px] text-fog">Daily visits, last {range} days</p>
+          </div>
+          {rangeViews > 0 && (
+            <dl className="flex gap-6 @xl:text-right">
+              <div>
+                <dt className="eyebrow">Best day</dt>
+                <dd className="mt-0.5 font-mono text-[13px] text-ink">
+                  {fmt(peak.value)} <span className="text-fog">· {shortDate(peak.key)}</span>
+                </dd>
+              </div>
+              <div>
+                <dt className="eyebrow">Daily avg</dt>
+                <dd className="mt-0.5 font-mono text-[13px] text-ink">{avg >= 10 ? Math.round(avg) : avg.toFixed(1)}</dd>
+              </div>
+            </dl>
           )}
         </div>
+        <ViewsChart series={series} range={range} allTimeViews={stats.views} copied={copied} onCopy={copy} onQr={() => setQrOpen(true)} />
+      </section>
 
-        <div className="flex flex-col gap-4">
-          <div className="terminal relative overflow-hidden p-5">
-            <div className="flex items-center justify-between">
-              <div className="terminal-dots">
-                <span />
-                <span />
-                <span />
-              </div>
-              <span className="text-caption text-fog">your link</span>
-            </div>
-            <p className="mt-4 break-all">
-              <span className="text-fog">$ open </span>
-              {url.replace(/^https?:\/\//, "")}
-            </p>
-            <p className="text-[#91c17a]">✓ live · {formattedNumber(stats.views)} views</p>
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
-                className="btn btn-sm bg-white font-sans text-ink hover:bg-cream"
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Copied" : "Copy link"}
-              </button>
-              <a href={`/${profile.username}`} target="_blank" rel="noreferrer" className="btn btn-sm font-sans text-white shadow-[0_0_0_1px_rgba(255,255,255,0.2)] hover:bg-white/10">
-                Open <ArrowUpRight className="h-4 w-4" />
-              </a>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { to: "/dashboard/links", label: "Add a link", icon: Plus },
-              { to: "/dashboard/design", label: "Try a theme", icon: Palette },
-              { to: "/dashboard/cursor", label: "Pick a cursor", icon: MousePointer2 },
-            ].map(({ to, label, icon: Icon }) => (
-              <Link key={to} to={to} className="surface flex flex-col gap-6 p-4 transition hover:shadow-hair">
-                <Icon className="h-5 w-5" />
-                <span className="text-sm font-medium">{label} →</span>
-              </Link>
-            ))}
-          </div>
-        </div>
+      {/* ---- links + share ---- */}
+      <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <TopLinks profile={profile} clicks={stats.clicks} />
+        <SharePanel profile={profile} url={url} views={stats.views} recent={week.slice(-5)} copied={copied} onCopy={copy} onQr={() => setQrOpen(true)} />
       </div>
+
+      {/* ---- setup + shortcuts ---- */}
+      <SetupChecklist steps={steps} />
+      <Shortcuts profile={profile} />
+
+      <ShareSheet open={qrOpen} onClose={() => setQrOpen(false)} profile={profile} />
     </div>
   );
 }
