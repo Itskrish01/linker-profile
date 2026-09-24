@@ -7,6 +7,7 @@ import { MAP_ATTRIBUTION, lngLatToTile, tileUrl } from "~/lib/map";
  * pulsing pin. No map library and no interaction; the tile is a picture.
  */
 
+const MAP_ATTRIBUTION_SHORT = "© OpenStreetMap © CARTO";
 const TILE = 256; // CSS px per tile (the images are @2x, so crisp on retina)
 const BG = { light: "#eceeea", dark: "#1d1f21" } as const;
 
@@ -148,7 +149,8 @@ export function MapView({
           color: dark ? "rgba(255,255,255,.45)" : "rgba(0,0,0,.4)",
         }}
       >
-        {MAP_ATTRIBUTION}
+        {/* Narrow tiles get OSM's short form so the credit never clips. */}
+        {size.w > 0 && size.w < 260 ? MAP_ATTRIBUTION_SHORT : MAP_ATTRIBUTION}
       </span>
     </div>
   );
