@@ -1,233 +1,150 @@
-export function emojiCursor(options) {
-  const possibleEmoji = ["😀", "😂", "😆", "😊"];
-  let hasWrapperEl = options && options.element;
-  let element = hasWrapperEl || document.body;
+/* ------------------------------------------------------------------ */
+/*  Emoji trail + shared emoji helpers (graphemes, pre-rendered sprites) */
+/* ------------------------------------------------------------------ */
 
-  let width = window.innerWidth;
-  let height = window.innerHeight;
-  const cursor = { x: width / 2, y: width / 2 };
-  const lastPos = { x: width / 2, y: width / 2 };
-  let lastTimestamp = 0;
-  const particles = [];
-  const canvImages = [];
-  let canvas, context, animationFrame;
+import {
+  createEmitter,
+  makeCanvas,
+  pushCapped,
+  rand,
+  stepParticles,
+  type Effect,
+  type EffectEnv,
+} from "./cursor/shared";
 
-  const prefersReducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  );
+const EMOJI_FONT =
+  '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
 
-  // Re-initialise or destroy the cursor when the prefers-reduced-motion setting changes
-  prefersReducedMotion.onchange = () => {
-    if (prefersReducedMotion.matches) {
-      destroy();
-    } else {
-      init();
-    }
-  };
+/** Split a string into user-perceived characters, keeping ZWJ emoji intact. */
+export function splitGraphemes(input: string, keepSpaces = false): string[] {
+  const text = (input ?? "").normalize("NFC");
+  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  const parts = Segmenter
+    ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text), (s) => s.segment)
+    : Array.from(text);
+  return keepSpaces ? parts : parts.filter((p) => p.trim().length > 0);
+}
 
-  function init() {
-    // Don't show the cursor trail if the user has prefers-reduced-motion enabled
-    if (prefersReducedMotion.matches) {
-      console.log(
-        "This browser has prefers reduced motion turned on, so the cursor did not init"
-      );
-      return false;
-    }
+/* Sprites are rendered once at a generous resolution and scaled on draw. */
+const SPRITE_PX = 72;
+const spriteCache = new Map<string, HTMLCanvasElement | null>();
 
-    canvas = document.createElement("canvas");
-    context = canvas.getContext("2d");
-
-    canvas.style.top = "0px";
-    canvas.style.left = "0px";
-    canvas.style.pointerEvents = "none";
-
-    if (hasWrapperEl) {
-      canvas.style.position = "absolute";
-      element.appendChild(canvas);
-      canvas.width = element.clientWidth;
-      canvas.height = element.clientHeight;
-    } else {
-      canvas.style.position = "fixed";
-      document.body.appendChild(canvas);
-      canvas.width = width;
-      canvas.height = height;
-    }
-
-    context.font = "21px serif";
-    context.textBaseline = "middle";
-    context.textAlign = "center";
-
-    possibleEmoji.forEach((emoji) => {
-      let measurements = context.measureText(emoji);
-      let bgCanvas = document.createElement("canvas");
-      let bgContext = bgCanvas.getContext("2d");
-
-      bgCanvas.width = measurements.width;
-      bgCanvas.height = measurements.actualBoundingBoxAscent * 2;
-
-      bgContext.textAlign = "center";
-      bgContext.font = "21px serif";
-      bgContext.textBaseline = "middle";
-      bgContext.fillText(
-        emoji,
-        bgCanvas.width / 2,
-        measurements.actualBoundingBoxAscent
-      );
-
-      canvImages.push(bgCanvas);
-    });
-
-    bindEvents();
-    loop();
+/**
+ * Pre-render an emoji (or any glyph) to an offscreen canvas. Drawing an image
+ * is far cheaper than `fillText` with colour-font glyphs every frame.
+ */
+export function getEmojiSprite(char: string): HTMLCanvasElement | null {
+  const cached = spriteCache.get(char);
+  if (cached !== undefined) return cached;
+  // Padding avoids clipping glyphs whose ink exceeds the em box.
+  const made = makeCanvas(SPRITE_PX * 1.25, SPRITE_PX * 1.25);
+  let sprite: HTMLCanvasElement | null = null;
+  if (made) {
+    const [c, ctx] = made;
+    ctx.font = `${SPRITE_PX}px ${EMOJI_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    // Nudge down slightly: emoji glyphs sit high on the "middle" baseline.
+    ctx.fillText(char, c.width / 2, c.height / 2 + SPRITE_PX * 0.06);
+    sprite = c;
   }
+  if (spriteCache.size > 64) spriteCache.clear();
+  spriteCache.set(char, sprite);
+  return sprite;
+}
 
-  // Bind events that are needed
-  function bindEvents() {
-    element.addEventListener("mousemove", onMouseMove, { passive: true });
-    element.addEventListener("touchmove", onTouchMove, { passive: true });
-    element.addEventListener("touchstart", onTouchMove, { passive: true });
-    window.addEventListener("resize", onWindowResize);
+/** Draw an emoji sprite centred at (x, y) with a visual size of `size` px. */
+export function drawEmoji(
+  ctx: CanvasRenderingContext2D,
+  sprite: HTMLCanvasElement,
+  x: number,
+  y: number,
+  size: number,
+  rotation = 0,
+  flipX = false
+): void {
+  const s = size / SPRITE_PX;
+  const w = sprite.width * s;
+  const h = sprite.height * s;
+  if (!rotation && !flipX) {
+    ctx.drawImage(sprite, x - w / 2, y - h / 2, w, h);
+    return;
   }
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotation) ctx.rotate(rotation);
+  if (flipX) ctx.scale(-1, 1);
+  ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
 
-  function onWindowResize(e) {
-    width = window.innerWidth;
-    height = window.innerHeight;
+/* ------------------------------ trail ------------------------------ */
 
-    if (hasWrapperEl) {
-      canvas.width = element.clientWidth;
-      canvas.height = element.clientHeight;
-    } else {
-      canvas.width = width;
-      canvas.height = height;
-    }
-  }
+interface EmojiParticle {
+  sprite: HTMLCanvasElement;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  spin: number;
+  size: number;
+  age: number;
+  life: number;
+}
 
-  function onTouchMove(e) {
-    if (e.touches.length > 0) {
-      for (let i = 0; i < e.touches.length; i++) {
-        addParticle(
-          e.touches[i].clientX,
-          e.touches[i].clientY,
-          canvImages[Math.floor(Math.random() * canvImages.length)]
-        );
-      }
-    }
-  }
+const GRAVITY = 520;
 
-  function onMouseMove(e) {
-    // Dont run too fast
-    if (e.timeStamp - lastTimestamp < 16) {
-      return;
-    }
-
-    window.requestAnimationFrame(() => {
-      if (hasWrapperEl) {
-        const boundingRect = element.getBoundingClientRect();
-        cursor.x = e.clientX - boundingRect.left;
-        cursor.y = e.clientY - boundingRect.top;
-      } else {
-        cursor.x = e.clientX;
-        cursor.y = e.clientY;
-      }
-
-      const distBetweenPoints = Math.hypot(
-        cursor.x - lastPos.x,
-        cursor.y - lastPos.y
-      );
-
-      if (distBetweenPoints > 1) {
-        addParticle(
-          cursor.x,
-          cursor.y,
-          canvImages[Math.floor(Math.random() * possibleEmoji.length)]
-        );
-
-        lastPos.x = cursor.x;
-        lastPos.y = cursor.y;
-        lastTimestamp = e.timeStamp;
-      }
-    });
-  }
-
-  function addParticle(x, y, img) {
-    particles.push(new Particle(x, y, img));
-  }
-
-  function updateParticles() {
-    if (particles.length == 0) {
-      return;
-    }
-
-    context.clearRect(0, 0, width, height);
-
-    // Update
-    for (let i = 0; i < particles.length; i++) {
-      particles[i].update(context);
-    }
-
-    // Remove dead particles
-    for (let i = particles.length - 1; i >= 0; i--) {
-      if (particles[i].lifeSpan < 0) {
-        particles.splice(i, 1);
-      }
-    }
-
-    if (particles.length == 0) {
-      context.clearRect(0, 0, width, height);
-    }
-  }
-
-  function loop() {
-    updateParticles();
-    animationFrame = requestAnimationFrame(loop);
-  }
-
-  function destroy() {
-    canvas.remove();
-    cancelAnimationFrame(animationFrame);
-    element.removeEventListener("mousemove", onMouseMove);
-    element.removeEventListener("touchmove", onTouchMove);
-    element.removeEventListener("touchstart", onTouchMove);
-    window.addEventListener("resize", onWindowResize);
-  }
-
-  /**
-   * Particles
-   */
-
-  function Particle(x, y, canvasItem) {
-    const lifeSpan = Math.floor(Math.random() * 60 + 80);
-    this.initialLifeSpan = lifeSpan; //
-    this.lifeSpan = lifeSpan; //ms
-    this.velocity = {
-      x: (Math.random() < 0.5 ? -1 : 1) * (Math.random() / 2),
-      y: Math.random() * 0.4 + 0.8,
-    };
-    this.position = { x: x, y: y };
-    this.canv = canvasItem;
-
-    this.update = function (context) {
-      this.position.x += this.velocity.x;
-      this.position.y += this.velocity.y;
-      this.lifeSpan--;
-
-      this.velocity.y += 0.05;
-
-      const scale = Math.max(this.lifeSpan / this.initialLifeSpan, 0);
-
-      context.drawImage(
-        this.canv,
-        this.position.x - (this.canv.width / 2) * scale,
-        this.position.y - this.canv.height / 2,
-        this.canv.width * scale,
-        this.canv.height * scale
-      );
-    };
-  }
-
-  init();
+/** Emojis drop from the pointer, drifting and shrinking as they fall. */
+export function createEmojiTrail(env: EffectEnv): Effect {
+  const particles: EmojiParticle[] = [];
+  const emit = createEmitter(34 / env.intensity);
+  let index = 0;
 
   return {
-    destroy: destroy,
+    move(p) {
+      const vx = (p.x - p.prevX) * 2.5;
+      emit(p, (x, y) => {
+        const sprite = getEmojiSprite(env.emojis[index++ % env.emojis.length]);
+        if (!sprite) return;
+        pushCapped(
+          particles,
+          {
+            sprite,
+            x,
+            y,
+            vx: rand(-45, 45) + Math.max(-60, Math.min(60, vx)),
+            vy: rand(-140, -50),
+            rot: rand(-0.35, 0.35),
+            spin: rand(-2.4, 2.4),
+            size: rand(18, 26),
+            age: 0,
+            life: rand(1.0, 1.5),
+          },
+          env.maxParticles
+        );
+      });
+    },
+
+    frame(ctx, { dt }) {
+      stepParticles(particles, (p) => {
+        p.age += dt;
+        if (p.age >= p.life) return false;
+        p.vy += GRAVITY * dt;
+        p.vx *= Math.exp(-1.6 * dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.spin * dt;
+        const t = p.age / p.life;
+        // Pop in quickly, then shrink and fade over the back half of life.
+        const grow = Math.min(1, p.age / 0.08);
+        const fade = t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5;
+        ctx.globalAlpha = fade;
+        drawEmoji(ctx, p.sprite, p.x, p.y, p.size * grow * (0.55 + 0.45 * fade), p.rot);
+        return true;
+      });
+      ctx.globalAlpha = 1;
+      return particles.length > 0;
+    },
   };
 }

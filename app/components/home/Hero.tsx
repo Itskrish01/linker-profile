@@ -1,145 +1,136 @@
-import { Link } from "@remix-run/react";
-import { ChevronRightIcon } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import type { ReactNode } from "react";
+import { AuthCtas } from "./AuthCtas";
+import { CursorBubble } from "./CursorBubble";
+import { ClaimForm, ProfileMock, StatMock, SwitcherMock } from "./HeroArtifacts";
 
-interface HeroProps {
-  isAuthenticated: boolean;
+/** Floating product fragment: fades in once, then bobs gently. */
+function Floater({
+  children,
+  className,
+  delay,
+  rotate = 0,
+  bob = "0s",
+}: {
+  children: ReactNode;
+  className: string;
+  delay: number;
+  rotate?: number;
+  bob?: string;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      initial={reduce ? false : { opacity: 0, y: 24, rotate }}
+      animate={{ opacity: 1, y: 0, rotate }}
+      transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <div className="animate-float-y motion-reduce:animate-none" style={{ animationDelay: bob }}>
+        {children}
+      </div>
+    </motion.div>
+  );
 }
 
-export function Hero({ isAuthenticated }: HeroProps) {
+export function Hero() {
   return (
-    <div className="bg-white">
-      <div className="relative isolate overflow-hidden bg-gradient-to-b from-indigo-100/20">
-        <div className="mx-auto max-w-7xl pb-24 pt-10 sm:pb-32 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:px-8 lg:py-40">
-          <div className="px-6 lg:px-0 lg:pt-4">
-            <div className="mx-auto max-w-2xl">
-              <div className="max-w-lg">
-                <motion.img
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5 }}
-                  className="h-16"
-                  src="/logo-black.png"
-                  alt="Your Company"
-                />
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.2 }}
-                  className="mt-24 sm:mt-32 lg:mt-16"
-                >
-                  <Link to="/" className="inline-flex space-x-6">
-                    <span className="rounded-full bg-dark/10 px-3 py-1 text-sm font-semibold leading-6 text-dark ring-1 ring-inset ring-indigo-600/10">
-                      What is new
-                    </span>
-                    <Link
-                      to="/login"
-                      className="inline-flex items-center space-x-2 text-sm font-medium leading-6 text-gray-600"
-                    >
-                      <span>Just shipped v0.1.0</span>
-                      <ChevronRightIcon
-                        className="h-5 w-5 text-gray-400"
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </Link>
-                </motion.div>
-                <motion.h1
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.4 }}
-                  className="mt-10 text-4xl font-bold tracking-tight text-gray-900 sm:text-6xl"
-                >
-                  Build beautiful card as you are!
-                </motion.h1>
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.6 }}
-                  className="mt-6 text-lg leading-8 text-dark"
-                >
-                  Ready to create something amazing? Design a profile card
-                  that's uniquely you - showcase your personality, connect with
-                  friends, and let your creativity shine! ✨
-                </motion.p>
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.8 }}
-                  className="mt-10 flex items-center gap-x-6"
-                >
-                  {isAuthenticated ? (
-                    <Link
-                      to="/dashboard/profile"
-                      className="rounded-md bg-dark px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-darkSecondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                    >
-                      Go to dashboard
-                    </Link>
-                  ) : (
-                    <>
-                      <Link
-                        to="/signup"
-                        className="rounded-md bg-dark px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-darkSecondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                      >
-                        Get Started
-                      </Link>
-                      <Link
-                        to="/login"
-                        className="text-sm font-semibold leading-6 text-gray-900"
-                      >
-                        Login <span aria-hidden="true">→</span>
-                      </Link>
-                    </>
-                  )}
-                </motion.div>
-              </div>
+    <section aria-labelledby="hero-title" className="relative overflow-x-clip">
+      <div className="relative mx-auto max-w-page px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:pb-28 xl:pb-40 xl:pt-28">
+        {/* Floating artifacts — desktop only, overlapping the page margins */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden xl:block">
+          <Floater className="absolute -left-10 top-4" delay={0.35} rotate={-3} bob="0s">
+            <ProfileMock />
+          </Floater>
+          <Floater className="absolute -right-10 top-0" delay={0.5} rotate={2} bob="-2.5s">
+            <StatMock />
+          </Floater>
+          <Floater className="absolute bottom-14 left-4" delay={0.65} rotate={1.5} bob="-4.5s">
+            <SwitcherMock />
+          </Floater>
+        </div>
+
+        {/* The claim form is interactive, so it lives outside the aria-hidden layer */}
+        <div className="absolute -right-6 bottom-6 z-10 hidden xl:block">
+          <Floater className="relative" delay={0.8} rotate={-1.5} bob="-1.5s">
+            <ClaimForm id="hero-claim" />
+          </Floater>
+        </div>
+
+        <CursorBubble
+          initials="KS"
+          tint="green"
+          direction="left"
+          className="left-[4%] top-[6%] hidden md:block xl:left-[21%] xl:top-[31%]"
+          path={[
+            [0, 0],
+            [18, -12],
+            [6, 10],
+            [0, 0],
+          ]}
+          duration={11}
+          delay={1.1}
+        />
+        <CursorBubble
+          initials="JL"
+          tint="blue"
+          direction="right"
+          className="right-[6%] top-[30%] hidden md:block xl:right-[19%] xl:top-[54%]"
+          path={[
+            [0, 0],
+            [-16, 10],
+            [-4, -12],
+            [0, 0],
+          ]}
+          duration={13}
+          delay={1.4}
+        />
+        <CursorBubble
+          initials="AR"
+          tint="peach"
+          direction="left"
+          className="bottom-[18%] left-[33%] hidden xl:block"
+          path={[
+            [0, 0],
+            [10, 8],
+            [-8, 4],
+            [0, 0],
+          ]}
+          duration={10}
+          delay={1.7}
+        />
+
+        {/* Copy */}
+        <div className="relative z-10 mx-auto max-w-[860px] text-center">
+          <p className="inline-flex animate-in items-center gap-2 rounded-full bg-mist px-3.5 py-1.5 text-[13px] font-450 text-slate duration-700 fade-in">
+            <span className="h-1.5 w-1.5 rounded-full bg-ink" aria-hidden="true" />
+            8 layouts · 16 themes · 12 cursor trails
+          </p>
+          <h1
+            id="hero-title"
+            className="mt-7 animate-in text-balance font-serif text-[52px] font-normal leading-[0.98] tracking-[-0.025em] duration-700 fade-in slide-in-from-bottom-3 sm:text-heading-lg xl:text-display"
+          >
+            Everything you make, <em className="italic">on one card</em>.
+          </h1>
+          <p className="mx-auto mt-6 max-w-[34rem] animate-in text-body text-slate delay-150 duration-700 fill-mode-both fade-in slide-in-from-bottom-2 sm:text-body-lg">
+            Linker is a link-in-bio you can actually design — layouts, type, backgrounds, even the
+            cursor. Share one link, see what people click.
+          </p>
+          <AuthCtas className="mt-9 animate-in delay-300 duration-700 fill-mode-both fade-in" />
+        </div>
+
+        {/* Mobile / tablet: artifacts stack below the copy */}
+        <div className="relative mt-14 flex flex-col items-center gap-5 xl:hidden">
+          <ClaimForm id="hero-claim-mobile" className="w-full max-w-[360px]" />
+          <div className="flex w-full max-w-[520px] flex-col items-center justify-center gap-5 sm:flex-row sm:items-start">
+            <ProfileMock className="-rotate-2" />
+            <div className="flex flex-col items-center gap-5 sm:mt-8">
+              <StatMock className="rotate-1" />
+              <SwitcherMock className="hidden sm:block" />
             </div>
           </div>
-          <div className="mt-20 sm:mt-24 md:mx-auto md:max-w-2xl lg:mx-0 lg:mt-0 lg:w-screen">
-            <div
-              className="absolute inset-y-0 right-1/2 -z-10 -mr-10 w-[200%] skew-x-[-30deg] bg-white shadow-xl shadow-indigo-600/10 ring-1 ring-indigo-50 md:-mr-20 lg:-mr-36"
-              aria-hidden="true"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{
-                duration: 0.8,
-                delay: 0.5,
-                type: "spring",
-                stiffness: 100,
-              }}
-              className="shadow-lg md:rounded-3xl"
-            >
-              <div className="bg-darkPrimary [clip-path:inset(0)] md:[clip-path:inset(0_round_theme(borderRadius.3xl))]">
-                <div
-                  className="absolute -inset-y-px left-1/2 -z-20 ml-10 w-[200%] skew-x-[-30deg] bg-indigo-100 opacity-20 ring-1 ring-inset ring-white md:ml-20 lg:ml-36"
-                  aria-hidden="true"
-                />
-                <div className="relative px-6 pt-8 sm:pt-16 md:pl-16 md:pr-0">
-                  <div className="mx-auto max-w-2xl md:mx-0 md:max-w-none">
-                    <motion.img
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.8, delay: 0.7 }}
-                      alt="Product screenshot"
-                      src="/hero.png"
-                      width={2432}
-                      height={1442}
-                      className="relative -z-20 min-w-full max-w-xl rounded-xl shadow-xl ring-1 ring-white/10 lg:row-span-4 lg:w-[64rem] lg:max-w-none"
-                    />
-                  </div>
-                  <div
-                    className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-dark/10 md:rounded-3xl"
-                    aria-hidden="true"
-                  />
-                </div>
-              </div>
-            </motion.div>
-          </div>
         </div>
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-white sm:h-32" />
       </div>
-    </div>
+    </section>
   );
 }

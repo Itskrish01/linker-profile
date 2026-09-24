@@ -1,40 +1,77 @@
-# Welcome to Remix!
+# Linker
 
-- 📖 [Remix docs](https://remix.run/docs)
+A link-in-bio profile card you can actually design. Pick a layout and a theme, then customise the colours, type, background, buttons, avatar, motion and the cursor itself. Share one link and watch the views and clicks come in live.
+
+Built with Remix (Vite), Tailwind, framer-motion and **Firebase** (Auth, Firestore, Storage, Analytics).
+
+## What's inside
+
+- **8 layouts**: Classic, Stack, Split, Bento, Editorial, Minimal, Terminal, Badge
+- **16 theme presets**, plus a "Surprise me" shuffle and a public gallery at `/themes`
+- **Backgrounds**: solid, gradient, mesh, animated aurora, 7 patterns, or an uploaded image with blur and dim
+- **Card controls**: colour, opacity, backdrop blur, radius, border, 5 shadow styles, width, padding, cover banner, 3D tilt
+- **Typography**: 21 Google fonts for headings and body, italic headings, name size, alignment, text/muted/accent colours
+- **Buttons**: fill, outline, soft, glass, brutal and underline styles; pill, rounded or square shape; 7 hover effects
+- **Avatar**: circle, rounded, square, arch, blob or hexagon; 4 sizes; optional ring
+- **Cursor studio**:
+  - 12 trails: emoji rain, rainbow, fire, bubbles, fairy dust, snow, ghost, follow ring, spotlight, text, digital rain, pixel pet
+  - Custom pointers: dot, ring, crosshair, emoji, ink arrow, hidden
+  - 4 click effects: ripple, confetti, burst, emoji
+  - Scope it to the whole page or just the card
+- **Blocks**: links (emoji or favicon, subtitle, featured, hide/show), headers, text, YouTube, Spotify, images, dividers. Drag to reorder.
+- **70+ social providers** with search and categories
+- **Analytics**: total views, daily views chart, per-link clicks, click-through rate, all updating in real time
+- **Sharing**: QR code, native share and copy link; SEO title/description and Open Graph tags per profile
+- **Account**: email/password or Google sign-in, username changes, JSON export, account deletion
+
+## Firebase setup
+
+The web config lives in `app/lib/firebase.ts`. Every value can be overridden with a `VITE_FIREBASE_*` environment variable. In the [Firebase console](https://console.firebase.google.com/project/linker-profile-e8109):
+
+1. **Authentication** → Sign-in method: enable **Email/Password** and **Google**.
+2. **Authentication** → Settings → Authorized domains: add your deploy domain, e.g. `linker-profile.vercel.app`.
+3. **Firestore Database**: create the database (production mode).
+4. **Storage** (optional, needs the Blaze plan on new projects): create the default bucket. Without it, uploaded images are compressed and stored inline, so uploads still work.
+5. Deploy the security rules from this repo:
+
+   ```sh
+   npm i -g firebase-tools
+   firebase login
+   firebase deploy --only firestore:rules,storage
+   ```
+
+### Data model
+
+| Path | Contents | Access |
+| --- | --- | --- |
+| `profiles/{uid}` | The whole public card (content and design) | Anyone can read; only the owner can write |
+| `usernames/{name}` | `{ uid }`, which keeps usernames unique | Anyone can read; only the owner can create or delete |
+| `stats/{uid}` | `{ views }` | Visitors can only add 1 |
+| `stats/{uid}/clicks/{id}` | `{ n }`, one per link or social | Visitors can only add 1 |
+| `stats/{uid}/days/{yyyy-mm-dd}` | `{ n }`, views per day | Visitors can only add 1 |
+| `users/{uid}` | Private account metadata | Owner only |
+
+Public profiles are server-rendered through the lightweight Firestore REST client (`firebase/firestore/lite`), so link previews get real meta tags without admin credentials.
 
 ## Development
 
-Run the dev server:
-
-```shellscript
+```sh
+npm install
 npm run dev
+```
+
+### Against local emulators
+
+```sh
+firebase emulators:start --only auth,firestore,storage
+VITE_USE_EMULATORS=true npm run dev
 ```
 
 ## Deployment
 
-First, build your app for production:
-
 ```sh
 npm run build
-```
-
-Then run the app in production mode:
-
-```sh
 npm start
 ```
 
-Now you'll need to pick a host to deploy it to.
-
-### DIY
-
-If you're familiar with deploying Node applications, the built-in Remix app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-- `build/server`
-- `build/client`
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever css framework you prefer. See the [Vite docs on css](https://vitejs.dev/guide/features.html#css) for more information.
+Deploy the output of `npm run build` (`build/server` and `build/client`) to any Node host; Vercel works out of the box. Set `VITE_SITE_URL` if you use a domain other than `https://linker-profile.vercel.app`.

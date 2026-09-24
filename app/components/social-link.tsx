@@ -1,62 +1,82 @@
-import { Button } from "~/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "./ui/tooltip";
-import { providers } from "~/lib/constants";
 import toast from "react-hot-toast";
+import { getProvider, socialHandle, socialHref } from "~/lib/constants";
+import type { SocialLink } from "~/lib/types";
+import { cn } from "~/lib/utils";
 
-interface SocialLinkProps {
-  platform: string;
-  username: string;
+interface SocialLinksProps {
+  socials: SocialLink[];
+  variant: "icons" | "chips" | "circles";
   className?: string;
+  onOpen?: (social: SocialLink) => void;
 }
 
-export default function SocialLink({
-  platform,
-  username,
-  className = "",
-}: SocialLinkProps) {
-  const provider = providers.find((p) => p.value === platform.toLowerCase());
-
-  if (!provider) {
-    return null;
-  }
-
-  const { label, icon: Icon, url } = provider;
-
-  const href = provider.isCopiable ? username : `${url}${username}`;
-  const target = "_blank";
-  const rel = "noopener noreferrer";
-
-  const handleClick = () => {
-    if (provider.isCopiable) {
-      navigator.clipboard.writeText(username).then(() => {
-        toast.success("Copied discord username!");
-      });
-    } else {
-      window.open(href, target, rel);
-    }
-  };
+/** Row of social profile links rendered on a public card. */
+export default function SocialLinks({ socials, variant, className, onOpen }: SocialLinksProps) {
+  const items = socials.filter((s) => s.value.trim());
+  if (!items.length) return null;
 
   return (
-    <TooltipProvider>
-      <Tooltip delayDuration={0.4}>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            onClick={handleClick}
-            className={`justify-between hover:text-white text-white border-2 border-dark px-4 py-6 ${className}`}
-          >
-            {Icon}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent className="dark:bg-darkSecondary border-none bg-lightSecondary">
-          <p>{label}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
+      {items.map((s) => (
+        <SocialItem key={s.id} social={s} variant={variant} onOpen={onOpen} />
+      ))}
+    </div>
+  );
+}
+
+export function SocialItem({
+  social,
+  variant,
+  onOpen,
+  className,
+  children,
+}: {
+  social: SocialLink;
+  variant: "icons" | "chips" | "circles" | "bare";
+  onOpen?: (social: SocialLink) => void;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  const provider = getProvider(social.provider);
+  const { Icon } = provider;
+  const cls = cn(variant !== "bare" && `lp-social lp-social-${variant}`, className);
+  const content = children ?? (
+    <>
+      <Icon className={variant === "chips" ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} aria-hidden />
+      {variant === "chips" && <span>{provider.label}</span>}
+    </>
+  );
+
+  if (provider.isCopiable) {
+    return (
+      <button
+        type="button"
+        className={cls}
+        title={`${provider.label}: ${social.value}`}
+        aria-label={`Copy ${provider.label} username`}
+        onClick={() => {
+          onOpen?.(social);
+          navigator.clipboard
+            .writeText(socialHandle(social.provider, social.value))
+            .then(() => toast.success(`Copied ${provider.label} username`));
+        }}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={socialHref(social.provider, social.value)}
+      target="_blank"
+      rel="noopener noreferrer me"
+      className={cls}
+      title={provider.label}
+      aria-label={provider.label}
+      onClick={() => onOpen?.(social)}
+    >
+      {content}
+    </a>
   );
 }
