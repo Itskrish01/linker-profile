@@ -110,7 +110,7 @@ const P = ({ children }: { children: ReactNode }) => <span className="text-[#6b6
 
 const CONFIG_LINES: ReactNode[] = [
   <>
-    <span className="text-[#858585]">$</span> linker theme apply <S>midnight</S>
+    <span className="text-[#858585]">$</span> linker-profile theme apply <S>midnight</S>
   </>,
   <>
     <span className="text-sprout">✓</span> layout: bento
@@ -175,7 +175,7 @@ export function ConfigTerminal({ className = "" }: { className?: string }) {
           <span />
           <span />
         </div>
-        <span className="text-[12px] text-[#6b6b6b]">~/linker — design.json</span>
+        <span className="text-[12px] text-[#6b6b6b]">~/linker-profile — design.json</span>
       </div>
       <motion.pre
         className="overflow-x-auto whitespace-pre px-4 pb-5 pt-1 font-mono text-[12px] leading-[1.75] sm:text-[13px]"

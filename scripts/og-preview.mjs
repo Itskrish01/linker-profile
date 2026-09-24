@@ -4,7 +4,7 @@
  * all theme presets (via the demo profile), edge cases (long name, no bio,
  * emoji, many links…), the homepage and the unclaimed-username image.
  *
- *   node scripts/og-preview.mjs [outDir]      (default: $TMPDIR/linker-og-preview)
+ *   node scripts/og-preview.mjs [outDir]      (default: $TMPDIR/linker-profile-og-preview)
  *
  * Env:
  *   OG_AVATAR=/path/to/image      use a local avatar (png/jpg/webp) for the demo profiles
@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { loadOgRenderer } from "./og-bundle.mjs";
 
-const outDir = resolve(process.argv[2] ?? join(tmpdir(), "linker-og-preview"));
+const outDir = resolve(process.argv[2] ?? join(tmpdir(), "linker-profile-og-preview"));
 mkdirSync(outDir, { recursive: true });
 const og = await loadOgRenderer();
 

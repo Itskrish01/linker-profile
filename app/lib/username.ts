@@ -4,7 +4,7 @@ export const RESERVED_USERNAMES = new Set([
   "about", "admin", "api", "app", "assets", "auth", "blog", "build", "dashboard",
   "docs", "help", "home", "index", "login", "logout", "new", "pricing", "privacy",
   "profile", "public", "settings", "signin", "signup", "static", "support",
-  "terms", "themes", "u", "user", "users", "www", "linker", "favicon.ico", "robots.txt",
+  "terms", "themes", "u", "user", "users", "www", "linker", "linker-profile", "linkerprofile", "favicon.ico", "robots.txt",
 ]);
 
 export function normalizeUsername(raw: string): string {
