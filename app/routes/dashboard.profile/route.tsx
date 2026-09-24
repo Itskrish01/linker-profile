@@ -44,12 +44,12 @@ export default function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Profile" title={<>Who&apos;s <em>behind</em> the card.</>} description="The basics people see first. Every field is optional except your name." />
+      <PageHeader eyebrow="Profile" title={<>Who&apos;s behind the card.</>} description="The basics people see first. Every field is optional except your name." />
 
       <Section title="Photo" description="PNG, JPG or WebP. We compress it for you.">
         <div className="flex flex-wrap items-center gap-5">
           <div className="relative">
-            <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-full bg-peach font-serif text-[36px] text-sienna shadow-hairline">
+            <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-full bg-sand text-[32px] font-medium tracking-[-0.03em] text-ink shadow-hair">
               {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(profile.displayName)}
             </div>
             {uploading && (
@@ -60,11 +60,11 @@ export default function ProfilePage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-            <button type="button" className="pill-filled !h-10" onClick={() => fileRef.current?.click()} disabled={uploading}>
+            <button type="button" className="btn-primary !h-10" onClick={() => fileRef.current?.click()} disabled={uploading}>
               <Camera className="h-4 w-4" /> Upload photo
             </button>
             {profile.avatarUrl && (
-              <button type="button" className="pill-ghost !h-10" onClick={() => update({ avatarUrl: "" })}>
+              <button type="button" className="btn-ghost !h-10" onClick={() => update({ avatarUrl: "" })}>
                 <Trash2 className="h-4 w-4" /> Remove
               </button>
             )}
@@ -97,7 +97,7 @@ export default function ProfilePage() {
               key={e}
               type="button"
               onClick={() => update({ status: { ...profile.status, emoji: e } })}
-              className={`grid h-10 w-10 place-items-center rounded-[12px] text-lg transition ${profile.status.emoji === e ? "bg-white ring-2 ring-ink" : "bg-white/60 hover:bg-white"}`}
+              className={`grid h-10 w-10 place-items-center rounded-small text-lg transition ${profile.status.emoji === e ? "bg-white ring-2 ring-ink" : "bg-white/60 hover:bg-white"}`}
             >
               {e}
             </button>
@@ -126,9 +126,9 @@ export default function ProfilePage() {
       <Section title="Tags" description="Up to 8 short interests or skills.">
         <div className="flex flex-wrap items-center gap-2">
           {profile.tags.map((t) => (
-            <span key={t} className="inline-flex items-center gap-1 rounded-full bg-white py-1 pl-3 pr-1 text-sm shadow-hairline">
+            <span key={t} className="inline-flex items-center gap-1 rounded-full bg-white py-1 pl-3 pr-1 text-sm shadow-hair">
               #{t}
-              <button type="button" onClick={() => update({ tags: profile.tags.filter((x) => x !== t) })} className="grid h-6 w-6 place-items-center rounded-full text-slate hover:bg-mist" aria-label={`Remove ${t}`}>
+              <button type="button" onClick={() => update({ tags: profile.tags.filter((x) => x !== t) })} className="grid h-6 w-6 place-items-center rounded-full text-fog hover:bg-cream" aria-label={`Remove ${t}`}>
                 <X className="h-3 w-3" />
               </button>
             </span>
@@ -145,7 +145,7 @@ export default function ProfilePage() {
               }}
               onBlur={addTag}
               placeholder="Add a tag…"
-              className="h-9 w-36 rounded-full bg-white px-3 text-sm shadow-hairline outline-none placeholder:text-smoke"
+              className="h-9 w-36 rounded-full bg-white px-3 text-sm shadow-hair outline-none placeholder:text-pewter"
             />
           )}
         </div>

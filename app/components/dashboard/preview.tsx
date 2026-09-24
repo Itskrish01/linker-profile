@@ -28,8 +28,8 @@ export function LivePreview({ className, height }: { className?: string; height?
   return (
     <div className={cn("flex flex-col", className)}>
       <div className="mb-3 flex items-center justify-between">
-        <p className="tag">Live preview</p>
-        <div className="flex rounded-full bg-mist p-1" role="tablist" aria-label="Preview device">
+        <p className="eyebrow">Live preview</p>
+        <div className="flex rounded-full bg-cream p-1" role="tablist" aria-label="Preview device">
           {(["mobile", "desktop"] as Device[]).map((d) => (
             <button
               key={d}
@@ -38,8 +38,8 @@ export function LivePreview({ className, height }: { className?: string; height?
               aria-selected={device === d}
               onClick={() => setDevice(d)}
               className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-450 transition",
-                device === d ? "bg-white text-ink shadow-hairline" : "text-slate hover:text-ink"
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition",
+                device === d ? "bg-white text-ink shadow-hair" : "text-fog hover:text-ink"
               )}
             >
               {d === "mobile" ? <Smartphone className="h-3.5 w-3.5" /> : <Monitor className="h-3.5 w-3.5" />}
@@ -51,8 +51,8 @@ export function LivePreview({ className, height }: { className?: string; height?
       <div ref={outer} className="relative flex-1" style={{ height }}>
         <div
           className={cn(
-            "artifact absolute left-1/2 top-0 origin-top overflow-hidden",
-            device === "mobile" ? "rounded-[34px] ring-[6px] ring-ink/90" : "rounded-elevated"
+            "surface-lift absolute left-1/2 top-0 origin-top overflow-hidden",
+            device === "mobile" ? "rounded-[34px] ring-[6px] ring-ink/90" : "rounded-card"
           )}
           style={{
             width,

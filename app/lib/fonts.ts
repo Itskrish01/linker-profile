@@ -23,6 +23,8 @@ export const FONTS: FontOption[] = [
   { id: "syne", label: "Syne", stack: "'Syne', ui-sans-serif, system-ui, sans-serif", google: "Syne:wght@400..800", kind: "display" },
   { id: "unbounded", label: "Unbounded", stack: "'Unbounded', ui-sans-serif, system-ui, sans-serif", google: "Unbounded:wght@300..800", kind: "display" },
   { id: "archivo-black", label: "Archivo Black", stack: "'Archivo Black', ui-sans-serif, system-ui, sans-serif", google: "Archivo+Black", kind: "display" },
+  { id: "geist-mono", label: "Geist Mono", stack: "'Geist Mono', ui-monospace, monospace", google: "Geist+Mono:wght@300..700", kind: "mono" },
+  { id: "geist", label: "Geist", stack: "'Geist', ui-sans-serif, system-ui, sans-serif", google: "Geist:wght@300..700", kind: "sans" },
   { id: "jetbrains", label: "JetBrains Mono", stack: "'JetBrains Mono', ui-monospace, monospace", google: "JetBrains+Mono:ital,wght@0,300..700;1,300..700", kind: "mono" },
   { id: "space-mono", label: "Space Mono", stack: "'Space Mono', ui-monospace, monospace", google: "Space+Mono:ital,wght@0,400;0,700;1,400", kind: "mono" },
   { id: "vt323", label: "VT323", stack: "'VT323', ui-monospace, monospace", google: "VT323", kind: "mono" },

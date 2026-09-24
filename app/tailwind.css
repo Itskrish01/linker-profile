@@ -3,19 +3,16 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------ */
-/*  App chrome — "warm paper"                                          */
+/*  App chrome — "warm cream laboratory"                               */
 /* ------------------------------------------------------------------ */
 
 @layer base {
   :root {
-    --color-ink: #17191c;
-    --color-paper: #fdfcfa;
-    --color-mist: #f3f1ee;
-    --color-fog: #f9f8f6;
-    --color-line: #ebe7e1;
-    --color-slate: #777b86;
-    --color-peach: #fbe1d1;
-    --color-sienna: #5d2a1a;
+    --color-ink: #0a0a0a;
+    --color-fog: #858585;
+    --color-dove: #d5d9e2;
+    --color-cream: #f9f8f6;
+    --color-sand: #f2ede5;
   }
 
   html {
@@ -26,12 +23,12 @@
 
   body {
     @apply bg-paper font-sans text-ink;
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "cv11", "ss01", "ss03";
   }
 
   ::selection {
-    background: var(--color-peach);
-    color: var(--color-sienna);
+    background: var(--color-ink);
+    color: #fff;
   }
 
   :focus-visible {
@@ -41,45 +38,87 @@
 }
 
 @layer components {
-  .font-display {
-    @apply font-serif font-normal;
+  /* Display type: weight 400, locked to ~1.0 line-height, tight tracking. */
+  .display {
+    @apply font-display font-normal tracking-[-0.025em];
+    font-optical-sizing: auto;
   }
 
-  .pill {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-[15px] font-450 transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none;
+  /* Buttons — pills only. One filled black primary per view. */
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-body-sm font-medium transition-all duration-150 disabled:pointer-events-none disabled:opacity-40;
   }
-  .pill-filled {
-    @apply pill bg-ink text-white hover:bg-ink-soft active:scale-[0.98];
+  .btn-sm {
+    @apply h-8 px-3 text-[13px];
   }
-  .pill-ghost {
-    @apply pill border border-ink text-ink hover:bg-ink hover:text-white active:scale-[0.98];
+  .btn-primary {
+    @apply btn bg-ink text-white hover:bg-charcoal active:scale-[0.98];
   }
-  .pill-quiet {
-    @apply pill bg-mist text-ink hover:bg-line;
+  .btn-ghost {
+    @apply btn text-ink hover:shadow-hair;
   }
-  .link-arrow {
-    @apply inline-flex items-center gap-1.5 text-ink hover:underline underline-offset-4;
+  .btn-outline {
+    @apply btn bg-white text-ink shadow-hair hover:bg-cream;
   }
-  .tag {
-    @apply text-sm text-ash font-normal;
+  .btn-danger {
+    @apply btn bg-ember/10 text-[#b3261e] hover:bg-ember/20;
   }
-  .card-mist {
-    @apply rounded-card bg-mist;
+
+  /* Pills & labels */
+  .beta {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-sand px-2 py-0.5 text-caption font-medium text-ink;
   }
-  .artifact {
-    @apply rounded-elevated bg-white shadow-float;
+  .eyebrow {
+    @apply font-mono text-caption uppercase tracking-[0.08em] text-fog;
   }
+  .tab-pill {
+    @apply rounded-full px-3 py-1.5 font-mono text-[13px] text-fog transition hover:text-ink;
+  }
+  .tab-pill-active {
+    @apply bg-ink text-white hover:text-white;
+  }
+
+  /* Surfaces */
+  .surface {
+    @apply rounded-card bg-cream;
+  }
+  .surface-lift {
+    @apply rounded-card bg-white shadow-lift;
+  }
+  .terminal {
+    @apply rounded-mock bg-charcoal font-mono text-[13px] leading-[1.7] text-[#e6e6e6];
+  }
+  .terminal-dots {
+    @apply flex gap-1.5;
+  }
+  .terminal-dots > span {
+    @apply h-2.5 w-2.5 rounded-full;
+  }
+  .terminal-dots > span:nth-child(1) { @apply bg-ember; }
+  .terminal-dots > span:nth-child(2) { @apply bg-sunbeam; }
+  .terminal-dots > span:nth-child(3) { @apply bg-sprout; }
+
+  /* Decorative coral orb — ambient glow behind code panels only. */
+  .orb {
+    @apply pointer-events-none absolute rounded-full blur-[64px];
+    background: radial-gradient(circle, #ff8868 0%, #ffa888 35%, transparent 70%);
+  }
+
+  /* Forms */
   .field {
-    @apply w-full rounded-small border border-line bg-white px-4 h-12 text-[15px] text-ink placeholder:text-smoke outline-none transition focus:border-ink/40 focus:ring-4 focus:ring-ink/5;
+    @apply h-11 w-full rounded-input border border-dove bg-white px-3.5 text-body-sm text-ink outline-none transition placeholder:text-pewter focus:border-ink focus:ring-4 focus:ring-ink/5;
   }
   textarea.field {
-    @apply h-auto py-3 leading-relaxed;
+    @apply h-auto py-2.5 leading-relaxed;
   }
   .label {
-    @apply mb-1.5 block text-sm font-450 text-ink;
+    @apply mb-1.5 block text-body-sm font-medium text-ink;
   }
   .hint {
-    @apply mt-1.5 text-[13px] text-slate;
+    @apply mt-1.5 text-caption text-fog;
+  }
+  .link {
+    @apply text-ink underline-offset-4 hover:underline;
   }
 }
 

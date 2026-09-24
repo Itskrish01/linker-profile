@@ -75,6 +75,24 @@ export async function isUsernameAvailable(raw: string): Promise<boolean> {
   return !snap.exists();
 }
 
+/** Look up a public profile (and its view count) by username. */
+export async function getPublicProfile(raw: string): Promise<{ profile: ProfileDoc; views: number } | null> {
+  const name = normalizeUsername(raw);
+  if (!name) return null;
+  const mapping = await getDoc(doc(db(), "usernames", name));
+  const uid = mapping.exists() ? String(mapping.data().uid ?? "") : "";
+  if (!uid) return null;
+  const [profileSnap, statsSnap] = await Promise.all([
+    getDoc(doc(db(), "profiles", uid)),
+    getDoc(doc(db(), "stats", uid)).catch(() => null),
+  ]);
+  if (!profileSnap.exists()) return null;
+  return {
+    profile: normalizeProfile(profileSnap.data()),
+    views: normalizeStats(statsSnap?.exists() ? statsSnap.data() : null).views,
+  };
+}
+
 export async function getOwnProfile(uid: string): Promise<ProfileDoc | null> {
   const snap = await getDoc(doc(db(), "profiles", uid));
   return snap.exists() ? normalizeProfile(snap.data()) : null;

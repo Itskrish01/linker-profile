@@ -71,7 +71,7 @@ function DashboardSkeleton() {
     <div className="grid min-h-[100dvh] place-items-center bg-paper">
       <div className="flex flex-col items-center gap-4">
         <Logo />
-        <Loader2 className="h-5 w-5 animate-spin text-slate" />
+        <Loader2 className="h-5 w-5 animate-spin text-fog" />
       </div>
     </div>
   );
@@ -81,9 +81,9 @@ function FullScreenMessage({ title, body }: { title: string; body: string }) {
   return (
     <div className="grid min-h-[100dvh] place-items-center bg-paper px-6">
       <div className="max-w-md text-center">
-        <h1 className="font-display text-heading-sm">{title}</h1>
-        <p className="mt-3 text-sm text-slate">{body}</p>
-        <p className="mt-2 text-sm text-slate">Make sure Firestore is enabled and the security rules in this repo are deployed.</p>
+        <h1 className="display text-heading-sm">{title}</h1>
+        <p className="mt-3 text-sm text-fog">{body}</p>
+        <p className="mt-2 text-sm text-fog">Make sure Firestore is enabled and the security rules in this repo are deployed.</p>
       </div>
     </div>
   );
@@ -117,19 +117,19 @@ function Onboarding({ user }: { user: User }) {
     <div className="grid min-h-[100dvh] place-items-center bg-paper px-6">
       <form onSubmit={claim} className="w-full max-w-[420px]">
         <Logo />
-        <p className="tag mt-12">One last thing</p>
-        <h1 className="font-display mt-2 text-[52px] leading-[1.02]">
-          Pick <em>your</em> link.
+        <p className="eyebrow mt-12">One last thing</p>
+        <h1 className="display mt-2 text-[44px] leading-[1.05] sm:text-heading">
+          Pick your link.
         </h1>
-        <p className="mt-3 text-slate">Signed in as {user.email}. Choose the username for your public card.</p>
+        <p className="mt-3 text-fog">Signed in as {user.email}. Choose the username for your public card.</p>
         <div className="mt-8 flex flex-col gap-4">
           <UsernameField value={username} onChange={setUsername} onStateChange={setState} autoFocus />
           <FormError message={error} />
-          <button type="submit" className="pill-filled w-full" disabled={busy || state !== "available"}>
+          <button type="submit" className="btn-primary w-full" disabled={busy || state !== "available"}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             Create my card
           </button>
-          <a href="/logout" className="text-center text-sm text-slate hover:text-ink">
+          <a href="/logout" className="text-center text-sm text-fog hover:text-ink">
             Use a different account
           </a>
         </div>

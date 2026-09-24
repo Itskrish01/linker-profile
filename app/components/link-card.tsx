@@ -55,24 +55,24 @@ export function BlockEditor({
       value={block.id}
       dragListener={false}
       dragControls={controls}
-      className={cn("rounded-small bg-white shadow-hairline", !block.enabled && "opacity-60")}
+      className={cn("rounded-small bg-white shadow-hair", !block.enabled && "opacity-60")}
       whileDrag={{ scale: 1.02, boxShadow: "0 0 0 1px rgba(4,23,43,0.05), 0 20px 25px -5px rgba(0,0,0,0.1)" }}
     >
       <div className="flex items-center gap-2 p-2 pr-3">
         <button
           type="button"
           onPointerDown={(e) => controls.start(e)}
-          className="grid h-9 w-7 cursor-grab touch-none place-items-center rounded-lg text-smoke hover:bg-mist hover:text-ink active:cursor-grabbing"
+          className="grid h-9 w-7 cursor-grab touch-none place-items-center rounded-lg text-pewter hover:bg-cream hover:text-ink active:cursor-grabbing"
           aria-label="Drag to reorder"
         >
           <GripVertical className="h-4 w-4" />
         </button>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-mist text-base">
-          {block.type === "link" && block.emoji ? block.emoji : <Icon className="h-4 w-4 text-slate" />}
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-small bg-cream text-base">
+          {block.type === "link" && block.emoji ? block.emoji : <Icon className="h-4 w-4 text-fog" />}
         </span>
         <button type="button" onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 text-left">
-          <p className="truncate text-[14.5px] font-450 text-ink">{summary}</p>
-          <p className="truncate text-xs text-slate">
+          <p className="truncate text-[14.5px] font-medium text-ink">{summary}</p>
+          <p className="truncate text-xs text-fog">
             {meta.label}
             {block.type === "link" && block.url && ` · ${hostOf(block.url)}`}
             {block.type === "link" && ` · ${clicks} click${clicks === 1 ? "" : "s"}`}
@@ -82,7 +82,7 @@ export function BlockEditor({
           <button
             type="button"
             onClick={() => onChange({ featured: !block.featured })}
-            className={cn("grid h-8 w-8 place-items-center rounded-full transition", block.featured ? "bg-peach text-sienna" : "text-smoke hover:bg-mist hover:text-ink")}
+            className={cn("grid h-8 w-8 place-items-center rounded-full transition", block.featured ? "bg-sand text-ink" : "text-pewter hover:bg-cream hover:text-ink")}
             aria-label={block.featured ? "Unfeature" : "Feature this link"}
             title="Feature (highlight) this link"
           >
@@ -90,7 +90,7 @@ export function BlockEditor({
           </button>
         )}
         <Toggle checked={block.enabled} onChange={(v) => onChange({ enabled: v })} label={block.enabled ? "Hide" : "Show"} />
-        <button type="button" onClick={() => setOpen((o) => !o)} className="grid h-8 w-8 place-items-center rounded-full text-slate hover:bg-mist" aria-label="Edit" aria-expanded={open}>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="grid h-8 w-8 place-items-center rounded-full text-fog hover:bg-cream" aria-label="Edit" aria-expanded={open}>
           <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
         </button>
       </div>
@@ -98,10 +98,10 @@ export function BlockEditor({
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="flex flex-col gap-4 border-t border-line px-4 pb-4 pt-4">
+            <div className="flex flex-col gap-4 border-t border-dove px-4 pb-4 pt-4">
               <Fields block={block} onChange={onChange} />
               <div className="flex justify-end">
-                <button type="button" onClick={onRemove} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] text-sienna hover:bg-peach/60">
+                <button type="button" onClick={onRemove} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] text-ink hover:bg-sand">
                   <Trash2 className="h-3.5 w-3.5" /> Delete
                 </button>
               </div>
@@ -131,13 +131,13 @@ function Fields({ block, onChange }: { block: Block; onChange: (patch: Partial<B
                 value={block.emoji}
                 onChange={(e) => onChange({ emoji: Array.from(e.target.value).slice(-2).join("") })}
                 placeholder="🙂"
-                className="h-9 w-14 rounded-[10px] border border-line bg-white text-center text-lg outline-none focus:border-ink/40"
+                className="h-9 w-14 rounded-small border border-dove bg-white text-center text-lg outline-none focus:border-ink/40"
               />
-              <button type="button" onClick={() => onChange({ emoji: "" })} className={cn("h-9 rounded-[10px] px-3 text-xs", !block.emoji ? "bg-ink text-white" : "bg-mist text-slate")}>
+              <button type="button" onClick={() => onChange({ emoji: "" })} className={cn("h-9 rounded-small px-3 text-xs", !block.emoji ? "bg-ink text-white" : "bg-cream text-fog")}>
                 Favicon
               </button>
               {QUICK_EMOJI.map((e) => (
-                <button key={e} type="button" onClick={() => onChange({ emoji: e })} className={cn("grid h-9 w-9 place-items-center rounded-[10px] text-lg hover:bg-mist", block.emoji === e && "bg-mist ring-1 ring-ink")}>
+                <button key={e} type="button" onClick={() => onChange({ emoji: e })} className={cn("grid h-9 w-9 place-items-center rounded-small text-lg hover:bg-cream", block.emoji === e && "bg-cream ring-1 ring-ink")}>
                   {e}
                 </button>
               ))}
@@ -161,6 +161,6 @@ function Fields({ block, onChange }: { block: Block; onChange: (patch: Partial<B
         </div>
       );
     case "divider":
-      return <p className="text-sm text-slate">A divider has no settings — drag it where you want a pause.</p>;
+      return <p className="text-sm text-fog">A divider has no settings — drag it where you want a pause.</p>;
   }
 }

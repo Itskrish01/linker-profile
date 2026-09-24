@@ -1,4 +1,4 @@
-import { redirect } from "@remix-run/node";
+import { redirect } from "@remix-run/react";
 
 // The old "Decoration" tab now lives at /dashboard/design.
-export const loader = () => redirect("/dashboard/design", 301);
+export const clientLoader = () => redirect("/dashboard/design");

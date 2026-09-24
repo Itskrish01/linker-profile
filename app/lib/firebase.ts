@@ -25,4 +25,10 @@ export function getFirebaseApp(): FirebaseApp {
 /** Point the SDKs at the local Firebase emulators (see README). */
 export const USE_EMULATORS = env.VITE_USE_EMULATORS === "true";
 
-export const SITE_URL = (env.VITE_SITE_URL as string | undefined) ?? "https://linker-profile.vercel.app";
+/**
+ * Public origin used for share links and QR codes. Defaults to wherever the
+ * app is being served from; set VITE_SITE_URL to pin a custom domain.
+ */
+export const SITE_URL: string =
+  (env.VITE_SITE_URL as string | undefined) ??
+  (typeof window !== "undefined" ? window.location.origin : "https://linker-profile.netlify.app");

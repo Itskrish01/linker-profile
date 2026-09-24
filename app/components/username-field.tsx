@@ -72,13 +72,13 @@ export function UsernameField({
       <div
         className={cn(
           "flex h-12 items-center rounded-small border bg-white pl-4 pr-3 transition focus-within:ring-4 focus-within:ring-ink/5",
-          state === "taken" || state === "invalid" ? "border-sienna/40" : "border-line focus-within:border-ink/40"
+          state === "taken" || state === "invalid" ? "border-ember/60" : "border-dove focus-within:border-ink/40"
         )}
       >
-        <span className="select-none truncate text-[15px] text-slate">{SITE_URL.replace(/^https?:\/\//, "")}/</span>
+        <span className="select-none truncate text-[15px] text-fog">{SITE_URL.replace(/^https?:\/\//, "")}/</span>
         <input
           aria-label="Username"
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-smoke"
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-pewter"
           placeholder="yourname"
           value={value}
           autoFocus={autoFocus}
@@ -88,12 +88,12 @@ export function UsernameField({
           onChange={(e) => onChange(e.target.value.toLowerCase().replace(/\s/g, ""))}
         />
         <span className="grid h-6 w-6 place-items-center">
-          {state === "checking" && <Loader2 className="h-4 w-4 animate-spin text-slate" />}
+          {state === "checking" && <Loader2 className="h-4 w-4 animate-spin text-fog" />}
           {state === "available" && <Check className="h-4 w-4 text-emerald-600" />}
-          {(state === "taken" || state === "invalid") && <X className="h-4 w-4 text-sienna" />}
+          {(state === "taken" || state === "invalid") && <X className="h-4 w-4 text-ink" />}
         </span>
       </div>
-      {message && <p className={cn("hint", (state === "taken" || state === "invalid") && "text-sienna")}>{message}</p>}
+      {message && <p className={cn("hint", (state === "taken" || state === "invalid") && "text-ink")}>{message}</p>}
     </div>
   );
 }

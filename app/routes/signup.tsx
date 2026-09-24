@@ -74,11 +74,11 @@ export default function Signup() {
       <AnimatePresence mode="wait" initial={false}>
         {step === 1 ? (
           <motion.div key="s1" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}>
-            <p className="tag">Step 1 of 2</p>
-            <h1 className="font-display mt-2 text-[52px] leading-[1.02] tracking-[-0.015em]">
-              Claim <em>your</em> link.
+            <p className="eyebrow">Step 1 of 2</p>
+            <h1 className="display mt-2 text-[44px] leading-[1.05] sm:text-heading">
+              Claim your link.
             </h1>
-            <p className="mt-3 text-slate">This is the address you&apos;ll share everywhere. You can change it later.</p>
+            <p className="mt-3 text-fog">This is the address you&apos;ll share everywhere. You can change it later.</p>
             <form
               className="mt-8 flex flex-col gap-4"
               onSubmit={(e) => {
@@ -87,11 +87,11 @@ export default function Signup() {
               }}
             >
               <UsernameField value={username} onChange={setUsername} onStateChange={setNameState} autoFocus />
-              <button type="submit" className="pill-filled w-full" disabled={nameState !== "available"}>
+              <button type="submit" className="btn-primary w-full" disabled={nameState !== "available"}>
                 Continue
               </button>
             </form>
-            <p className="mt-8 text-sm text-slate">
+            <p className="mt-8 text-sm text-fog">
               Already have a card?{" "}
               <Link to="/login" className="text-ink underline-offset-4 hover:underline">
                 Log in →
@@ -100,14 +100,14 @@ export default function Signup() {
           </motion.div>
         ) : (
           <motion.div key="s2" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }}>
-            <button type="button" onClick={() => setStep(1)} className="mb-6 inline-flex items-center gap-1.5 text-sm text-slate hover:text-ink">
+            <button type="button" onClick={() => setStep(1)} className="mb-6 inline-flex items-center gap-1.5 text-sm text-fog hover:text-ink">
               <ArrowLeft className="h-4 w-4" /> {username}
             </button>
-            <p className="tag">Step 2 of 2</p>
-            <h1 className="font-display mt-2 text-[52px] leading-[1.02] tracking-[-0.015em]">
-              Almost <em>there</em>.
+            <p className="eyebrow">Step 2 of 2</p>
+            <h1 className="display mt-2 text-[44px] leading-[1.05] sm:text-heading">
+              Almost there.
             </h1>
-            <p className="mt-3 text-slate">
+            <p className="mt-3 text-fog">
               Create an account to lock in <span className="text-ink">/{username}</span>.
             </p>
 
@@ -136,7 +136,7 @@ export default function Signup() {
                 <input id="password" type="password" className="field" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required minLength={6} />
               </div>
               <FormError message={error} />
-              <button type="submit" className="pill-filled mt-2 w-full" disabled={!!busy || !email || password.length < 6}>
+              <button type="submit" className="btn-primary mt-2 w-full" disabled={!!busy || !email || password.length < 6}>
                 {busy === "email" && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create my card
               </button>

@@ -138,7 +138,7 @@ function ProfileFooter({ profile, preview }: { profile: ProfileDoc; preview: boo
           className="text-xs opacity-60 transition hover:opacity-100"
           style={{ color: "var(--lp-text)" }}
         >
-          Made with <span style={{ fontFamily: "'Instrument Serif', serif", fontSize: 15, fontStyle: "italic" }}>Linker</span>
+          Made with <span style={{ fontWeight: 600, letterSpacing: "-0.02em" }}>Linker</span>
         </a>
       )}
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} profile={profile} />
@@ -154,7 +154,7 @@ export function ShareSheet({ open, onClose, profile }: { open: boolean; onClose:
   useEffect(() => {
     if (!open || qr) return;
     import("qrcode").then((QR) =>
-      QR.toDataURL(url, { margin: 1, width: 480, color: { dark: "#17191c", light: "#ffffff" } }).then(setQr)
+      QR.toDataURL(url, { margin: 1, width: 480, color: { dark: "#0a0a0a", light: "#ffffff" } }).then(setQr)
     );
   }, [open, qr, url]);
 
@@ -174,7 +174,7 @@ export function ShareSheet({ open, onClose, profile }: { open: boolean; onClose:
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[10000] grid place-items-center bg-black/30 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[10000] grid place-items-center bg-ink/20 p-4 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -184,40 +184,38 @@ export function ShareSheet({ open, onClose, profile }: { open: boolean; onClose:
             role="dialog"
             aria-modal="true"
             aria-label="Share profile"
-            className="relative w-full max-w-sm rounded-[24px] bg-white p-6 text-left font-sans text-ink shadow-modal"
+            className="relative w-full max-w-sm rounded-card bg-white p-6 text-left font-sans text-ink shadow-lift"
             initial={{ y: 24, scale: 0.97 }}
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 24, scale: 0.97 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button type="button" onClick={onClose} className="absolute right-4 top-4 rounded-full p-1.5 text-slate hover:bg-mist" aria-label="Close">
+            <button type="button" onClick={onClose} className="absolute right-4 top-4 rounded-full p-1.5 text-fog hover:bg-cream hover:text-ink" aria-label="Close">
               <X className="h-4 w-4" />
             </button>
-            <p className="tag">Share</p>
-            <h3 className="font-display mt-1 text-[30px] leading-tight">
-              Pass <em>it</em> on.
-            </h3>
-            <div className="mt-5 grid place-items-center rounded-small bg-mist p-5">
+            <p className="eyebrow">Share</p>
+            <h3 className="display mt-2 text-heading-sm">Pass it on.</h3>
+            <div className="mt-5 grid place-items-center rounded-card bg-cream p-5">
               {qr ? (
-                <img src={qr} alt={`QR code for ${url}`} className="h-44 w-44 rounded-image" />
+                <img src={qr} alt={`QR code for ${url}`} className="h-44 w-44 rounded-small" />
               ) : (
-                <div className="grid h-44 w-44 place-items-center text-slate">
+                <div className="grid h-44 w-44 place-items-center text-fog">
                   <QrCode className="h-8 w-8 animate-pulse" />
                 </div>
               )}
             </div>
-            <div className="mt-4 flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-4 pr-1">
-              <span className="flex-1 truncate text-sm text-slate">{url.replace(/^https?:\/\//, "")}</span>
+            <div className="mt-4 flex items-center gap-2 rounded-full bg-white py-1 pl-4 pr-1 shadow-hair">
+              <span className="flex-1 truncate font-mono text-[13px] text-fog">{url.replace(/^https?:\/\//, "")}</span>
               <button type="button" onClick={copy} className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white" aria-label="Copy link">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </button>
             </div>
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={nativeShare} className="pill-filled flex-1 !h-10">
+              <button type="button" onClick={nativeShare} className="btn-primary flex-1">
                 Share link
               </button>
               {qr && (
-                <a href={qr} download={`${profile.username}-linker-qr.png`} className="pill-ghost flex-1 !h-10">
+                <a href={qr} download={`${profile.username}-linker-qr.png`} className="btn-outline flex-1">
                   Save QR
                 </a>
               )}

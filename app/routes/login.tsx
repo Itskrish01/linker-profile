@@ -67,11 +67,11 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <p className="tag">Welcome back</p>
-      <h1 className="font-display mt-2 text-[52px] leading-[1.02] tracking-[-0.015em]">
-        Log <em>in</em>.
+      <p className="eyebrow">Welcome back</p>
+      <h1 className="display mt-2 text-[44px] leading-[1.05] sm:text-heading">
+        Log in.
       </h1>
-      <p className="mt-3 text-slate">Pick up right where you left your card.</p>
+      <p className="mt-3 text-fog">Pick up right where you left your card.</p>
 
       <div className="mt-8">
         <GoogleButton
@@ -98,7 +98,7 @@ export default function Login() {
             <label htmlFor="password" className="label">
               Password
             </label>
-            <button type="button" onClick={onReset} className="mb-1.5 text-[13px] text-slate hover:text-ink" disabled={busy === "reset"}>
+            <button type="button" onClick={onReset} className="mb-1.5 text-[13px] text-fog hover:text-ink" disabled={busy === "reset"}>
               {busy === "reset" ? "Sending…" : "Forgot password?"}
             </button>
           </div>
@@ -113,19 +113,19 @@ export default function Login() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate hover:bg-mist" aria-label={show ? "Hide password" : "Show password"}>
+            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-fog hover:bg-cream" aria-label={show ? "Hide password" : "Show password"}>
               {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
         </div>
         <FormError message={error} />
-        <button type="submit" className="pill-filled mt-2 w-full" disabled={!!busy || !email || !password}>
+        <button type="submit" className="btn-primary mt-2 w-full" disabled={!!busy || !email || !password}>
           {busy === "email" && <Loader2 className="h-4 w-4 animate-spin" />}
           Log in
         </button>
       </form>
 
-      <p className="mt-8 text-sm text-slate">
+      <p className="mt-8 text-sm text-fog">
         New here?{" "}
         <Link to="/signup" className="text-ink underline-offset-4 hover:underline">
           Claim your link →

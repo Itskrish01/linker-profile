@@ -3,7 +3,7 @@ import { newBlock, newSocial } from "./profile";
 import type { ProfileDoc } from "./types";
 
 /** A fully populated sample profile used for previews and empty states. */
-export function demoProfile(themeId = "paper", patch: Partial<ProfileDoc> = {}): ProfileDoc {
+export function demoProfile(themeId = "studio", patch: Partial<ProfileDoc> = {}): ProfileDoc {
   return {
     uid: "demo",
     username: "ada",
