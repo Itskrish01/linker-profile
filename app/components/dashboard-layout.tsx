@@ -56,7 +56,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
-  const showPreview = location.pathname !== "/dashboard/settings";
+  // The Bento editor edits the real page in place, so it needs no side preview.
+  const showPreview = location.pathname !== "/dashboard/settings" && !(location.pathname === "/dashboard/bento" && profile.design.layout === "bento");
   const nav = NAV.filter((n) => !("bento" in n) || profile.design.layout === "bento");
 
   return (

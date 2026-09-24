@@ -85,7 +85,7 @@ export function defaultSize(content: BentoContent): BentoSize {
         case "text":
           return "1x1";
         case "link":
-          return b.featured ? "2x2" : "1x1";
+          return b.featured ? (b.image ? "2x2" : "2x1") : "1x1";
         default:
           return "2x1";
       }
