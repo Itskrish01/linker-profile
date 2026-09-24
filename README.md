@@ -2,7 +2,7 @@
 
 A link-in-bio profile card you can actually design. Pick a layout and a theme, then customise the colours, type, background, buttons, avatar, motion and the cursor itself. Share one link and watch the views and clicks come in live.
 
-Built with Remix in **SPA mode** (a static React app, no server), Vite, Tailwind, framer-motion and **Firebase** (Auth, Firestore, Storage, Analytics). All data is read and written from the browser, secured by Firestore rules.
+Built with Remix in **SPA mode** (a static React app), Vite, Tailwind, framer-motion, **Firebase** (Auth, Firestore, Analytics) and **UploadThing** for images. All data is read and written from the browser, secured by Firestore rules; the only server code is one Netlify Function that signs image uploads.
 
 ## What's inside
 
@@ -31,13 +31,12 @@ The web config lives in `app/lib/firebase.ts`. Every value can be overridden wit
 1. **Authentication** → Sign-in method: enable **Email/Password** and **Google**.
 2. **Authentication** → Settings → Authorized domains: add your Netlify domain, e.g. `linker-profile.netlify.app` (and any custom domain).
 3. **Firestore Database**: create the database (production mode).
-4. **Storage** (optional, needs the Blaze plan on new projects): create the default bucket. Without it, uploaded images are compressed and stored inline, so uploads still work.
-5. Deploy the security rules from this repo:
+4. Deploy the security rules from this repo:
 
    ```sh
    npm i -g firebase-tools
    firebase login
-   firebase deploy --only firestore:rules,storage
+   firebase deploy --only firestore:rules
    ```
 
 ### Data model
@@ -53,6 +52,16 @@ The web config lives in `app/lib/firebase.ts`. Every value can be overridden wit
 
 Public profiles (`/:username`) are fetched in the browser by a Remix `clientLoader`.
 
+## Image uploads (UploadThing)
+
+Photos, cover and background images are compressed to WebP in the browser, then uploaded to [UploadThing](https://uploadthing.com) through `netlify/functions/uploadthing.ts`. The function only signs uploads for requests carrying a valid Firebase ID token, which it verifies against Google's public keys, so no service account is needed.
+
+1. Create an app at uploadthing.com and copy its **`UPLOADTHING_TOKEN`** (Dashboard → API Keys).
+2. In Netlify: Site configuration → Environment variables, add `UPLOADTHING_TOKEN`. This one *is* secret: never prefix it with `VITE_`.
+3. Redeploy.
+
+If the function isn't reachable (for example under plain `npm run dev`), uploads fall back to a small inline image stored in the profile. Use `npx netlify-cli dev` to run the app and the function together locally.
+
 ## Development
 
 ```sh
@@ -63,7 +72,7 @@ npm run dev
 ### Against local emulators
 
 ```sh
-firebase emulators:start --only auth,firestore,storage
+firebase emulators:start --only auth,firestore
 VITE_USE_EMULATORS=true npm run dev
 ```
 

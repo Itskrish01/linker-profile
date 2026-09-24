@@ -3,7 +3,7 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 /**
  * Firebase web configuration. These values identify the project to the
  * client SDK and are safe to ship to the browser — access is enforced by the
- * security rules in `firestore.rules` / `storage.rules`. Each value can be
+ * security rules in `firestore.rules`. Each value can be
  * overridden with a `VITE_FIREBASE_*` environment variable.
  */
 const env = import.meta.env;
