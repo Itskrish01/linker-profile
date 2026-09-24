@@ -6,6 +6,7 @@ import {
   Check,
   CloudOff,
   Eye,
+  LayoutGrid,
   Link2,
   Loader2,
   LogOut,
@@ -29,6 +30,7 @@ const NAV = [
   { to: "/dashboard/links", label: "Links", icon: Link2 },
   { to: "/dashboard/profile", label: "Profile", icon: UserRound },
   { to: "/dashboard/design", label: "Design", icon: Palette },
+  { to: "/dashboard/bento", label: "Bento", icon: LayoutGrid, bento: true },
   { to: "/dashboard/cursor", label: "Cursor", icon: MousePointer2 },
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
@@ -55,6 +57,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const showPreview = location.pathname !== "/dashboard/settings";
+  const nav = NAV.filter((n) => !("bento" in n) || profile.design.layout === "bento");
 
   return (
     <div className="min-h-[100dvh] bg-paper">
@@ -62,7 +65,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
           <Logo to="/dashboard" />
           <nav className="no-scrollbar ml-2 hidden flex-1 items-center gap-1 overflow-x-auto md:flex" aria-label="Dashboard">
-            {NAV.map(({ to, label, icon: Icon, end }) => (
+            {nav.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -129,7 +132,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
         {/* Mobile nav */}
         <nav className="no-scrollbar flex gap-1 overflow-x-auto px-4 pb-3 md:hidden" aria-label="Dashboard sections">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
+          {nav.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}

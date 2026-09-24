@@ -1,7 +1,7 @@
 import type { MetaFunction } from "@remix-run/node";
-import { ImagePlus, Loader2, RotateCcw, Shuffle } from "lucide-react";
+import { ArrowRight, ImagePlus, LayoutGrid, Loader2, RotateCcw, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "@remix-run/react";
+import { Link, useSearchParams } from "@remix-run/react";
 import toast from "react-hot-toast";
 import { ColorField, OptionCard, PageHeader, Row, Section, Segmented, Slider, Toggle } from "~/components/dashboard/controls";
 import {
@@ -97,6 +97,18 @@ export default function DesignPage() {
             </OptionCard>
           ))}
         </div>
+        {d.layout === "bento" && (
+          <Link
+            to="/dashboard/bento"
+            className="mt-4 flex items-center justify-between gap-3 rounded-small bg-white px-4 py-3 text-[13.5px] font-medium text-ink shadow-hair transition hover:shadow-lift"
+          >
+            <span className="flex items-center gap-2.5">
+              <LayoutGrid className="h-4 w-4 shrink-0" />
+              Arrange tiles, resize them and add images in the Bento editor
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          </Link>
+        )}
       </Section>
 
       <BackgroundSection d={d} set={set} />

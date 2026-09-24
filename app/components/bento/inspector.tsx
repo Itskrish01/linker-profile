@@ -138,7 +138,7 @@ export function TileInspector({
               )
             }
           >
-            <div className="[&>div]:items-start">
+            <div className="[&>div>div:last-child]:!justify-start [&>div]:!items-start">
               <ColorField value={tile.color || profile.design.card.color} onChange={(color) => onPatch({ color })} />
             </div>
           </Field>
