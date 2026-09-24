@@ -16,7 +16,7 @@ import { cn } from "~/lib/utils";
 
 export const meta: MetaFunction = () => [{ title: "Overview · Linker Profile" }];
 
-const RANGE_KEY = "linker.overview.range";
+const RANGE_KEY = "linker-profile.overview.range";
 
 function useRange() {
   const [range, setRange] = useState<RangeDays>(30);

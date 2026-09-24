@@ -212,7 +212,7 @@ export type ImageKind = "avatar" | "cover" | "background";
 const IMAGE_LIMITS: Record<ImageKind, number> = { avatar: 640, cover: 1400, background: 1920 };
 
 // Served by netlify/functions/uploadthing.ts (see netlify.toml).
-const { uploadFiles } = genUploader<UploadRouter>({ url: "/api/uploadthing", package: "linker" });
+const { uploadFiles } = genUploader<UploadRouter>({ url: "/api/uploadthing", package: "linker-profile" });
 
 /**
  * Compress an image in the browser and upload it to UploadThing through our

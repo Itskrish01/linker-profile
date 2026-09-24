@@ -56,7 +56,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
                 <span />
               </div>
               <p>
-                <span className="text-fog">$</span> linker theme apply
+                <span className="text-fog">$</span> linker-profile theme apply
               </p>
               <p className="text-[#91c17a]">✓ {theme?.name.toLowerCase()} applied</p>
             </div>

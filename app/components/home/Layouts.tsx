@@ -104,7 +104,7 @@ function TerminalMock() {
           <span />
           <span />
         </div>
-        <span className="text-[11.5px] text-[#6b6b6b]">mara@linker ~</span>
+        <span className="text-[11.5px] text-[#6b6b6b]">mara@linker-profile ~</span>
       </div>
       <div className="px-4 pb-5 text-[12.5px]">
         <p>

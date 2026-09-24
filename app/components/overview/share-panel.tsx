@@ -139,7 +139,7 @@ export function SharePanel({
   );
 }
 
-/** `$ linker visits` — the last few days as tiny horizontal bars. */
+/** `$ linker-profile visits` — the last few days as tiny horizontal bars. */
 function RecentVisits({ days }: { days: DayPoint[] }) {
   const max = Math.max(1, ...days.map((d) => d.value));
   const rows = [...days].reverse();
@@ -147,7 +147,7 @@ function RecentVisits({ days }: { days: DayPoint[] }) {
     <div className="mt-4 border-t border-white/10 pt-4 text-[12.5px]">
       <p>
         <span className="text-fog">$ </span>
-        <span className="text-white">linker visits</span> <span className="text-fog">--last {days.length}d</span>
+        <span className="text-white">linker-profile visits</span> <span className="text-fog">--last {days.length}d</span>
       </p>
       <ul className="mt-1.5 flex flex-col gap-0.5">
         {rows.map((d, i) => (
